@@ -2,8 +2,10 @@ import { Routes } from '@angular/router';
 import { autenticadoGuard } from './core/auth';
 
 export const routes: Routes = [
-  { path: 'entrar', loadComponent: () => import('./paginas/entrar/entrar').then(m => m.Entrar) },
-  { path: 'definir-senha/:token', loadComponent: () => import('./paginas/definir-senha/definir-senha').then(m => m.DefinirSenha) },
+  { path: 'entrar', loadComponent: () => import('./paginas/acesso/entrar').then(m => m.Entrar) },
+  { path: 'esqueci-senha', loadComponent: () => import('./paginas/acesso/esqueci-senha').then(m => m.EsqueciSenha) },
+  { path: 'alterar-senha', loadComponent: () => import('./paginas/acesso/alterar-senha-acesso').then(m => m.AlterarSenhaAcesso) },
+  { path: 'definir-senha/:token', loadComponent: () => import('./paginas/acesso/redefinir-senha').then(m => m.RedefinirSenha) },
   {
     path: '',
     canActivate: [autenticadoGuard],
