@@ -8,8 +8,6 @@ using Omniflow.Application.Solicitacoes.Queries;
 
 namespace Omniflow.API.Endpoints.Solicitacoes;
 
-public record MotivoRequest(string Motivo);
-
 public class SolicitacoesEndpoints : ICarterModule
 {
     public void AddRoutes(IEndpointRouteBuilder app)
@@ -51,5 +49,12 @@ public class SolicitacoesEndpoints : ICarterModule
             return Results.NoContent();
         })
             .WithSummary("Cancela a solicitação (antes da aprovação)");
+
+        grupo.MapPost("/{id:long}/pedir-cotacoes", async (long id, MotivoRequest corpo, ClaimsPrincipal usuario, ISender sender) =>
+        {
+            await sender.Send(new PedirCotacoesCommand(id, corpo.Motivo) { IdUsuario = usuario.IdUsuario() });
+            return Results.NoContent();
+        })
+            .WithSummary("Devolve ao comprador pedindo mais propostas");
     }
 }

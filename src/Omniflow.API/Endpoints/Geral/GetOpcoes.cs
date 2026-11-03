@@ -19,5 +19,9 @@ public class GetOpcoes : ICarterModule
         grupo.MapGet("/filiais", async (long modulo, ClaimsPrincipal usuario, ISender sender) =>
             Results.Ok(await sender.Send(new ListarFiliaisDoModuloQuery(usuario.IdUsuario(), modulo))))
             .WithSummary("Filiais em que o usuário tem o módulo informado");
+
+        grupo.MapGet("/fornecedores", async (string? busca, ISender sender) =>
+            Results.Ok(await sender.Send(new BuscarFornecedoresQuery(busca))))
+            .WithSummary("Fornecedores ativos por nome ou CNPJ (até 30)");
     }
 }

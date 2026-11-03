@@ -44,4 +44,20 @@ public class GeralRepository(NpgsqlDataSource dataSource) : IGeralRepository
              ORDER BY f.nome
             """, new { idUsuario, idModulo });
     }
+
+    public async Task<IEnumerable<OpcaoDto>> BuscarFornecedoresAsync(string? busca)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        return await conexao.QueryAsync<OpcaoDto>("""
+            SELECT id, coalesce(nome_fantasia, razao_social) AS nome
+              FROM cmp_fornecedor
+             WHERE ativo
+               AND (@busca IS NULL
+                    OR razao_social ILIKE '%' || @busca || '%'
+                    OR nome_fantasia ILIKE '%' || @busca || '%'
+                    OR documento LIKE regexp_replace(@busca, '\D', '', 'g') || '%')
+             ORDER BY 2
+             LIMIT 30
+            """, new { busca = string.IsNullOrWhiteSpace(busca) ? null : busca.Trim() });
+    }
 }

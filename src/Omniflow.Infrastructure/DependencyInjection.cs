@@ -3,6 +3,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Omniflow.Application.Interfaces.Auth;
+using Omniflow.Application.Interfaces.Cotacoes;
+using Omniflow.Infrastructure.Data.Cotacoes;
 using Omniflow.Application.Interfaces.Geral;
 using Omniflow.Application.Interfaces.Solicitacoes;
 using Omniflow.Infrastructure.Data.Auth;
@@ -20,6 +22,7 @@ public static class DependencyInjection
         services.AddScoped<IGeralRepository, GeralRepository>();
         services.AddScoped<IAuthRepository, AuthRepository>();
         services.AddScoped<ISolicitacoesRepository, SolicitacoesRepository>();
+        services.AddScoped<ICotacoesRepository, CotacoesRepository>();
         return services;
     }
 }

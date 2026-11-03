@@ -8,7 +8,12 @@ public interface ISolicitacoesRepository
     Task<bool> EditarAsync(long id, SolicitacaoDadosInput dados, long idUsuario);
     Task<SolicitacaoDto?> ObterAsync(long id);
     Task<IEnumerable<SolicitacaoResumoDto>> ListarDoSolicitanteAsync(long idUsuario, char? situacao);
+    Task<IEnumerable<SolicitacaoResumoDto>> ListarFilaCotacaoAsync(long idUsuario);
     Task<bool> EhAprovadorAsync(long id, long idUsuario);
     Task<bool> EnviarAsync(long id, long idUsuario);
     Task<bool> CancelarAsync(long id, char situacaoAtual, string motivo, long idUsuario);
+    Task<bool> AssumirAsync(long id, long idUsuario);
+    Task<bool> DevolverAsync(long id, string motivo, long idUsuario);
+    Task<bool> EnviarPropostasAsync(long id, long idUsuario);
+    Task<bool> PedirCotacoesAsync(long id, string motivo, long idUsuario);
 }

@@ -2,6 +2,7 @@ using System.Globalization;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Omniflow.Application.Behaviors;
+using Omniflow.Application.Solicitacoes;
 
 namespace Omniflow.Application;
 
@@ -16,6 +17,7 @@ public static class DependencyInjection
             c.AddOpenBehavior(typeof(ValidationBehavior<,>));
         });
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly);
+        services.AddScoped<AcessoSolicitacao>();
         return services;
     }
 }

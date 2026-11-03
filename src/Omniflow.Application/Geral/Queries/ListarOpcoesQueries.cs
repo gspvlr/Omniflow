@@ -12,6 +12,14 @@ public class ListarDepartamentosQueryHandler(IGeralRepository repository) : IReq
         repository.ListarDepartamentosAsync();
 }
 
+public record BuscarFornecedoresQuery(string? Busca) : IRequest<IEnumerable<OpcaoDto>>;
+
+public class BuscarFornecedoresQueryHandler(IGeralRepository repository) : IRequestHandler<BuscarFornecedoresQuery, IEnumerable<OpcaoDto>>
+{
+    public Task<IEnumerable<OpcaoDto>> Handle(BuscarFornecedoresQuery request, CancellationToken cancellationToken) =>
+        repository.BuscarFornecedoresAsync(request.Busca);
+}
+
 public record ListarFiliaisDoModuloQuery(long IdUsuario, long IdModulo) : IRequest<IEnumerable<OpcaoDto>>;
 
 public class ListarFiliaisDoModuloQueryHandler(IGeralRepository repository) : IRequestHandler<ListarFiliaisDoModuloQuery, IEnumerable<OpcaoDto>>

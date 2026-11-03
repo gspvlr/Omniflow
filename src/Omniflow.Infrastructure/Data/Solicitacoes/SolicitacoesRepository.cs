@@ -25,6 +25,31 @@ public class SolicitacoesRepository(NpgsqlDataSource dataSource) : ISolicitacoes
           LEFT JOIN ger_usuario uc ON uc.id = s.id_comprador
         """;
 
+    private const string MensagemNotificacao = "'SC-' || lpad(s.numero::text, 6, '0') || ' · ' || s.titulo";
+
+    private const string NotificarSolicitante = $"""
+        INSERT INTO ger_notificacao (id_usuario, titulo, mensagem, link)
+        SELECT s.id_solicitante, @titulo, {MensagemNotificacao}, '/solicitacoes/' || s.id
+          FROM cmp_solicitacao s
+         WHERE s.id = @id
+        """;
+
+    private const string NotificarComprador = $"""
+        INSERT INTO ger_notificacao (id_usuario, titulo, mensagem, link)
+        SELECT s.id_comprador, @titulo, {MensagemNotificacao}, '/cotacoes/' || s.id
+          FROM cmp_solicitacao s
+         WHERE s.id = @id AND s.id_comprador IS NOT NULL AND s.id_comprador <> @idUsuario
+        """;
+
+    private static readonly string NotificarCompradoresDaFilial = $"""
+        INSERT INTO ger_notificacao (id_usuario, titulo, mensagem, link)
+        SELECT DISTINCT um.id_usuario, @titulo, {MensagemNotificacao}, '/cotacoes/' || s.id
+          FROM cmp_solicitacao s
+          JOIN ger_usuario_modulo um ON um.id_filial = s.id_filial AND um.id_modulo = {Modulos.Cotacoes}
+          JOIN ger_usuario u ON u.id = um.id_usuario AND u.ativo
+         WHERE s.id = @id AND um.id_usuario <> @idUsuario
+        """;
+
     public async Task<SolicitacaoCriadaDto> CriarAsync(SolicitacaoDadosInput dados, long idUsuario)
     {
         await using var conexao = await dataSource.OpenConnectionAsync();
@@ -100,6 +125,25 @@ public class SolicitacoesRepository(NpgsqlDataSource dataSource) : ISolicitacoes
             """, new { idUsuario, situacao = situacao?.ToString() });
     }
 
+    public async Task<IEnumerable<SolicitacaoResumoDto>> ListarFilaCotacaoAsync(long idUsuario)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        return await conexao.QueryAsync<SolicitacaoResumoDto>($"""
+            {SqlSelect}
+             WHERE (s.situacao = @aguardando
+                    AND EXISTS (SELECT 1 FROM ger_usuario_modulo um
+                                 WHERE um.id_usuario = @idUsuario AND um.id_filial = s.id_filial AND um.id_modulo = {Modulos.Cotacoes}))
+                OR (s.situacao = @emCotacao AND s.id_comprador = @idUsuario)
+             ORDER BY CASE s.prioridade WHEN 'URGENTE' THEN 0 WHEN 'ALTA' THEN 1 WHEN 'NORMAL' THEN 2 ELSE 3 END,
+                      s.data_necessidade, s.id
+            """, new
+            {
+                idUsuario,
+                aguardando = SituacaoSolicitacao.AguardandoCotacao.ToString(),
+                emCotacao = SituacaoSolicitacao.EmCotacao.ToString()
+            });
+    }
+
     public async Task<bool> EhAprovadorAsync(long id, long idUsuario)
     {
         await using var conexao = await dataSource.OpenConnectionAsync();
@@ -109,71 +153,53 @@ public class SolicitacoesRepository(NpgsqlDataSource dataSource) : ISolicitacoes
             """, new { id, idUsuario });
     }
 
-    public async Task<bool> EnviarAsync(long id, long idUsuario)
+    public Task<bool> EnviarAsync(long id, long idUsuario) =>
+        TransicionarAsync(id, SituacaoSolicitacao.Rascunho, SituacaoSolicitacao.AguardandoCotacao, idUsuario, "ENVIO",
+            campos: ", data_envio = now()",
+            notificacao: NotificarCompradoresDaFilial, tituloNotificacao: "Nova solicitação para cotar");
+
+    public Task<bool> CancelarAsync(long id, char situacaoAtual, string motivo, long idUsuario) =>
+        TransicionarAsync(id, situacaoAtual, SituacaoSolicitacao.Cancelada, idUsuario, "CANCELAMENTO", motivo,
+            campos: ", motivo_cancelamento = @detalhes, data_conclusao = now()",
+            notificacao: NotificarComprador, tituloNotificacao: "Solicitação cancelada");
+
+    public Task<bool> AssumirAsync(long id, long idUsuario) =>
+        TransicionarAsync(id, SituacaoSolicitacao.AguardandoCotacao, SituacaoSolicitacao.EmCotacao, idUsuario, "ASSUMIDA",
+            campos: ", id_comprador = @idUsuario");
+
+    public Task<bool> DevolverAsync(long id, string motivo, long idUsuario) =>
+        TransicionarAsync(id, SituacaoSolicitacao.EmCotacao, SituacaoSolicitacao.AguardandoCotacao, idUsuario, "DEVOLVIDA_FILA", motivo,
+            campos: ", id_comprador = NULL",
+            filtro: " AND id_comprador = @idUsuario");
+
+    public Task<bool> EnviarPropostasAsync(long id, long idUsuario) =>
+        TransicionarAsync(id, SituacaoSolicitacao.EmCotacao, SituacaoSolicitacao.AguardandoEscolha, idUsuario, "PROPOSTAS_ENVIADAS",
+            filtro: " AND id_comprador = @idUsuario",
+            notificacao: NotificarSolicitante, tituloNotificacao: "Propostas prontas para sua escolha");
+
+    public Task<bool> PedirCotacoesAsync(long id, string motivo, long idUsuario) =>
+        TransicionarAsync(id, SituacaoSolicitacao.AguardandoEscolha, SituacaoSolicitacao.EmCotacao, idUsuario, "MAIS_COTACOES", motivo,
+            filtro: " AND id_solicitante = @idUsuario",
+            notificacao: NotificarComprador, tituloNotificacao: "Solicitante pediu mais cotações");
+
+    private async Task<bool> TransicionarAsync(long id, char de, char para, long idUsuario, string acao, string? detalhes = null,
+        string campos = "", string filtro = "", string? notificacao = null, string? tituloNotificacao = null)
     {
         await using var conexao = await dataSource.OpenConnectionAsync();
         await using var transacao = await conexao.BeginTransactionAsync();
 
-        var alteradas = await conexao.ExecuteAsync("""
-            UPDATE cmp_solicitacao
-               SET situacao = @aguardando, data_envio = now()
-             WHERE id = @id AND situacao = @rascunho
-            """, new
-            {
-                id,
-                rascunho = SituacaoSolicitacao.Rascunho.ToString(),
-                aguardando = SituacaoSolicitacao.AguardandoCotacao.ToString()
-            }, transacao);
+        var parametros = new { id, idUsuario, detalhes, de = de.ToString(), para = para.ToString(), titulo = tituloNotificacao };
+
+        var alteradas = await conexao.ExecuteAsync(
+            $"UPDATE cmp_solicitacao SET situacao = @para{campos} WHERE id = @id AND situacao = @de{filtro}", parametros, transacao);
 
         if (alteradas == 0)
             return false;
 
-        await conexao.ExecuteAsync("""
-            INSERT INTO ger_notificacao (id_usuario, titulo, mensagem, link)
-            SELECT DISTINCT um.id_usuario,
-                   'Nova solicitação para cotar',
-                   'SC-' || lpad(s.numero::text, 6, '0') || ' · ' || s.titulo,
-                   '/cotacoes/' || s.id
-              FROM cmp_solicitacao s
-              JOIN ger_usuario_modulo um ON um.id_filial = s.id_filial AND um.id_modulo = @modulo
-              JOIN ger_usuario u ON u.id = um.id_usuario AND u.ativo
-             WHERE s.id = @id AND um.id_usuario <> @idUsuario
-            """, new { id, idUsuario, modulo = Modulos.Cotacoes }, transacao);
+        if (notificacao is not null)
+            await conexao.ExecuteAsync(notificacao, parametros, transacao);
 
-        await Auditoria.RegistrarAsync(conexao, transacao, Entidade, id, "ENVIO", idUsuario);
-        await transacao.CommitAsync();
-        return true;
-    }
-
-    public async Task<bool> CancelarAsync(long id, char situacaoAtual, string motivo, long idUsuario)
-    {
-        await using var conexao = await dataSource.OpenConnectionAsync();
-        await using var transacao = await conexao.BeginTransactionAsync();
-
-        var alteradas = await conexao.ExecuteAsync("""
-            UPDATE cmp_solicitacao
-               SET situacao = @cancelada, motivo_cancelamento = @motivo, data_conclusao = now()
-             WHERE id = @id AND situacao = @situacaoAtual
-            """, new
-            {
-                id,
-                motivo,
-                situacaoAtual = situacaoAtual.ToString(),
-                cancelada = SituacaoSolicitacao.Cancelada.ToString()
-            }, transacao);
-
-        if (alteradas == 0)
-            return false;
-
-        await conexao.ExecuteAsync("""
-            INSERT INTO ger_notificacao (id_usuario, titulo, mensagem, link)
-            SELECT id_comprador, 'Solicitação cancelada',
-                   'SC-' || lpad(numero::text, 6, '0') || ' · ' || @motivo, '/cotacoes/' || id
-              FROM cmp_solicitacao
-             WHERE id = @id AND id_comprador IS NOT NULL
-            """, new { id, motivo }, transacao);
-
-        await Auditoria.RegistrarAsync(conexao, transacao, Entidade, id, "CANCELAMENTO", idUsuario, motivo);
+        await Auditoria.RegistrarAsync(conexao, transacao, Entidade, id, acao, idUsuario, detalhes);
         await transacao.CommitAsync();
         return true;
     }
