@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using MediatR;
+using Omniflow.Application.Comum;
 using Omniflow.Application.Dtos.Ordens;
 using Omniflow.Application.Exceptions;
 using Omniflow.Application.Interfaces.Geral;
@@ -26,7 +27,7 @@ public class EnviarOrdemCommandHandler(
         if (string.IsNullOrWhiteSpace(ordem.EmailFornecedor))
             throw new RegraNegocioException("Informe o e-mail do fornecedor na OC antes de enviar.");
 
-        var (token, hash) = RegrasOrdem.GerarToken();
+        var (token, hash) = Seguranca.GerarToken();
         var expiraEm = DateTime.UtcNow.AddDays(configuracao.ValidadeLinkDias);
 
         if (!await repository.EnviarAsync(request.Id, ordem.Situacao, hash, ordem.EmailFornecedor, expiraEm, request.IdUsuario))

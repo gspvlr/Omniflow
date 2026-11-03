@@ -1,0 +1,150 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.RegularExpressions;
+using Omniflow.Application.Comum;
+
+namespace Omniflow.Tests;
+
+[Collection("api")]
+public partial class UsuariosTests(ApiFixture api)
+{
+    private const string SenhaNova = "Compras2026";
+
+    [GeneratedRegex(@"definir-senha/([A-Za-z0-9_-]{43})")]
+    private static partial Regex LinkSenha();
+
+    private static string NovoCpf()
+    {
+        while (true)
+        {
+            var baseCpf = string.Concat(Enumerable.Range(0, 9).Select(_ => Random.Shared.Next(10)));
+            for (var dv = 0; dv < 100; dv++)
+            {
+                var cpf = baseCpf + dv.ToString("D2");
+                if (Documentos.CpfValido(cpf))
+                    return cpf;
+            }
+        }
+    }
+
+    private static object Dados(string cpf, string sufixo, long? idGestor = null, object[]? permissoes = null) => new
+    {
+        nome = "Fernanda Teste Silva",
+        cpf = $"{cpf[..3]}.{cpf[3..6]}.{cpf[6..9]}-{cpf[9..]}",
+        email = $"fernanda.{sufixo}@omniflow.local",
+        login = $"fernanda.{sufixo}",
+        matricula = "2001",
+        telefone = "(41) 3333-1000",
+        celular = "(41) 99999-1000",
+        cargo = "Analista de compras",
+        dataAdmissao = DateTime.Today,
+        idDepartamento = 3,
+        idFilial = 1,
+        idGestor,
+        idSupervisor = 5L,
+        eGestor = false,
+        permissoes = permissoes ?? [new { idFilial = 1, idModulo = 1 }]
+    };
+
+    private string TokenDoUltimoEmail(string para) =>
+        LinkSenha().Match(api.Emails.Enviados.Last(e => e.Para == para).Html).Groups[1].Value;
+
+    private async Task<(long id, string login, string email)> CriarAsync(long? idGestor = null)
+    {
+        var sufixo = Guid.NewGuid().ToString("N")[..8];
+        var resposta = await (await api.ClienteAsync("admin")).PostAsJsonAsync("/usuarios", Dados(NovoCpf(), sufixo, idGestor));
+        Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
+        var corpo = await resposta.JsonAsync();
+        Assert.True(corpo.GetProperty("emailEnviado").GetBoolean());
+        return (corpo.GetProperty("id").GetInt64(), $"fernanda.{sufixo}", $"fernanda.{sufixo}@omniflow.local");
+    }
+
+    [Fact]
+    public async Task So_quem_tem_o_modulo_de_usuarios_acessa_o_cadastro()
+    {
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await api.ClienteAsync("ana")).GetAsync("/usuarios")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await (await api.ClienteAsync("admin")).GetAsync("/usuarios")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Novo_usuario_recebe_link_define_a_senha_e_entra()
+    {
+        var (id, login, email) = await CriarAsync();
+        var token = TokenDoUltimoEmail(email);
+        var publico = api.CreateClient();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await publico.PostAsJsonAsync("/auth/login", new { login, senha = "" + Guid.NewGuid() })).StatusCode);
+
+        var link = await (await publico.GetAsync($"/auth/definir-senha/{token}")).JsonAsync();
+        Assert.Equal("Fernanda", link.GetProperty("nome").GetString());
+        Assert.Equal("D", link.GetProperty("finalidade").GetString());
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await publico.PostAsJsonAsync("/auth/definir-senha", new { token, novaSenha = "curta" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await publico.PostAsJsonAsync("/auth/definir-senha", new { token, novaSenha = SenhaNova })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await publico.PostAsJsonAsync("/auth/definir-senha", new { token, novaSenha = SenhaNova })).StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await publico.PostAsJsonAsync("/auth/login", new { login, senha = SenhaNova })).StatusCode);
+
+        var cadastro = await (await (await api.ClienteAsync("admin")).GetAsync($"/usuarios/{id}")).JsonAsync();
+        Assert.Equal(11, cadastro.GetProperty("cpf").GetString()!.Length);
+        Assert.Equal("4133331000", cadastro.GetProperty("telefone").GetString());
+        Assert.Equal("Diego Martins", cadastro.GetProperty("supervisor").GetString());
+        Assert.Equal(1, cadastro.GetProperty("permissoes").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Esqueci_senha_envia_link_so_para_quem_existe_e_responde_igual()
+    {
+        var (_, login, email) = await CriarAsync();
+        var publico = api.CreateClient();
+        var antes = api.Emails.Enviados.Count;
+
+        Assert.Equal(HttpStatusCode.Accepted, (await publico.PostAsJsonAsync("/auth/esqueci-senha", new { identificacao = "ninguem@lugar.nenhum" })).StatusCode);
+        Assert.Equal(antes, api.Emails.Enviados.Count);
+
+        Assert.Equal(HttpStatusCode.Accepted, (await publico.PostAsJsonAsync("/auth/esqueci-senha", new { identificacao = login })).StatusCode);
+        var token = TokenDoUltimoEmail(email);
+        Assert.Equal("R", (await (await publico.GetAsync($"/auth/definir-senha/{token}")).JsonAsync()).GetProperty("finalidade").GetString());
+
+        await publico.PostAsJsonAsync("/auth/esqueci-senha", new { identificacao = email });
+        Assert.Equal(HttpStatusCode.NotFound, (await publico.GetAsync($"/auth/definir-senha/{token}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Cadastro_valida_cpf_duplicidade_e_hierarquia()
+    {
+        var admin = await api.ClienteAsync("admin");
+        var sufixo = Guid.NewGuid().ToString("N")[..8];
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/usuarios", Dados("12345678900", sufixo))).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await admin.PostAsJsonAsync("/usuarios", Dados("39053344705", sufixo))).StatusCode);
+
+        var (chefe, _, _) = await CriarAsync();
+        var (subordinado, _, _) = await CriarAsync(idGestor: chefe);
+        var chefeAtual = await (await admin.GetAsync($"/usuarios/{chefe}")).JsonAsync();
+
+        var ciclo = await admin.PutAsJsonAsync($"/usuarios/{chefe}", Dados(chefeAtual.GetProperty("cpf").GetString()!,
+            chefeAtual.GetProperty("login").GetString()!.Split('.')[1], idGestor: subordinado));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, ciclo.StatusCode);
+        Assert.Contains("ciclo", (await ciclo.JsonAsync()).GetProperty("detail").GetString());
+
+        var proprio = await admin.PutAsJsonAsync($"/usuarios/{chefe}", Dados(chefeAtual.GetProperty("cpf").GetString()!,
+            chefeAtual.GetProperty("login").GetString()!.Split('.')[1], idGestor: chefe));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, proprio.StatusCode);
+    }
+
+    [Fact]
+    public async Task Usuario_inativo_nao_entra_e_ninguem_se_inativa()
+    {
+        var admin = await api.ClienteAsync("admin");
+        var (id, login, email) = await CriarAsync();
+        await api.CreateClient().PostAsJsonAsync("/auth/definir-senha", new { token = TokenDoUltimoEmail(email), novaSenha = SenhaNova });
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await admin.PutAsJsonAsync("/usuarios/1/situacao", new { ativo = false })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync($"/usuarios/{id}/situacao", new { ativo = false })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.CreateClient().PostAsJsonAsync("/auth/login", new { login, senha = SenhaNova })).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync($"/usuarios/{id}/situacao", new { ativo = true })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await api.CreateClient().PostAsJsonAsync("/auth/login", new { login, senha = SenhaNova })).StatusCode);
+    }
+}

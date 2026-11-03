@@ -1,3 +1,4 @@
+using Omniflow.Application.Comum;
 using Omniflow.Application.Dtos.Ordens;
 using Omniflow.Application.Exceptions;
 using Omniflow.Application.Ordens;
@@ -29,13 +30,13 @@ public class RegrasOrdemTests
     [Fact]
     public void Token_e_aleatorio_e_so_o_hash_e_deterministico()
     {
-        var (token1, hash1) = RegrasOrdem.GerarToken();
-        var (token2, _) = RegrasOrdem.GerarToken();
+        var (token1, hash1) = Seguranca.GerarToken();
+        var (token2, _) = Seguranca.GerarToken();
 
         Assert.NotEqual(token1, token2);
         Assert.Equal(43, token1.Length);
         Assert.Equal(64, hash1.Length);
-        Assert.Equal(hash1, RegrasOrdem.HashToken(token1));
+        Assert.Equal(hash1, Seguranca.HashToken(token1));
         Assert.NotEqual(token1, hash1);
     }
 

@@ -27,6 +27,18 @@ public class GeralRepository(NpgsqlDataSource dataSource) : IGeralRepository
             """, new { idUsuario, idFilial, idModulo });
     }
 
+    public async Task<bool> PossuiModuloEmAlgumaFilialAsync(long idUsuario, long idModulo)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        return await conexao.ExecuteScalarAsync<bool>("""
+            SELECT EXISTS (
+                SELECT 1
+                  FROM ger_usuario_modulo um
+                  JOIN ger_usuario u ON u.id = um.id_usuario AND u.ativo
+                 WHERE um.id_usuario = @idUsuario AND um.id_modulo = @idModulo)
+            """, new { idUsuario, idModulo });
+    }
+
     public async Task<IEnumerable<OpcaoDto>> ListarDepartamentosAsync()
     {
         await using var conexao = await dataSource.OpenConnectionAsync();

@@ -2,16 +2,70 @@ using Dapper;
 using Npgsql;
 using Omniflow.Application.Dtos.Auth;
 using Omniflow.Application.Interfaces.Auth;
+using Omniflow.Infrastructure.Data.Base;
 
 namespace Omniflow.Infrastructure.Data.Auth;
 
 public class AuthRepository(NpgsqlDataSource dataSource) : IAuthRepository
 {
     private const string SqlCredencial = """
-        SELECT id, nome, senha_hash, trocar_senha
+        SELECT id, nome, email, senha_hash, trocar_senha
           FROM ger_usuario
          WHERE ativo
         """;
+
+    public async Task<UsuarioCredencialDto?> ObterCredencialPorLoginOuEmailAsync(string identificacao)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        return await conexao.QueryFirstOrDefaultAsync<UsuarioCredencialDto>(
+            $"{SqlCredencial} AND (lower(login) = lower(@identificacao) OR lower(email) = lower(@identificacao))", new { identificacao });
+    }
+
+    public async Task CriarTokenSenhaAsync(long idUsuario, char finalidade, string tokenHash, DateTime expiraEm)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        await using var transacao = await conexao.BeginTransactionAsync();
+        await conexao.ExecuteAsync(
+            "UPDATE ger_usuario_token SET expira_em = now() WHERE id_usuario = @idUsuario AND usado_em IS NULL AND expira_em > now()",
+            new { idUsuario }, transacao);
+        await conexao.ExecuteAsync("""
+            INSERT INTO ger_usuario_token (id_usuario, finalidade, token_hash, expira_em)
+            VALUES (@idUsuario, @finalidade, @tokenHash, @expiraEm)
+            """, new { idUsuario, finalidade = finalidade.ToString(), tokenHash, expiraEm }, transacao);
+        await transacao.CommitAsync();
+    }
+
+    public async Task<TokenSenhaInfo?> ObterTokenSenhaAsync(string tokenHash)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        return await conexao.QueryFirstOrDefaultAsync<TokenSenhaInfo>("""
+            SELECT t.id, t.id_usuario, u.nome, t.finalidade, t.expira_em, t.usado_em
+              FROM ger_usuario_token t
+              JOIN ger_usuario u ON u.id = t.id_usuario AND u.ativo
+             WHERE t.token_hash = @tokenHash
+            """, new { tokenHash });
+    }
+
+    public async Task<bool> RedefinirSenhaAsync(long idToken, long idUsuario, string senhaHash, string? ip)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        await using var transacao = await conexao.BeginTransactionAsync();
+
+        var usado = await conexao.ExecuteAsync("""
+            UPDATE ger_usuario_token SET usado_em = now(), ip_uso = @ip
+             WHERE id = @idToken AND usado_em IS NULL AND expira_em > now()
+            """, new { idToken, ip }, transacao);
+
+        if (usado == 0)
+            return false;
+
+        await conexao.ExecuteAsync(
+            "UPDATE ger_usuario SET senha_hash = @senhaHash, trocar_senha = FALSE WHERE id = @idUsuario",
+            new { idUsuario, senhaHash }, transacao);
+        await Auditoria.RegistrarAsync(conexao, transacao, "USUARIO", idUsuario, "SENHA_DEFINIDA", idUsuario, null, $"LINK {ip}");
+        await transacao.CommitAsync();
+        return true;
+    }
 
     public async Task<UsuarioCredencialDto?> ObterCredencialPorLoginAsync(string login)
     {

@@ -1,5 +1,6 @@
 using FluentValidation;
 using MediatR;
+using Omniflow.Application.Comum;
 using Omniflow.Application.Exceptions;
 using Omniflow.Application.Interfaces.Auth;
 
@@ -15,7 +16,7 @@ public class TrocarSenhaCommandValidator : AbstractValidator<TrocarSenhaCommand>
     public TrocarSenhaCommandValidator()
     {
         RuleFor(x => x.SenhaAtual).NotEmpty();
-        RuleFor(x => x.NovaSenha).NotEmpty().MinimumLength(8).MaximumLength(200)
+        RuleFor(x => x.NovaSenha).SenhaForte()
             .NotEqual(x => x.SenhaAtual).WithMessage("A nova senha precisa ser diferente da atual.");
     }
 }

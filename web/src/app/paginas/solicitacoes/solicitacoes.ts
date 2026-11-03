@@ -4,7 +4,7 @@ import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { AuthService } from '../../core/auth';
 import { AvisosService, errosPorCampo } from '../../core/avisos';
 import { Historico, Opcao, Prioridade, Solicitacao, SolicitacaoDados, SolicitacaoResumo } from '../../core/modelos';
-import { Painel } from '../../shared/painel';
+import { Dialogo } from '../../shared/dialogo';
 import { CompararPropostas } from './comparar-propostas';
 import { numeroSc, SeloSituacao, situacoesSolicitacao } from '../../shared/situacoes';
 import { SolicitacoesService } from './solicitacoes.service';
@@ -38,7 +38,7 @@ const acoesComDetalhe = ['DEVOLVIDA_FILA', 'MAIS_COTACOES', 'APROVACAO', 'REPROV
 
 @Component({
   selector: 'of-solicitacoes',
-  imports: [ReactiveFormsModule, DatePipe, DecimalPipe, Painel, SeloSituacao, CompararPropostas],
+  imports: [ReactiveFormsModule, DatePipe, DecimalPipe, Dialogo, SeloSituacao, CompararPropostas],
   templateUrl: './solicitacoes.html',
   styleUrl: './solicitacoes.css',
 })

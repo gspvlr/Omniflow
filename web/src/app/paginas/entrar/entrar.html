@@ -4,11 +4,11 @@
     {{ tema.tema() === 'claro' ? '☾' : '☀' }}
   </button>
 
-  <form class="ent-cartao vidro surgir" [formGroup]="form" (ngSubmit)="entrar()">
-    <of-marca [altura]="44" />
-    <p class="ent-sub">Compras do pedido à entrega, num fluxo só.</p>
+  <form class="ent-cartao vidro" [formGroup]="form" (ngSubmit)="entrar()">
+    <div class="ent-passo" style="--ent-ordem: 0"><of-marca [altura]="44" /></div>
+    <p class="ent-sub ent-passo" style="--ent-ordem: 1">Compras do pedido à entrega, num fluxo só.</p>
 
-    <label class="campo" [class.invalido]="form.controls.login.touched && form.controls.login.invalid">
+    <label class="campo ent-passo" style="--ent-ordem: 2" [class.invalido]="form.controls.login.touched && form.controls.login.invalid">
       <span>Usuário</span>
       <input formControlName="login" autocomplete="username" autofocus />
       @if (form.controls.login.touched && form.controls.login.invalid) {
@@ -16,16 +16,51 @@
       }
     </label>
 
-    <label class="campo" [class.invalido]="form.controls.senha.touched && form.controls.senha.invalid">
+    <label class="campo ent-passo" style="--ent-ordem: 3" [class.invalido]="form.controls.senha.touched && form.controls.senha.invalid">
       <span>Senha</span>
-      <input type="password" formControlName="senha" autocomplete="current-password" />
+      <span class="ent-senha">
+        <input [type]="senhaVisivel() ? 'text' : 'password'" formControlName="senha" autocomplete="current-password" />
+        <button type="button" class="btn btn-fantasma ent-ver" [attr.aria-label]="senhaVisivel() ? 'Ocultar senha' : 'Mostrar senha'" (click)="senhaVisivel.set(!senhaVisivel())">
+          {{ senhaVisivel() ? 'Ocultar' : 'Mostrar' }}
+        </button>
+      </span>
       @if (form.controls.senha.touched && form.controls.senha.invalid) {
         <small class="erro-campo">Informe a senha.</small>
       }
     </label>
 
-    <button type="submit" class="btn btn-primario ent-entrar" [disabled]="enviando()">
-      {{ enviando() ? 'Entrando…' : 'Entrar' }}
-    </button>
+    <button type="submit" class="btn btn-primario ent-entrar ent-passo" style="--ent-ordem: 4" [disabled]="enviando()">Entrar</button>
+    <button type="button" class="btn btn-fantasma ent-esqueci ent-passo" style="--ent-ordem: 5" (click)="abrirEsqueci()">Esqueci minha senha</button>
   </form>
+
+  @if (enviando()) {
+    <of-carregando [telaCheia]="true" texto="Entrando…" />
+  }
 </main>
+
+<of-dialogo titulo="Esqueci minha senha" [aberto]="esqueciAberto()" (fechado)="esqueciAberto.set(false)">
+  @if (linkEnviado()) {
+    <div class="ent-enviado surgir">
+      <p><strong>Pronto.</strong> Se houver um cadastro com esse usuário ou e-mail, o link para redefinir a senha chega em instantes.</p>
+      <p class="ent-dica">O link vale por 1 hora. Confira também a caixa de spam.</p>
+    </div>
+  } @else {
+    <form class="ent-esqueci-form" (ngSubmit)="enviarLink()">
+      <p class="ent-dica">Informe seu usuário ou e-mail. Vamos enviar um link para você criar uma senha nova.</p>
+      <label class="campo">
+        <span>Usuário ou e-mail</span>
+        <input [value]="identificacao()" (input)="identificacao.set($any($event.target).value)" autocomplete="username" />
+      </label>
+    </form>
+  }
+  <ng-container rodape>
+    @if (linkEnviado()) {
+      <button type="button" class="btn btn-primario" (click)="esqueciAberto.set(false)">Voltar ao login</button>
+    } @else {
+      <button type="button" class="btn" (click)="esqueciAberto.set(false)">Cancelar</button>
+      <button type="button" class="btn btn-primario" [disabled]="enviandoLink()" (click)="enviarLink()">
+        {{ enviandoLink() ? 'Enviando…' : 'Enviar link' }}
+      </button>
+    }
+  </ng-container>
+</of-dialogo>

@@ -4,11 +4,24 @@ public class UsuarioCredencialDto
 {
     public long Id { get; init; }
     public string Nome { get; init; } = "";
+    public string Email { get; init; } = "";
     public string SenhaHash { get; init; } = "";
     public bool TrocarSenha { get; init; }
 }
 
 public record UsuarioAutenticadoDto(long Id, string Nome, bool TrocarSenha);
+
+public class TokenSenhaInfo
+{
+    public long Id { get; init; }
+    public long IdUsuario { get; init; }
+    public string Nome { get; init; } = "";
+    public char Finalidade { get; init; }
+    public DateTime ExpiraEm { get; init; }
+    public DateTime? UsadoEm { get; init; }
+}
+
+public record TokenSenhaDto(string Nome, char Finalidade);
 
 public record LoginRespostaDto(string Token, DateTime ExpiraEm, string Nome, bool TrocarSenha);
 

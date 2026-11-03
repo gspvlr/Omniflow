@@ -59,7 +59,7 @@
   </div>
 </section>
 
-<of-painel [titulo]="detalhe() ? numeroSc(detalhe()!.numero) : ''" [aberto]="!!detalhe()" (fechado)="detalhe.set(null)">
+<of-dialogo [titulo]="detalhe() ? numeroSc(detalhe()!.numero) : ''" [aberto]="!!detalhe()" (fechado)="detalhe.set(null)">
   @if (detalhe(); as s) {
     <div class="sol-detalhe">
       <div class="sol-cabecalho">
@@ -145,9 +145,9 @@
       }
     }
   </ng-container>
-</of-painel>
+</of-dialogo>
 
-<of-painel [titulo]="editandoId() ? 'Editar solicitação' : 'Nova solicitação'" [aberto]="formAberto()" (fechado)="formAberto.set(false)">
+<of-dialogo [titulo]="editandoId() ? 'Editar solicitação' : 'Nova solicitação'" [aberto]="formAberto()" (fechado)="formAberto.set(false)">
   <form class="sol-form" [formGroup]="form" (ngSubmit)="salvar(false)">
     <label class="campo" [class.invalido]="(form.controls.titulo.touched && form.controls.titulo.invalid) || erro('titulo')">
       <span>Título</span>
@@ -224,10 +224,10 @@
     <button type="button" class="btn" [disabled]="salvando()" (click)="salvar(false)">Salvar rascunho</button>
     <button type="button" class="btn btn-primario" [disabled]="salvando()" (click)="salvar(true)">Salvar e enviar</button>
   </ng-container>
-</of-painel>
+</of-dialogo>
 
-<of-painel [titulo]="comparando() ? 'Comparar propostas · ' + numeroSc(comparando()!.numero) : ''" [aberto]="!!comparando()" [largo]="true" (fechado)="comparando.set(null)">
+<of-dialogo [titulo]="comparando() ? 'Comparar propostas · ' + numeroSc(comparando()!.numero) : ''" [aberto]="!!comparando()" [largo]="true" (fechado)="comparando.set(null)">
   @if (comparando(); as s) {
     <of-comparar-propostas [solicitacao]="s" (concluido)="aposEscolha()" />
   }
-</of-painel>
+</of-dialogo>

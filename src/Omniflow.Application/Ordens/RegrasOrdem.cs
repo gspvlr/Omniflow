@@ -1,7 +1,4 @@
-using System.Buffers.Text;
 using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 using Omniflow.Application.Dtos.Ordens;
 using Omniflow.Application.Exceptions;
 using Omniflow.Domain;
@@ -11,15 +8,6 @@ namespace Omniflow.Application.Ordens;
 public static class RegrasOrdem
 {
     private static readonly CultureInfo PtBr = new("pt-BR");
-
-    public static (string Token, string Hash) GerarToken()
-    {
-        var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
-        return (token, HashToken(token));
-    }
-
-    public static string HashToken(string token) =>
-        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
     public static decimal CalcularTotal(OrdemDto ordem, OrdemDadosInput dados)
     {

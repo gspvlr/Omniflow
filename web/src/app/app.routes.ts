@@ -3,6 +3,7 @@ import { autenticadoGuard } from './core/auth';
 
 export const routes: Routes = [
   { path: 'entrar', loadComponent: () => import('./paginas/entrar/entrar').then(m => m.Entrar) },
+  { path: 'definir-senha/:token', loadComponent: () => import('./paginas/definir-senha/definir-senha').then(m => m.DefinirSenha) },
   {
     path: '',
     canActivate: [autenticadoGuard],
