@@ -35,7 +35,7 @@ Decidido em 03/11/2026 a partir da logo (`docs/marca/`). Layout, código e entre
 
 ---
 
-## 1. Identidade visual (padrão Transpotech — no Omniflow vale a seção 0)
+## 1. Identidade visual (no Omniflow vale a seção 0)
 
 **Paleta (oficial, sóbria)**
 | Uso | Cor |
@@ -48,7 +48,6 @@ Decidido em 03/11/2026 a partir da logo (`docs/marca/`). Layout, código e entre
 
 - Proibido: azul, roxo, rosa, ciano, "uma cor por autor/usuário". Nada de visual "alegre".
 - **Sem faixa colorida na lateral esquerda** (border-left grossa ou sombra inset) em cartões, mensagens, linhas de lista. Estado vai em **selo (badge)**, cor do ícone ou fundo suave. Borda neutra de 1px.
-- Referência visual: logo seta laranja + "TranspoTech".
 
 **Tema claro e escuro**
 - Escuro é o padrão; o claro entra por uma classe (`.light`) no `<html>/<body>`.
