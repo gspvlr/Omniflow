@@ -6,16 +6,26 @@ Sistema de compras (TCC, entrega 11/11/2026): solicitação → cotação → es
 
 - API: C# .NET 10, Carter (endpoints), MediatR 12.5 (casos de uso), Dapper + Npgsql (SQL)
 - Banco: PostgreSQL 17 em Docker; e-mail de desenvolvimento no Mailpit
-- Front: Angular (próxima etapa)
+- Front: Angular 22 (pasta `web/`), sem biblioteca de UI; tema claro padrão e escuro opcional
 
 ## Rodar local
 
-Pré-requisitos: .NET SDK 10 e Docker Desktop.
+Pré-requisitos: .NET SDK 10, Node 22+ e Docker Desktop.
 
 ```bash
 docker compose up -d
 dotnet run --project src/Omniflow.API
 ```
+
+Em outro terminal, o front:
+
+```bash
+cd web
+npm install
+npm start
+```
+
+Abra `http://localhost:4200`. O front chama a API por `/api` (proxy em `web/proxy.conf.json`).
 
 Teste: `GET http://localhost:5094/saude` → `{"api":"ok","banco":"ok","tabelas":18}`.
 O banco fica na porta **5440**, para não conflitar com outro PostgreSQL na 5432. O script `database/init/01-schema.sql` roda sozinho na **primeira** subida do banco. Para recriar do zero: `docker compose down -v` e subir de novo.

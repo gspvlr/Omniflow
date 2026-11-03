@@ -27,6 +27,8 @@ Decidido em 03/11/2026 a partir da logo (`docs/marca/`). Layout, código e entre
 - **Tema claro é o padrão**; o escuro entra pela classe `.dark` no `<html>`. Escrever a cor clara primeiro e sobrescrever no escuro. Toda tela funciona nos dois.
 - **Botão principal:** fundo `--marca-ciano` com texto `--tinta` (contraste 8,97). **Nunca texto branco sobre o ciano** (contraste 1,68, ilegível).
 - **Gradiente ciano → menta → lavanda só na marca:** logo, tela de login, barra fina de progresso. Nunca em botão, texto, tabela ou selo.
+- **Fundo ambiente:** a página pode ter manchas muito suaves das três cores (até 10% de opacidade) atrás dos painéis de vidro; é o que dá o efeito de vidro fosco.
+- **Front (Angular, pasta `web/`):** sem biblioteca de UI. Tokens e classes base em `src/styles.css` (`.btn`, `.btn-primario`, `.campo`, `.selo-*`, `.vidro`, `.titulo-pagina`); diálogos e painéis com `<dialog>` nativo (`shared/painel.ts`); avisos Ilha em `core/avisos.ts`. Tela de referência: `paginas/solicitacoes`. CSS de cada tela no próprio componente, com prefixo de 3 letras (`sol-`, `shl-`, `ent-`).
 - **Título da página:** JetBrains Mono, maiúsculas, cor `--acao`.
 - Cores permitidas: só as desta tabela. Continua proibido "uma cor por usuário", visual carnavalesco e faixa colorida na lateral.
 - Contrastes conferidos (WCAG AA, mínimo 4,5): todos os pares texto/fundo acima ficam entre 4,9 e 15,7.

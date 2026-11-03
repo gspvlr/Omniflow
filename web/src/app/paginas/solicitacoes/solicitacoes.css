@@ -1,0 +1,61 @@
+:host { flex: 1; min-height: 0; min-width: 0; display: flex; }
+.sol { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.sol-rotulo-movel { display: none; }
+.sol-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.sol-filtros { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sol-filtro select { width: 210px; }
+.sol-lista { flex: 1; min-height: 0; overflow: auto; }
+.sol-vazio { padding: 48px 24px; text-align: center; color: var(--tinta-2); display: flex; flex-direction: column; align-items: center; gap: 14px; }
+
+.sol-tabela { width: 100%; border-collapse: collapse; }
+.sol-tabela th { position: sticky; top: 0; z-index: 1; text-align: left; font-size: 12px; font-weight: 500; color: var(--tinta-2); padding: 12px 16px; background: var(--superficie-solida); border-bottom: 1px solid var(--borda); }
+.sol-tabela td { padding: 12px 16px; border-bottom: 1px solid var(--borda); vertical-align: middle; }
+.sol-tabela tbody tr { cursor: pointer; transition: background .2s var(--curva); }
+.sol-tabela tbody tr:hover, .sol-tabela tbody tr:focus-visible { background: var(--hover); outline: none; }
+.sol-tabela tbody tr:last-child td { border-bottom: 0; }
+.sol-numero { white-space: nowrap; color: var(--tinta-2); }
+.sol-titulo { display: block; font-weight: 500; }
+.sol-sub { display: block; font-size: 12px; color: var(--tinta-2); }
+.sol-urgente { font-weight: 600; }
+
+.sol-detalhe { display: flex; flex-direction: column; gap: 16px; }
+.sol-cabecalho { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.sol-cabecalho h3 { font-size: 17px; font-weight: 600; }
+.sol-dados { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin: 0; }
+.sol-dados dt { font-size: 12px; color: var(--tinta-2); }
+.sol-dados dd { margin: 2px 0 0; font-weight: 500; }
+.sol-justificativa { padding: 12px; border-radius: var(--raio); background: var(--neutro-fundo); color: var(--tinta); }
+.sol-motivo { color: var(--erro); }
+.sol-detalhe h4, .sol-itens-topo h4 { font-size: 13px; font-weight: 600; }
+.sol-itens { list-style: none; margin: 0; padding: 0; border: 1px solid var(--borda); border-radius: var(--raio); }
+.sol-itens li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--borda); }
+.sol-itens li:last-child { border-bottom: 0; }
+.sol-itens small { display: block; color: var(--tinta-2); font-size: 12px; }
+.sol-perigo { background: var(--erro); border-color: var(--erro); color: #fff; }
+.sol-perigo-texto { color: var(--erro); margin-right: auto; }
+
+.sol-form { display: flex; flex-direction: column; gap: 14px; }
+.sol-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.sol-itens-form { display: flex; flex-direction: column; gap: 10px; }
+.sol-itens-topo { display: flex; align-items: center; justify-content: space-between; }
+.sol-item { display: grid; grid-template-columns: minmax(0, 1fr) 88px 72px 36px; gap: 8px; align-items: end; padding: 12px; border: 1px solid var(--borda); border-radius: var(--raio); }
+.sol-item-espec { grid-column: 1 / -1; }
+
+@media (max-width: 700px) {
+  .sol-opcional { display: none; }
+  .sol-filtros { width: 100%; }
+  .sol-filtro { flex: 1; }
+  .sol-filtro select { width: 100%; }
+  .sol-tabela thead { display: none; }
+  .sol-tabela tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "numero situacao" "titulo titulo" "data data"; gap: 4px 8px; padding: 12px 14px; border-bottom: 1px solid var(--borda); }
+  .sol-tabela tbody tr:last-child { border-bottom: 0; }
+  .sol-tabela td { padding: 0; border: 0; }
+  .sol-c-numero { grid-area: numero; font-size: 12px; }
+  .sol-c-situacao { grid-area: situacao; }
+  .sol-c-titulo { grid-area: titulo; }
+  .sol-c-data { grid-area: data; font-size: 12px; color: var(--tinta-2); }
+  .sol-rotulo-movel { display: inline; font-family: var(--fonte); }
+  .sol-grade, .sol-dados { grid-template-columns: minmax(0, 1fr); }
+  .sol-item { grid-template-columns: minmax(0, 1fr) 72px 36px; }
+  .sol-item-descricao { grid-column: 1 / -1; }
+}

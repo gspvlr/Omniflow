@@ -1,0 +1,195 @@
+<section class="sol surgir">
+  <header class="sol-topo">
+    <h1 class="titulo-pagina">Minhas solicitações</h1>
+    <div class="sol-filtros">
+      <label class="campo sol-filtro">
+        <span class="sr-only">Filtrar por situação</span>
+        <select [value]="filtro()" (change)="filtrar($any($event.target).value)">
+          <option value="">Todas as situações</option>
+          @for (s of situacoes; track s.codigo) {
+            <option [value]="s.codigo">{{ s.rotulo }}</option>
+          }
+        </select>
+      </label>
+      <button type="button" class="btn btn-primario" (click)="novo()">Nova solicitação</button>
+    </div>
+  </header>
+
+  <div class="sol-lista vidro">
+    @if (carregando() && lista().length === 0) {
+      <p class="sol-vazio">Carregando…</p>
+    } @else if (lista().length === 0) {
+      <div class="sol-vazio">
+        <p>{{ filtro() ? 'Nenhuma solicitação nessa situação.' : 'Comece sua primeira solicitação de compra.' }}</p>
+        @if (!filtro()) {
+          <button type="button" class="btn btn-primario" (click)="novo()">Nova solicitação</button>
+        }
+      </div>
+    } @else {
+      <table class="sol-tabela">
+        <thead>
+          <tr>
+            <th>Número</th>
+            <th>Solicitação</th>
+            <th class="sol-opcional">Filial</th>
+            <th>Necessidade</th>
+            <th class="sol-opcional">Prioridade</th>
+            <th>Situação</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of lista(); track s.id) {
+            <tr tabindex="0" (click)="abrir(s.id)" (keydown.enter)="abrir(s.id)">
+              <td class="mono sol-numero sol-c-numero">{{ numeroSc(s.numero) }}</td>
+              <td class="sol-c-titulo">
+                <span class="sol-titulo">{{ s.titulo }}</span>
+                <span class="sol-sub">{{ s.departamento }} · {{ s.quantidadeItens }} {{ s.quantidadeItens === 1 ? 'item' : 'itens' }}</span>
+              </td>
+              <td class="sol-opcional">{{ s.filial }}</td>
+              <td class="mono sol-c-data"><span class="sol-rotulo-movel">Necessário até </span>{{ s.dataNecessidade | date: 'dd/MM/yyyy' }}</td>
+              <td class="sol-opcional">
+                <span [class.sol-urgente]="s.prioridade === 'URGENTE' || s.prioridade === 'ALTA'">{{ prioridades[s.prioridade] }}</span>
+              </td>
+              <td class="sol-c-situacao"><of-selo-situacao [situacao]="s.situacao" /></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</section>
+
+<of-painel [titulo]="detalhe() ? numeroSc(detalhe()!.numero) : ''" [aberto]="!!detalhe()" (fechado)="detalhe.set(null)">
+  @if (detalhe(); as s) {
+    <div class="sol-detalhe">
+      <div class="sol-cabecalho">
+        <h3>{{ s.titulo }}</h3>
+        <of-selo-situacao [situacao]="s.situacao" />
+      </div>
+      <dl class="sol-dados">
+        <div><dt>Departamento</dt><dd>{{ s.departamento }}</dd></div>
+        <div><dt>Filial</dt><dd>{{ s.filial }}</dd></div>
+        <div><dt>Necessidade</dt><dd class="mono">{{ s.dataNecessidade | date: 'dd/MM/yyyy' }}</dd></div>
+        <div><dt>Prioridade</dt><dd>{{ prioridades[s.prioridade] }}</dd></div>
+        <div><dt>Centro de custo</dt><dd>{{ s.centroCusto || '—' }}</dd></div>
+        <div><dt>Comprador</dt><dd>{{ s.comprador || '—' }}</dd></div>
+      </dl>
+      @if (s.justificativa) {
+        <p class="sol-justificativa">{{ s.justificativa }}</p>
+      }
+      @if (s.motivoCancelamento) {
+        <p class="sol-motivo">Cancelada: {{ s.motivoCancelamento }}</p>
+      }
+      <h4>Itens</h4>
+      <ul class="sol-itens">
+        @for (item of s.itens; track item.id) {
+          <li>
+            <span>{{ item.descricao }}@if (item.especificacao) {<small>{{ item.especificacao }}</small>}</span>
+            <span class="mono">{{ item.quantidade | number: '1.0-4' }} {{ item.unidade }}</span>
+          </li>
+        }
+      </ul>
+      @if (cancelando()) {
+        <label class="campo">
+          <span>Motivo do cancelamento</span>
+          <textarea [value]="motivo()" (input)="motivo.set($any($event.target).value)" maxlength="1000"></textarea>
+        </label>
+      }
+    </div>
+  }
+  <ng-container rodape>
+    @if (detalhe(); as s) {
+      @if (cancelando()) {
+        <button type="button" class="btn" (click)="cancelando.set(false)">Voltar</button>
+        <button type="button" class="btn sol-perigo" (click)="confirmarCancelamento(s)">Confirmar cancelamento</button>
+      } @else {
+        @if (podeCancelar(s)) {
+          <button type="button" class="btn btn-fantasma sol-perigo-texto" (click)="cancelando.set(true)">Cancelar solicitação</button>
+        }
+        @if (s.situacao === 'R') {
+          <button type="button" class="btn" (click)="editar(s)">Editar</button>
+          <button type="button" class="btn btn-primario" (click)="enviar(s)">Enviar para cotação</button>
+        }
+      }
+    }
+  </ng-container>
+</of-painel>
+
+<of-painel [titulo]="editandoId() ? 'Editar solicitação' : 'Nova solicitação'" [aberto]="formAberto()" (fechado)="formAberto.set(false)">
+  <form class="sol-form" [formGroup]="form" (ngSubmit)="salvar(false)">
+    <label class="campo" [class.invalido]="(form.controls.titulo.touched && form.controls.titulo.invalid) || erro('titulo')">
+      <span>Título</span>
+      <input formControlName="titulo" maxlength="150" placeholder="Notebooks para o time de suporte" />
+      @if (erro('titulo')) { <small class="erro-campo">{{ erro('titulo') }}</small> }
+    </label>
+
+    <div class="sol-grade">
+      <label class="campo" [class.invalido]="erro('idDepartamento')">
+        <span>Departamento</span>
+        <select formControlName="idDepartamento">
+          <option [ngValue]="0" disabled>Selecione</option>
+          @for (d of departamentos(); track d.id) { <option [ngValue]="d.id">{{ d.nome }}</option> }
+        </select>
+      </label>
+      <label class="campo" [class.invalido]="erro('idFilial')">
+        <span>Filial</span>
+        <select formControlName="idFilial">
+          @for (f of filiais(); track f.id) { <option [ngValue]="f.id">{{ f.nome }}</option> }
+        </select>
+      </label>
+      <label class="campo" [class.invalido]="erro('dataNecessidade')">
+        <span>Necessário até</span>
+        <input type="date" formControlName="dataNecessidade" />
+        @if (erro('dataNecessidade')) { <small class="erro-campo">{{ erro('dataNecessidade') }}</small> }
+      </label>
+      <label class="campo">
+        <span>Prioridade</span>
+        <select formControlName="prioridade">
+          @for (p of ['BAIXA', 'NORMAL', 'ALTA', 'URGENTE']; track p) { <option [value]="p">{{ $any(prioridades)[p] }}</option> }
+        </select>
+      </label>
+    </div>
+
+    <label class="campo">
+      <span>Centro de custo (opcional)</span>
+      <input formControlName="centroCusto" maxlength="60" />
+    </label>
+    <label class="campo">
+      <span>Justificativa (opcional)</span>
+      <textarea formControlName="justificativa" maxlength="2000"></textarea>
+    </label>
+
+    <div class="sol-itens-form" formArrayName="itens">
+      <div class="sol-itens-topo">
+        <h4>Itens</h4>
+        <button type="button" class="btn btn-fantasma" (click)="adicionarItem()">Adicionar item</button>
+      </div>
+      @if (erro('itens')) { <small class="erro-campo">{{ erro('itens') }}</small> }
+      @for (item of itens.controls; track item; let i = $index) {
+        <div class="sol-item" [formGroupName]="i">
+          <label class="campo sol-item-descricao" [class.invalido]="erro('itens.' + i + '.descricao')">
+            <span>Descrição</span>
+            <input formControlName="descricao" maxlength="250" />
+          </label>
+          <label class="campo sol-item-qtd" [class.invalido]="erro('itens.' + i + '.quantidade')">
+            <span>Qtd.</span>
+            <input type="number" formControlName="quantidade" min="0" step="any" />
+          </label>
+          <label class="campo sol-item-un">
+            <span>Un.</span>
+            <input formControlName="unidade" maxlength="10" />
+          </label>
+          <button type="button" class="btn btn-icone sol-item-remover" [attr.aria-label]="'Remover item ' + (i + 1)" [disabled]="itens.length === 1" (click)="removerItem(i)">×</button>
+          <label class="campo sol-item-espec">
+            <span>Especificação (opcional)</span>
+            <input formControlName="especificacao" maxlength="2000" />
+          </label>
+        </div>
+      }
+    </div>
+  </form>
+  <ng-container rodape>
+    <button type="button" class="btn" [disabled]="salvando()" (click)="salvar(false)">Salvar rascunho</button>
+    <button type="button" class="btn btn-primario" [disabled]="salvando()" (click)="salvar(true)">Salvar e enviar</button>
+  </ng-container>
+</of-painel>

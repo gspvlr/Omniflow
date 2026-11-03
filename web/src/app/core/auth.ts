@@ -1,0 +1,94 @@
+import { HttpClient, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { CanActivateFn, Router } from '@angular/router';
+import { catchError, firstValueFrom, throwError } from 'rxjs';
+import { LoginResposta, Permissao, UsuarioLogado } from './modelos';
+
+export const API = '/api';
+
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
+  private readonly chave = 'omniflow.sessao';
+
+  readonly token = signal<string | null>(this.lerToken());
+  readonly usuario = signal<UsuarioLogado | null>(null);
+  readonly logado = computed(() => this.token() !== null);
+
+  readonly menu = computed(() => {
+    const porModulo = new Map<number, Permissao>();
+    for (const p of this.usuario()?.permissoes ?? []) porModulo.set(p.idModulo, p);
+    const grupos = new Map<string, Permissao[]>();
+    for (const p of [...porModulo.values()].sort((a, b) => a.ordem - b.ordem)) {
+      grupos.set(p.grupo, [...(grupos.get(p.grupo) ?? []), p]);
+    }
+    return [...grupos.entries()].map(([grupo, itens]) => ({ grupo, itens }));
+  });
+
+  async entrar(login: string, senha: string): Promise<void> {
+    const resposta = await firstValueFrom(this.http.post<LoginResposta>(`${API}/auth/login`, { login, senha }));
+    this.token.set(resposta.token);
+    try {
+      sessionStorage.setItem(this.chave, JSON.stringify({ token: resposta.token, expiraEm: resposta.expiraEm }));
+    } catch {}
+    await this.carregarUsuario();
+  }
+
+  async carregarUsuario(): Promise<UsuarioLogado | null> {
+    if (!this.token()) return null;
+    if (this.usuario()) return this.usuario();
+    const usuario = await firstValueFrom(this.http.get<UsuarioLogado>(`${API}/auth/eu`));
+    this.usuario.set(usuario);
+    return usuario;
+  }
+
+  filiaisDoModulo(idModulo: number): { id: number; nome: string }[] {
+    return (this.usuario()?.permissoes ?? [])
+      .filter(p => p.idModulo === idModulo)
+      .map(p => ({ id: p.idFilial, nome: p.filial }));
+  }
+
+  sair(): void {
+    this.token.set(null);
+    this.usuario.set(null);
+    try {
+      sessionStorage.removeItem(this.chave);
+    } catch {}
+    this.router.navigateByUrl('/entrar');
+  }
+
+  private lerToken(): string | null {
+    try {
+      const sessao = JSON.parse(sessionStorage.getItem(this.chave) ?? 'null');
+      return sessao && new Date(sessao.expiraEm) > new Date() ? sessao.token : null;
+    } catch {
+      return null;
+    }
+  }
+}
+
+export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  const auth = inject(AuthService);
+  const token = auth.token();
+  const pedido = token && req.url.startsWith(API) ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
+  return next(pedido).pipe(
+    catchError((erro: HttpErrorResponse) => {
+      if (erro.status === 401 && token) auth.sair();
+      return throwError(() => erro);
+    })
+  );
+};
+
+export const autenticadoGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  if (!auth.logado()) return router.parseUrl('/entrar');
+  try {
+    await auth.carregarUsuario();
+    return true;
+  } catch {
+    auth.sair();
+    return false;
+  }
+};

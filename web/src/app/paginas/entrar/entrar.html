@@ -1,0 +1,31 @@
+<main class="ent">
+  <div class="ent-luz" aria-hidden="true"></div>
+  <button type="button" class="btn btn-icone ent-tema" [attr.aria-label]="tema.tema() === 'claro' ? 'Usar tema escuro' : 'Usar tema claro'" (click)="tema.alternar()">
+    {{ tema.tema() === 'claro' ? '☾' : '☀' }}
+  </button>
+
+  <form class="ent-cartao vidro surgir" [formGroup]="form" (ngSubmit)="entrar()">
+    <of-marca [altura]="44" />
+    <p class="ent-sub">Compras do pedido à entrega, num fluxo só.</p>
+
+    <label class="campo" [class.invalido]="form.controls.login.touched && form.controls.login.invalid">
+      <span>Usuário</span>
+      <input formControlName="login" autocomplete="username" autofocus />
+      @if (form.controls.login.touched && form.controls.login.invalid) {
+        <small class="erro-campo">Informe o usuário.</small>
+      }
+    </label>
+
+    <label class="campo" [class.invalido]="form.controls.senha.touched && form.controls.senha.invalid">
+      <span>Senha</span>
+      <input type="password" formControlName="senha" autocomplete="current-password" />
+      @if (form.controls.senha.touched && form.controls.senha.invalid) {
+        <small class="erro-campo">Informe a senha.</small>
+      }
+    </label>
+
+    <button type="submit" class="btn btn-primario ent-entrar" [disabled]="enviando()">
+      {{ enviando() ? 'Entrando…' : 'Entrar' }}
+    </button>
+  </form>
+</main>

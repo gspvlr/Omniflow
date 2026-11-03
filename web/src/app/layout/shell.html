@@ -1,0 +1,36 @@
+<div class="shl" [class.shl-menu-aberto]="menuAberto()">
+  <aside class="shl-lateral vidro" aria-label="Menu principal">
+    <div class="shl-marca">
+      <of-marca [altura]="26" />
+    </div>
+    <nav class="shl-nav">
+      @for (grupo of auth.menu(); track grupo.grupo) {
+        <p class="shl-grupo">{{ grupo.grupo }}</p>
+        @for (item of grupo.itens; track item.idModulo) {
+          <a class="shl-item" [routerLink]="item.url" routerLinkActive="shl-ativo" (click)="menuAberto.set(false)">{{ item.modulo }}</a>
+        }
+      }
+    </nav>
+  </aside>
+  <div class="shl-veu" (click)="menuAberto.set(false)" aria-hidden="true"></div>
+
+  <div class="shl-principal">
+    <header class="shl-topo">
+      <button type="button" class="btn btn-icone shl-abrir" aria-label="Abrir menu" (click)="menuAberto.set(true)">☰</button>
+      <span class="shl-espaco"></span>
+      <button type="button" class="btn btn-icone" [attr.aria-label]="tema.tema() === 'claro' ? 'Usar tema escuro' : 'Usar tema claro'" (click)="tema.alternar()">
+        {{ tema.tema() === 'claro' ? '☾' : '☀' }}
+      </button>
+      @if (auth.usuario(); as usuario) {
+        <span class="shl-usuario">
+          <span class="shl-avatar" aria-hidden="true">{{ iniciais(usuario.nome) }}</span>
+          <span class="shl-nome">{{ usuario.nome }}</span>
+        </span>
+      }
+      <button type="button" class="btn btn-fantasma" (click)="auth.sair()">Sair</button>
+    </header>
+    <main class="shl-conteudo">
+      <router-outlet />
+    </main>
+  </div>
+</div>
