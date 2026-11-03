@@ -3,16 +3,39 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Dapper;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
+using Omniflow.Application.Interfaces.Geral;
 
 namespace Omniflow.Tests;
+
+public class EmailFalso : IEmailService
+{
+    public ConcurrentQueue<(string Para, string Assunto, string Html)> Enviados { get; } = new();
+
+    public Task EnviarAsync(string para, string assunto, string html)
+    {
+        Enviados.Enqueue((para, assunto, html));
+        return Task.CompletedTask;
+    }
+}
 
 public class ApiFixture : WebApplicationFactory<Program>
 {
     public const string Senha = "Omniflow@2026";
     private readonly ConcurrentDictionary<string, string> tokens = new();
+
+    public EmailFalso Emails { get; } = new();
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+        builder.ConfigureServices(servicos =>
+        {
+            servicos.RemoveAll<IEmailService>();
+            servicos.AddSingleton<IEmailService>(Emails);
+        });
 
     public async Task<HttpClient> ClienteAsync(string login)
     {

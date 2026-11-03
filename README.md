@@ -5,7 +5,7 @@ Sistema de compras (TCC, entrega 11/11/2026): solicitação → cotação → es
 ## Stack
 
 - API: C# .NET 10, Carter (endpoints), MediatR 12.5 (casos de uso), Dapper + Npgsql (SQL)
-- Banco: PostgreSQL 17 em Docker
+- Banco: PostgreSQL 17 em Docker; e-mail de desenvolvimento no Mailpit
 - Front: Angular (próxima etapa)
 
 ## Rodar local
@@ -19,6 +19,32 @@ dotnet run --project src/Omniflow.API
 
 Teste: `GET http://localhost:5094/saude` → `{"api":"ok","banco":"ok","tabelas":18}`.
 O banco fica na porta **5440**, para não conflitar com outro PostgreSQL na 5432. O script `database/init/01-schema.sql` roda sozinho na **primeira** subida do banco. Para recriar do zero: `docker compose down -v` e subir de novo.
+
+E-mails (link mágico do fornecedor) não saem de verdade em desenvolvimento: o **Mailpit** captura tudo em `http://localhost:8025`. Para usar um SMTP real, preencha a seção `Email` do `appsettings`.
+
+Documentação das rotas (OpenAPI): `http://localhost:5094/openapi/v1.json`.
+
+## Testes
+
+Com o banco no ar (`docker compose up -d`):
+
+```bash
+dotnet test
+```
+
+44 testes: regras puras (cálculo de proposta, token, resposta do fornecedor) e integração ponta a ponta contra o banco local. O e-mail é substituído por um falso em memória.
+
+## Fluxo e rotas
+
+| Etapa | Quem | Rotas principais |
+|---|---|---|
+| Solicitação | solicitante | `POST /solicitacoes`, `PUT /solicitacoes/{id}`, `POST /solicitacoes/{id}/enviar` |
+| Cotação | comprador | `GET /cotacoes/fila`, `POST /solicitacoes/{id}/assumir`, `POST /solicitacoes/{id}/cotacoes`, `POST /solicitacoes/{id}/enviar-propostas` |
+| Escolha | solicitante | `GET /solicitacoes/{id}/cotacoes`, `GET /solicitacoes/{id}/aprovadores-elegiveis`, `POST /solicitacoes/{id}/escolher` |
+| Aprovação | aprovador ou superior | `GET /aprovacoes/pendentes`, `POST /solicitacoes/{id}/aprovar`, `POST /solicitacoes/{id}/reprovar` |
+| Ordem de compra | comprador | `POST /solicitacoes/{id}/emitir-oc`, `PUT /ordens/{id}`, `POST /ordens/{id}/enviar` |
+| Resposta | fornecedor (sem login) | `GET /publico/oc/{token}`, `POST /publico/oc/{token}/resposta` |
+| Fechamento | comprador / solicitante | `POST /ordens/{id}/aceitar-divergencia`, `POST /ordens/{id}/receber` |
 
 ## Usuários de teste (carga `02-seed.sql`)
 
