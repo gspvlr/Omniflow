@@ -1,0 +1,23 @@
+using System.Security.Claims;
+using Carter;
+using MediatR;
+using Omniflow.API.Infra;
+using Omniflow.Application.Geral.Queries;
+
+namespace Omniflow.API.Endpoints.Geral;
+
+public class GetOpcoes : ICarterModule
+{
+    public void AddRoutes(IEndpointRouteBuilder app)
+    {
+        var grupo = app.MapGroup("/geral").RequireAuthorization().WithTags("Geral");
+
+        grupo.MapGet("/departamentos", async (ISender sender) =>
+            Results.Ok(await sender.Send(new ListarDepartamentosQuery())))
+            .WithSummary("Departamentos ativos");
+
+        grupo.MapGet("/filiais", async (long modulo, ClaimsPrincipal usuario, ISender sender) =>
+            Results.Ok(await sender.Send(new ListarFiliaisDoModuloQuery(usuario.IdUsuario(), modulo))))
+            .WithSummary("Filiais em que o usuário tem o módulo informado");
+    }
+}

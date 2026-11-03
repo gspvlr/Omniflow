@@ -20,6 +20,18 @@ dotnet run --project src/Omniflow.API
 Teste: `GET http://localhost:5094/saude` → `{"api":"ok","banco":"ok","tabelas":18}`.
 O banco fica na porta **5440**, para não conflitar com outro PostgreSQL na 5432. O script `database/init/01-schema.sql` roda sozinho na **primeira** subida do banco. Para recriar do zero: `docker compose down -v` e subir de novo.
 
+## Usuários de teste (carga `02-seed.sql`)
+
+Senha de todos: `Omniflow@2026`. Login em `POST /auth/login` com `{"login":"ana","senha":"..."}`; use o `token` como `Authorization: Bearer`.
+
+| Login | Papel | Filial / alçada |
+|---|---|---|
+| `admin` | administrador, todos os módulos | todas |
+| `ana` | solicitante (TI) | Matriz; gestora: Carla |
+| `bruno` | comprador | Matriz e São Paulo |
+| `carla` | aprovadora; gestora da Ana | Matriz: TI até R$ 10 mil, Manutenção até R$ 5 mil |
+| `diego` | diretor; gestor da Carla e do Bruno | Matriz: até R$ 100 mil; São Paulo: TI até R$ 100 mil |
+
 ## Estrutura
 
 ```

@@ -2,8 +2,12 @@ using Dapper;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using Omniflow.Application.Interfaces.Auth;
 using Omniflow.Application.Interfaces.Geral;
+using Omniflow.Application.Interfaces.Solicitacoes;
+using Omniflow.Infrastructure.Data.Auth;
 using Omniflow.Infrastructure.Data.Geral;
+using Omniflow.Infrastructure.Data.Solicitacoes;
 
 namespace Omniflow.Infrastructure;
 
@@ -14,6 +18,8 @@ public static class DependencyInjection
         DefaultTypeMap.MatchNamesWithUnderscores = true;
         services.AddSingleton(NpgsqlDataSource.Create(configuration.GetConnectionString("Omniflow")!));
         services.AddScoped<IGeralRepository, GeralRepository>();
+        services.AddScoped<IAuthRepository, AuthRepository>();
+        services.AddScoped<ISolicitacoesRepository, SolicitacoesRepository>();
         return services;
     }
 }

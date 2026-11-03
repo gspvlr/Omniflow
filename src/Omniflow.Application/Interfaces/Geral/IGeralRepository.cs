@@ -1,6 +1,11 @@
+using Omniflow.Application.Dtos.Geral;
+
 namespace Omniflow.Application.Interfaces.Geral;
 
 public interface IGeralRepository
 {
     Task<int> ContarTabelasAsync();
+    Task<bool> PossuiModuloAsync(long idUsuario, long idFilial, long idModulo);
+    Task<IEnumerable<OpcaoDto>> ListarDepartamentosAsync();
+    Task<IEnumerable<OpcaoDto>> ListarFiliaisDoModuloAsync(long idUsuario, long idModulo);
 }

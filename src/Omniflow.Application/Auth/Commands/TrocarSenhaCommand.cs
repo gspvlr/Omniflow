@@ -1,0 +1,35 @@
+using FluentValidation;
+using MediatR;
+using Omniflow.Application.Exceptions;
+using Omniflow.Application.Interfaces.Auth;
+
+namespace Omniflow.Application.Auth.Commands;
+
+public record TrocarSenhaCommand(string SenhaAtual, string NovaSenha) : IRequest
+{
+    public long IdUsuario { get; init; }
+}
+
+public class TrocarSenhaCommandValidator : AbstractValidator<TrocarSenhaCommand>
+{
+    public TrocarSenhaCommandValidator()
+    {
+        RuleFor(x => x.SenhaAtual).NotEmpty();
+        RuleFor(x => x.NovaSenha).NotEmpty().MinimumLength(8).MaximumLength(200)
+            .NotEqual(x => x.SenhaAtual).WithMessage("A nova senha precisa ser diferente da atual.");
+    }
+}
+
+public class TrocarSenhaCommandHandler(IAuthRepository repository) : IRequestHandler<TrocarSenhaCommand>
+{
+    public async Task Handle(TrocarSenhaCommand request, CancellationToken cancellationToken)
+    {
+        var usuario = await repository.ObterCredencialPorIdAsync(request.IdUsuario)
+            ?? throw new NaoEncontradoException("Usuário não encontrado.");
+
+        if (!SenhaHasher.Verificar(request.SenhaAtual, usuario.SenhaHash))
+            throw new RegraNegocioException("Senha atual incorreta.");
+
+        await repository.AlterarSenhaAsync(request.IdUsuario, SenhaHasher.Gerar(request.NovaSenha));
+    }
+}
