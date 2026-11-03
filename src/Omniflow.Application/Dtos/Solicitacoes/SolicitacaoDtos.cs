@@ -41,6 +41,14 @@ public class SolicitacaoItemDto
     public string Unidade { get; init; } = "";
 }
 
+public class HistoricoDto
+{
+    public DateTime DataHora { get; init; }
+    public string Acao { get; init; } = "";
+    public string? Usuario { get; init; }
+    public string? Detalhes { get; init; }
+}
+
 public class SolicitacaoCriadaDto
 {
     public long Id { get; init; }

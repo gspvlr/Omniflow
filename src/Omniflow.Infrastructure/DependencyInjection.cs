@@ -2,7 +2,9 @@ using Dapper;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using Omniflow.Application.Interfaces.Aprovacoes;
 using Omniflow.Application.Interfaces.Auth;
+using Omniflow.Infrastructure.Data.Aprovacoes;
 using Omniflow.Application.Interfaces.Cotacoes;
 using Omniflow.Infrastructure.Data.Cotacoes;
 using Omniflow.Application.Interfaces.Geral;
@@ -23,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<IAuthRepository, AuthRepository>();
         services.AddScoped<ISolicitacoesRepository, SolicitacoesRepository>();
         services.AddScoped<ICotacoesRepository, CotacoesRepository>();
+        services.AddScoped<IAprovacoesRepository, AprovacoesRepository>();
         return services;
     }
 }

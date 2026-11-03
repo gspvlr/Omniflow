@@ -16,4 +16,6 @@ public interface ISolicitacoesRepository
     Task<bool> DevolverAsync(long id, string motivo, long idUsuario);
     Task<bool> EnviarPropostasAsync(long id, long idUsuario);
     Task<bool> PedirCotacoesAsync(long id, string motivo, long idUsuario);
+    Task<bool> ReabrirAsync(long id, long idUsuario);
+    Task<IEnumerable<HistoricoDto>> ListarHistoricoAsync(long id);
 }

@@ -12,20 +12,9 @@ public class SolicitacoesRepository(NpgsqlDataSource dataSource) : ISolicitacoes
 {
     private const string Entidade = "SOLICITACAO";
 
-    private const string SqlSelect = """
-        SELECT s.id, s.numero, s.titulo, s.situacao, s.prioridade, s.data_necessidade, s.data_criacao, s.data_envio,
-               s.id_filial, f.nome AS filial, s.id_departamento, d.nome AS departamento,
-               s.id_solicitante, us.nome AS solicitante, s.id_comprador, uc.nome AS comprador,
-               (SELECT count(*) FROM cmp_solicitacao_item i WHERE i.id_solicitacao = s.id)::int AS quantidade_itens,
-               s.justificativa, s.centro_custo, s.motivo_cancelamento, s.id_cotacao_escolhida, s.motivo_escolha
-          FROM cmp_solicitacao s
-          JOIN ger_filial f ON f.id = s.id_filial
-          JOIN ger_departamento d ON d.id = s.id_departamento
-          JOIN ger_usuario us ON us.id = s.id_solicitante
-          LEFT JOIN ger_usuario uc ON uc.id = s.id_comprador
-        """;
+    private const string SqlSelect = SqlSolicitacao.Select;
 
-    private const string MensagemNotificacao = "'SC-' || lpad(s.numero::text, 6, '0') || ' · ' || s.titulo";
+    private const string MensagemNotificacao = SqlSolicitacao.Mensagem;
 
     private const string NotificarSolicitante = $"""
         INSERT INTO ger_notificacao (id_usuario, titulo, mensagem, link)
@@ -147,11 +136,32 @@ public class SolicitacoesRepository(NpgsqlDataSource dataSource) : ISolicitacoes
     public async Task<bool> EhAprovadorAsync(long id, long idUsuario)
     {
         await using var conexao = await dataSource.OpenConnectionAsync();
-        return await conexao.ExecuteScalarAsync<bool>("""
+        return await conexao.ExecuteScalarAsync<bool>($"""
+            {SqlSolicitacao.Subordinados}
             SELECT EXISTS (SELECT 1 FROM cmp_aprovacao
-                            WHERE id_solicitacao = @id AND (id_aprovador = @idUsuario OR id_decidido_por = @idUsuario))
+                            WHERE id_solicitacao = @id
+                              AND (id_aprovador = @idUsuario
+                                   OR id_decidido_por = @idUsuario
+                                   OR id_aprovador IN (SELECT id FROM subordinados)))
             """, new { id, idUsuario });
     }
+
+    public async Task<IEnumerable<HistoricoDto>> ListarHistoricoAsync(long id)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        return await conexao.QueryAsync<HistoricoDto>("""
+            SELECT l.data_hora, l.acao, u.nome AS usuario, l.detalhes
+              FROM ger_log l
+              LEFT JOIN ger_usuario u ON u.id = l.id_usuario
+             WHERE l.entidade = @entidade AND l.id_registro = @id
+             ORDER BY l.id
+            """, new { id, entidade = Entidade });
+    }
+
+    public Task<bool> ReabrirAsync(long id, long idUsuario) =>
+        TransicionarAsync(id, SituacaoSolicitacao.Reprovada, SituacaoSolicitacao.AguardandoEscolha, idUsuario, "REABERTA",
+            campos: ", id_cotacao_escolhida = NULL, motivo_escolha = NULL",
+            filtro: " AND id_solicitante = @idUsuario");
 
     public Task<bool> EnviarAsync(long id, long idUsuario) =>
         TransicionarAsync(id, SituacaoSolicitacao.Rascunho, SituacaoSolicitacao.AguardandoCotacao, idUsuario, "ENVIO",
