@@ -1,4 +1,4 @@
-# Padrão de telas Transpotech — regras para qualquer stack
+# Padrão de telas — regras para qualquer stack
 
 Contexto consolidado do que decidimos no ExtensorWeb (CRM Balcão, Compras, Dashboards).
 Vale independente da linguagem/framework. Onde aparece algo específico do ExtensorWeb (Blazor), está marcado como **[ref. ExtensorWeb]** só para consulta.
