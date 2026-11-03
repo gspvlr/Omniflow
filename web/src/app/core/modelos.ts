@@ -119,6 +119,66 @@ export interface Historico {
   detalhes: string | null;
 }
 
+export interface UsuarioResumo {
+  id: number;
+  nome: string;
+  login: string;
+  email: string;
+  cpf: string | null;
+  cargo: string | null;
+  idDepartamento: number | null;
+  departamento: string | null;
+  idFilial: number | null;
+  filial: string | null;
+  idGestor: number | null;
+  gestor: string | null;
+  eGestor: boolean;
+  ativo: boolean;
+  dataAdmissao: string | null;
+  ultimoAcesso: string | null;
+}
+
+export interface PermissaoUsuario {
+  idFilial: number;
+  idModulo: number;
+}
+
+export interface Usuario extends UsuarioResumo {
+  matricula: string | null;
+  telefone: string | null;
+  celular: string | null;
+  idSupervisor: number | null;
+  supervisor: string | null;
+  dataCriacao: string;
+  permissoes: PermissaoUsuario[];
+}
+
+export interface UsuarioDados {
+  nome: string;
+  cpf: string;
+  email: string;
+  login: string;
+  matricula: string | null;
+  telefone: string | null;
+  celular: string | null;
+  cargo: string | null;
+  dataAdmissao: string | null;
+  idDepartamento: number;
+  idFilial: number;
+  idGestor: number | null;
+  idSupervisor: number | null;
+  eGestor: boolean;
+  permissoes: PermissaoUsuario[];
+}
+
+export interface ApoioUsuarios {
+  filiais: Opcao[];
+  departamentos: Opcao[];
+  modulos: { id: number; descricao: string; grupo: string }[];
+  gestores: Opcao[];
+  cargos: string[];
+}
+
 export interface SolicitacaoDados {
   titulo: string;
   justificativa: string | null;
