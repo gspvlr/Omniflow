@@ -101,6 +101,8 @@ export interface Cotacao {
   valorFrete: number;
   valorTotal: number;
   observacao: string | null;
+  completa: boolean;
+  menorValor: boolean;
   itens: CotacaoItem[];
 }
 

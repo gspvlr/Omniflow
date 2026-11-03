@@ -77,6 +77,30 @@ public class AprovacoesTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Proposta_incompleta_mais_barata_nao_conta_como_menor_valor()
+    {
+        var ana = await api.ClienteAsync("ana");
+        var bruno = await api.ClienteAsync("bruno");
+        var id = await Cenario.CriarEnviadaAsync(ana);
+        await bruno.PostAsync($"/solicitacoes/{id}/assumir", null);
+        var itens = (await (await bruno.GetAsync($"/solicitacoes/{id}")).JsonAsync()).GetProperty("itens");
+
+        var completa = (await (await bruno.PostAsJsonAsync($"/solicitacoes/{id}/cotacoes", Proposta(itens, 1, 3000))).JsonAsync()).GetProperty("id").GetInt64();
+        var incompleta = Proposta(itens, 2, 2000);
+        var semMouse = JsonSerializer.SerializeToNode(incompleta)!;
+        semMouse["itens"]![1]!["disponivel"] = false;
+        await bruno.PostAsync($"/solicitacoes/{id}/cotacoes", JsonContent.Create(semMouse));
+        await bruno.PostAsync($"/solicitacoes/{id}/enviar-propostas", null);
+
+        var propostas = (await (await ana.GetAsync($"/solicitacoes/{id}/cotacoes")).JsonAsync()).EnumerateArray().ToList();
+        var marcadas = propostas.Single(p => p.GetProperty("menorValor").GetBoolean());
+        Assert.Equal(completa, marcadas.GetProperty("id").GetInt64());
+        Assert.Contains(propostas, p => !p.GetProperty("completa").GetBoolean());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await EscolherAsync(ana, id, completa, Carla)).StatusCode);
+    }
+
+    [Fact]
     public async Task Ninguem_aprova_a_propria_solicitacao()
     {
         var diego = await api.ClienteAsync("diego");

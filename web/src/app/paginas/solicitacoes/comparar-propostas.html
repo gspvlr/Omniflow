@@ -17,8 +17,8 @@
                 <span>{{ p.fornecedor }}</span>
               </label>
               <span class="cmp-selos">
-                @if (p.valorTotal === menorTotal()) { <span class="selo selo-sucesso">Menor valor</span> }
-                @if (incompleta(p)) { <span class="selo selo-lavanda">Incompleta</span> }
+                @if (p.menorValor) { <span class="selo selo-sucesso">Menor valor</span> }
+                @if (!p.completa) { <span class="selo selo-lavanda">Incompleta</span> }
                 @if (vencida(p)) { <span class="selo selo-erro">Vencida</span> }
               </span>
             </th>
@@ -108,7 +108,7 @@
         </label>
         @if (exigeMotivo()) {
           <label class="campo">
-            <span>Por que não a de menor valor?</span>
+            <span>Por que não a completa de menor valor?</span>
             <textarea [value]="motivo()" (input)="motivo.set($any($event.target).value)" maxlength="1000" placeholder="Prazo de entrega melhor e garantia estendida"></textarea>
           </label>
         }

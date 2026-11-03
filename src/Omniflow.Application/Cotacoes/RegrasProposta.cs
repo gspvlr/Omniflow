@@ -20,6 +20,20 @@ public static class RegrasProposta
         return new CotacaoCalculada(dados, itens, subtotal, subtotal - dados.ValorDesconto + dados.ValorFrete);
     }
 
+    public static decimal MarcarMenorValor(List<CotacaoDto> propostas)
+    {
+        foreach (var proposta in propostas)
+            proposta.Completa = proposta.Itens.All(i => i.Disponivel);
+
+        var comparaveis = propostas.Any(p => p.Completa) ? propostas.Where(p => p.Completa).ToList() : propostas;
+        var referencia = comparaveis.Min(p => p.ValorTotal);
+
+        foreach (var proposta in propostas)
+            proposta.MenorValor = comparaveis.Contains(proposta) && proposta.ValorTotal == referencia;
+
+        return referencia;
+    }
+
     public static void Validar(SolicitacaoDto solicitacao, CotacaoCalculada proposta)
     {
         var esperados = solicitacao.Itens.Select(i => i.Id).ToHashSet();

@@ -24,6 +24,9 @@ public class ListarCotacoesQueryHandler(AcessoSolicitacao acesso, ICotacoesRepos
     public async Task<List<CotacaoDto>> Handle(ListarCotacoesQuery request, CancellationToken cancellationToken)
     {
         await acesso.ObterComPropostasVisiveisAsync(request.IdSolicitacao, request.IdUsuario);
-        return await repository.ListarDaSolicitacaoAsync(request.IdSolicitacao);
+        var propostas = await repository.ListarDaSolicitacaoAsync(request.IdSolicitacao);
+        if (propostas.Count > 0)
+            RegrasProposta.MarcarMenorValor(propostas);
+        return propostas;
     }
 }

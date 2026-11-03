@@ -26,12 +26,12 @@ export class CompararPropostas implements OnInit {
   protected readonly motivo = signal('');
   protected readonly enviando = signal(false);
 
-  protected readonly menorTotal = computed(() => Math.min(...this.propostas().map(p => p.valorTotal)));
+  private readonly referencia = computed(() => this.propostas().find(p => p.menorValor)?.valorTotal ?? 0);
   protected readonly temDesconto = computed(() => this.propostas().some(p => p.valorDesconto > 0));
   protected readonly temFrete = computed(() => this.propostas().some(p => p.valorFrete > 0));
   protected readonly exigeMotivo = computed(() => {
     const escolhida = this.escolhida();
-    return !!escolhida && escolhida.valorTotal > this.menorTotal();
+    return !!escolhida && escolhida.valorTotal > this.referencia();
   });
 
   private readonly hoje = new Date().toLocaleDateString('sv-SE');
@@ -52,10 +52,6 @@ export class CompararPropostas implements OnInit {
 
   protected pagamento(proposta: Cotacao): string {
     return [proposta.condicaoPagamento, proposta.formaPagamento].filter(Boolean).join(' · ') || '—';
-  }
-
-  protected incompleta(proposta: Cotacao): boolean {
-    return proposta.itens.some(i => !i.disponivel);
   }
 
   protected vencida(proposta: Cotacao): boolean {

@@ -1,5 +1,6 @@
 using FluentValidation;
 using MediatR;
+using Omniflow.Application.Cotacoes;
 using Omniflow.Application.Dtos.Aprovacoes;
 using Omniflow.Application.Exceptions;
 using Omniflow.Application.Interfaces.Aprovacoes;
@@ -46,8 +47,8 @@ public class EscolherPropostaCommandHandler(
             throw new RegraNegocioException("A proposta escolhida está vencida. Peça ao comprador para atualizá-la.");
 
         var motivo = string.IsNullOrWhiteSpace(request.Motivo) ? null : request.Motivo.Trim();
-        if (escolhida.ValorTotal > propostas.Min(c => c.ValorTotal) && motivo is null)
-            throw new RegraNegocioException("Informe o motivo de não escolher a proposta de menor valor.");
+        if (escolhida.ValorTotal > RegrasProposta.MarcarMenorValor(propostas) && motivo is null)
+            throw new RegraNegocioException("Informe o motivo de não escolher a proposta completa de menor valor.");
 
         if (request.IdAprovador == request.IdUsuario)
             throw new RegraNegocioException("Você não pode aprovar a própria solicitação.");

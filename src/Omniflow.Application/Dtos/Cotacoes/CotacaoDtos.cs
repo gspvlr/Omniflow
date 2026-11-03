@@ -16,6 +16,8 @@ public class CotacaoDto
     public decimal ValorTotal { get; init; }
     public string? Observacao { get; init; }
     public DateTime DataCriacao { get; init; }
+    public bool Completa { get; set; }
+    public bool MenorValor { get; set; }
     public List<CotacaoItemDto> Itens { get; set; } = [];
 }
 

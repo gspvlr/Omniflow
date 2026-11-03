@@ -47,6 +47,40 @@ public class RegrasPropostaTests
         RegrasProposta.Validar(Solicitacao, RegrasProposta.Calcular(Proposta(0, 0, Item(10, 1, 10), Indisponivel(11))));
     }
 
+    private static CotacaoDto Cotacao(decimal total, bool completa) => new()
+    {
+        ValorTotal = total,
+        Itens = [new CotacaoItemDto { Disponivel = true }, new CotacaoItemDto { Disponivel = completa }]
+    };
+
+    [Fact]
+    public void Menor_valor_considera_so_propostas_completas()
+    {
+        var incompletaBarata = Cotacao(7160, completa: false);
+        var completa = Cotacao(8400, completa: true);
+        var completaCara = Cotacao(8460, completa: true);
+
+        var referencia = RegrasProposta.MarcarMenorValor([incompletaBarata, completa, completaCara]);
+
+        Assert.Equal(8400, referencia);
+        Assert.True(completa.MenorValor);
+        Assert.False(incompletaBarata.MenorValor);
+        Assert.False(incompletaBarata.Completa);
+        Assert.False(completaCara.MenorValor);
+    }
+
+    [Fact]
+    public void Sem_proposta_completa_a_referencia_e_a_menor_de_todas_e_empates_valem_para_ambas()
+    {
+        var a = Cotacao(500, completa: false);
+        var b = Cotacao(500, completa: false);
+        var c = Cotacao(900, completa: false);
+
+        Assert.Equal(500, RegrasProposta.MarcarMenorValor([a, b, c]));
+        Assert.True(a.MenorValor && b.MenorValor);
+        Assert.False(c.MenorValor);
+    }
+
     [Theory]
     [InlineData("faltando")]
     [InlineData("repetido")]
