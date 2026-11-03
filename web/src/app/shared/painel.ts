@@ -3,7 +3,7 @@ import { Component, effect, ElementRef, input, output, viewChild } from '@angula
 @Component({
   selector: 'of-painel',
   template: `
-    <dialog #dialogo class="pnl" (close)="fechado.emit()" (click)="cliqueFora($event)">
+    <dialog #dialogo class="pnl" [class.pnl-largo]="largo()" (close)="fechado.emit()" (click)="cliqueFora($event)">
       <div class="pnl-corpo">
         <header class="pnl-topo">
           <h2>{{ titulo() }}</h2>
@@ -16,6 +16,7 @@ import { Component, effect, ElementRef, input, output, viewChild } from '@angula
   `,
   styles: `
     .pnl { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; width: min(560px, 100vw); max-width: 100vw; padding: 0; border: 0; border-left: 1px solid var(--borda); background: var(--superficie-solida); color: var(--tinta); box-shadow: var(--sombra); }
+    .pnl-largo { width: min(1080px, 100vw); }
     .pnl[open] { animation: pnl-entrar .22s var(--curva); }
     .pnl::backdrop { background: rgba(14, 20, 24, .28); backdrop-filter: blur(2px); }
     .pnl-corpo { display: flex; flex-direction: column; height: 100%; }
@@ -31,6 +32,7 @@ import { Component, effect, ElementRef, input, output, viewChild } from '@angula
 export class Painel {
   readonly titulo = input.required<string>();
   readonly aberto = input(false);
+  readonly largo = input(false);
   readonly fechado = output<void>();
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
 

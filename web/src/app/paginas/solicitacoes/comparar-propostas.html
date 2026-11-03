@@ -1,0 +1,123 @@
+@if (carregando()) {
+  <p class="cmp-aviso">Carregando propostas…</p>
+} @else if (propostas().length === 0) {
+  <p class="cmp-aviso">Nenhuma proposta disponível.</p>
+} @else {
+  <p class="cmp-instrucao">Escolha a proposta que mais faz sentido. Depois, defina quem aprova.</p>
+
+  <div class="cmp-area">
+    <table class="cmp-matriz">
+      <thead>
+        <tr>
+          <th class="cmp-canto" scope="col">Item</th>
+          @for (p of propostas(); track p.id) {
+            <th scope="col" [class.cmp-escolhida]="escolhida()?.id === p.id" [class.cmp-vencida]="vencida(p)">
+              <label class="cmp-opcao">
+                <input type="radio" name="proposta" [checked]="escolhida()?.id === p.id" [disabled]="vencida(p)" (change)="escolher(p)" />
+                <span>{{ p.fornecedor }}</span>
+              </label>
+              <span class="cmp-selos">
+                @if (p.valorTotal === menorTotal()) { <span class="selo selo-sucesso">Menor valor</span> }
+                @if (incompleta(p)) { <span class="selo selo-lavanda">Incompleta</span> }
+                @if (vencida(p)) { <span class="selo selo-erro">Vencida</span> }
+              </span>
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of solicitacao().itens; track item.id) {
+          <tr>
+            <th scope="row">
+              {{ item.descricao }}
+              <small>{{ item.quantidade | number: '1.0-4' }} {{ item.unidade }}</small>
+            </th>
+            @for (p of propostas(); track p.id) {
+              @let ci = itemDe(p, item.id);
+              <td [class.cmp-escolhida]="escolhida()?.id === p.id">
+                @if (ci?.disponivel) {
+                  <span class="mono">{{ ci!.valorTotal | currency: 'BRL' }}</span>
+                  <small>{{ ci!.quantidade | number: '1.0-4' }} × {{ ci!.valorUnitario | currency: 'BRL' }}</small>
+                  @if (ci!.marcaModelo) { <small>{{ ci!.marcaModelo }}</small> }
+                } @else {
+                  <span class="cmp-indisponivel">Indisponível</span>
+                }
+              </td>
+            }
+          </tr>
+        }
+        @if (temDesconto()) {
+          <tr class="cmp-linha-resumo">
+            <th scope="row">Desconto</th>
+            @for (p of propostas(); track p.id) {
+              <td class="mono" [class.cmp-escolhida]="escolhida()?.id === p.id">{{ p.valorDesconto ? '− ' + (p.valorDesconto | currency: 'BRL') : '—' }}</td>
+            }
+          </tr>
+        }
+        @if (temFrete()) {
+          <tr class="cmp-linha-resumo">
+            <th scope="row">Frete</th>
+            @for (p of propostas(); track p.id) {
+              <td class="mono" [class.cmp-escolhida]="escolhida()?.id === p.id">{{ p.valorFrete ? (p.valorFrete | currency: 'BRL') : '—' }}</td>
+            }
+          </tr>
+        }
+        <tr class="cmp-linha-total">
+          <th scope="row">Total</th>
+          @for (p of propostas(); track p.id) {
+            <td class="mono" [class.cmp-escolhida]="escolhida()?.id === p.id">{{ p.valorTotal | currency: 'BRL' }}</td>
+          }
+        </tr>
+        <tr class="cmp-linha-resumo">
+          <th scope="row">Entrega</th>
+          @for (p of propostas(); track p.id) {
+            <td [class.cmp-escolhida]="escolhida()?.id === p.id">{{ p.prazoEntregaDias === null ? '—' : p.prazoEntregaDias + ' dias' }}</td>
+          }
+        </tr>
+        <tr class="cmp-linha-resumo">
+          <th scope="row">Pagamento</th>
+          @for (p of propostas(); track p.id) {
+            <td [class.cmp-escolhida]="escolhida()?.id === p.id">{{ pagamento(p) }}</td>
+          }
+        </tr>
+        <tr class="cmp-linha-resumo">
+          <th scope="row">Validade</th>
+          @for (p of propostas(); track p.id) {
+            <td class="mono" [class.cmp-escolhida]="escolhida()?.id === p.id">{{ p.validade ? (p.validade | date: 'dd/MM/yyyy') : '—' }}</td>
+          }
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  @if (escolhida(); as e) {
+    <section class="cmp-escolha surgir">
+      <h3>Aprovação de {{ e.valorTotal | currency: 'BRL' }} · {{ e.fornecedor }}</h3>
+      @if (carregandoElegiveis()) {
+        <p class="cmp-aviso">Buscando aprovadores…</p>
+      } @else if (elegiveis().length === 0) {
+        <p class="cmp-sem-aprovador">Ninguém tem alçada para este valor neste departamento e filial. Fale com o administrador ou escolha outra proposta.</p>
+      } @else {
+        <label class="campo">
+          <span>Aprovador</span>
+          <select [value]="idAprovador()" (change)="idAprovador.set(+$any($event.target).value)">
+            @for (a of elegiveis(); track a.idUsuario) {
+              <option [value]="a.idUsuario">{{ a.nome }} · alçada até {{ a.valorAlcada | currency: 'BRL' }}</option>
+            }
+          </select>
+        </label>
+        @if (exigeMotivo()) {
+          <label class="campo">
+            <span>Por que não a de menor valor?</span>
+            <textarea [value]="motivo()" (input)="motivo.set($any($event.target).value)" maxlength="1000" placeholder="Prazo de entrega melhor e garantia estendida"></textarea>
+          </label>
+        }
+        <div class="cmp-acoes">
+          <button type="button" class="btn btn-primario" [disabled]="enviando() || !idAprovador()" (click)="enviar()">
+            {{ enviando() ? 'Enviando…' : 'Enviar para aprovação' }}
+          </button>
+        </div>
+      }
+    </section>
+  }
+}

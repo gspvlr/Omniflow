@@ -49,6 +49,19 @@ public class SolicitacoesTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Json_malformado_retorna_400_e_nao_500()
+    {
+        var ana = await api.ClienteAsync("ana");
+        var corpo = new ByteArrayContent([0x7B, 0x22, 0x74, 0x69, 0x74, 0x75, 0x6C, 0x6F, 0x22, 0x3A, 0x22, 0xE9, 0x22, 0x7D]);
+        corpo.Headers.ContentType = new("application/json");
+
+        var resposta = await ana.PostAsync("/solicitacoes", corpo);
+
+        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
+        Assert.Equal("Os dados enviados não estão no formato esperado.", (await resposta.JsonAsync()).GetProperty("detail").GetString());
+    }
+
+    [Fact]
     public async Task Nao_cria_em_filial_sem_permissao()
     {
         var ana = await api.ClienteAsync("ana");

@@ -15,6 +15,7 @@ public class TratadorExcecoes(IProblemDetailsService problemDetails) : IExceptio
             AcessoNegadoException => (StatusCodes.Status403Forbidden, "Acesso negado"),
             NaoEncontradoException => (StatusCodes.Status404NotFound, "Não encontrado"),
             RegraNegocioException => (StatusCodes.Status422UnprocessableEntity, "Regra de negócio"),
+            BadHttpRequestException requisicao => (requisicao.StatusCode, "Requisição inválida"),
             _ => (0, "")
         };
 
@@ -27,6 +28,8 @@ public class TratadorExcecoes(IProblemDetailsService problemDetails) : IExceptio
             detalhe.Extensions["erros"] = validacao.Errors
                 .GroupBy(e => e.PropertyName)
                 .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
+        else if (exception is BadHttpRequestException)
+            detalhe.Detail = "Os dados enviados não estão no formato esperado.";
         else
             detalhe.Detail = exception.Message;
 

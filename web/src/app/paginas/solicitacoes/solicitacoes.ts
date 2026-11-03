@@ -3,8 +3,9 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth';
 import { AvisosService, errosPorCampo } from '../../core/avisos';
-import { Opcao, Prioridade, Solicitacao, SolicitacaoDados, SolicitacaoResumo } from '../../core/modelos';
+import { Historico, Opcao, Prioridade, Solicitacao, SolicitacaoDados, SolicitacaoResumo } from '../../core/modelos';
 import { Painel } from '../../shared/painel';
+import { CompararPropostas } from './comparar-propostas';
 import { numeroSc, SeloSituacao, situacoesSolicitacao } from '../../shared/situacoes';
 import { SolicitacoesService } from './solicitacoes.service';
 
@@ -13,9 +14,31 @@ const CANCELAVEIS = ['R', 'C', 'Q', 'S', 'X'];
 
 export const prioridades: Record<Prioridade, string> = { BAIXA: 'Baixa', NORMAL: 'Normal', ALTA: 'Alta', URGENTE: 'Urgente' };
 
+const rotulosHistorico: Record<string, string> = {
+  CRIACAO: 'Criada',
+  ALTERACAO: 'Editada',
+  ENVIO: 'Enviada para cotação',
+  ASSUMIDA: 'Comprador assumiu a cotação',
+  DEVOLVIDA_FILA: 'Devolvida à fila de cotação',
+  PROPOSTA_INCLUIDA: 'Proposta incluída',
+  PROPOSTA_ALTERADA: 'Proposta alterada',
+  PROPOSTA_EXCLUIDA: 'Proposta excluída',
+  PROPOSTAS_ENVIADAS: 'Propostas enviadas para escolha',
+  MAIS_COTACOES: 'Pedido de mais cotações',
+  ENVIO_APROVACAO: 'Enviada para aprovação',
+  APROVACAO: 'Aprovada',
+  REPROVACAO: 'Reprovada',
+  PUXADA_DE_VOLTA: 'Retirada da aprovação',
+  REABERTA: 'Escolha reaberta',
+  OC_EMITIDA: 'Ordem de compra emitida',
+  CANCELAMENTO: 'Cancelada',
+};
+
+const acoesComDetalhe = ['DEVOLVIDA_FILA', 'MAIS_COTACOES', 'APROVACAO', 'REPROVACAO', 'OC_EMITIDA', 'CANCELAMENTO'];
+
 @Component({
   selector: 'of-solicitacoes',
-  imports: [ReactiveFormsModule, DatePipe, DecimalPipe, Painel, SeloSituacao],
+  imports: [ReactiveFormsModule, DatePipe, DecimalPipe, Painel, SeloSituacao, CompararPropostas],
   templateUrl: './solicitacoes.html',
   styleUrl: './solicitacoes.css',
 })
@@ -36,8 +59,10 @@ export class Solicitacoes implements OnInit {
   protected readonly filiais = computed(() => this.auth.filiaisDoModulo(MODULO_SOLICITACOES));
 
   protected readonly detalhe = signal<Solicitacao | null>(null);
-  protected readonly cancelando = signal(false);
+  protected readonly historico = signal<Historico[]>([]);
+  protected readonly acaoMotivo = signal<'cancelar' | 'pedir' | null>(null);
   protected readonly motivo = signal('');
+  protected readonly comparando = signal<Solicitacao | null>(null);
   protected readonly formAberto = signal(false);
   protected readonly editandoId = signal<number | null>(null);
   protected readonly salvando = signal(false);
@@ -81,11 +106,35 @@ export class Solicitacoes implements OnInit {
 
   protected async abrir(id: number): Promise<void> {
     try {
-      this.cancelando.set(false);
+      this.acaoMotivo.set(null);
       this.motivo.set('');
-      this.detalhe.set(await this.servico.obter(id));
+      const [solicitacao, historico] = await Promise.all([this.servico.obter(id), this.servico.historico(id)]);
+      this.historico.set(historico);
+      this.detalhe.set(solicitacao);
     } catch (erro) {
       this.avisos.erro(erro);
+    }
+  }
+
+  protected rotuloAcao(acao: string): string {
+    return rotulosHistorico[acao] ?? acao;
+  }
+
+  protected mostraDetalhe(acao: string): boolean {
+    return acoesComDetalhe.includes(acao);
+  }
+
+  protected async aposEscolha(): Promise<void> {
+    this.comparando.set(null);
+    this.detalhe.set(null);
+    await this.carregar();
+  }
+
+  protected async executarSimples(s: Solicitacao, acao: 'puxar' | 'reabrir'): Promise<void> {
+    if (acao === 'puxar') {
+      await this.executar(() => this.servico.puxarDeVolta(s.id), 'Solicitação retirada da aprovação');
+    } else {
+      await this.executar(() => this.servico.reabrir(s.id), 'Escolha reaberta');
     }
   }
 
@@ -154,12 +203,17 @@ export class Solicitacoes implements OnInit {
     await this.executar(() => this.servico.enviar(s.id), 'Solicitação enviada para cotação');
   }
 
-  protected async confirmarCancelamento(s: Solicitacao): Promise<void> {
-    if (!this.motivo().trim()) {
-      this.avisos.info('Informe o motivo do cancelamento.');
+  protected async confirmarComMotivo(s: Solicitacao): Promise<void> {
+    const motivo = this.motivo().trim();
+    if (!motivo) {
+      this.avisos.info('Informe o motivo.');
       return;
     }
-    await this.executar(() => this.servico.cancelar(s.id, this.motivo().trim()), 'Solicitação cancelada');
+    if (this.acaoMotivo() === 'cancelar') {
+      await this.executar(() => this.servico.cancelar(s.id, motivo), 'Solicitação cancelada');
+    } else {
+      await this.executar(() => this.servico.pedirCotacoes(s.id, motivo), 'Pedido de mais cotações enviado ao comprador');
+    }
   }
 
   protected erro(campo: string): string | undefined {

@@ -80,6 +80,12 @@
       @if (s.motivoCancelamento) {
         <p class="sol-motivo">Cancelada: {{ s.motivoCancelamento }}</p>
       }
+      @if (s.situacao === 'S') {
+        <p class="sol-chamada">As propostas estão prontas. Compare e escolha a que mais faz sentido.</p>
+      }
+      @if (s.motivoEscolha) {
+        <p class="sol-justificativa">Motivo da escolha: {{ s.motivoEscolha }}</p>
+      }
       <h4>Itens</h4>
       <ul class="sol-itens">
         @for (item of s.itens; track item.id) {
@@ -89,26 +95,52 @@
           </li>
         }
       </ul>
-      @if (cancelando()) {
+      @if (acaoMotivo(); as acao) {
         <label class="campo">
-          <span>Motivo do cancelamento</span>
+          <span>{{ acao === 'cancelar' ? 'Motivo do cancelamento' : 'O que falta nas propostas?' }}</span>
           <textarea [value]="motivo()" (input)="motivo.set($any($event.target).value)" maxlength="1000"></textarea>
         </label>
+      }
+      @if (historico().length) {
+        <h4>Linha do tempo</h4>
+        <ol class="sol-tempo">
+          @for (h of historico(); track $index) {
+            <li>
+              <span class="sol-tempo-acao">{{ rotuloAcao(h.acao) }}</span>
+              <span class="sol-tempo-quem">{{ h.usuario || 'Sistema' }} · {{ h.dataHora | date: 'dd/MM HH:mm' }}</span>
+              @if (mostraDetalhe(h.acao) && h.detalhes) { <span class="sol-tempo-detalhe">{{ h.detalhes }}</span> }
+            </li>
+          }
+        </ol>
       }
     </div>
   }
   <ng-container rodape>
     @if (detalhe(); as s) {
-      @if (cancelando()) {
-        <button type="button" class="btn" (click)="cancelando.set(false)">Voltar</button>
-        <button type="button" class="btn sol-perigo" (click)="confirmarCancelamento(s)">Confirmar cancelamento</button>
+      @if (acaoMotivo(); as acao) {
+        <button type="button" class="btn" (click)="acaoMotivo.set(null)">Voltar</button>
+        @if (acao === 'cancelar') {
+          <button type="button" class="btn sol-perigo" (click)="confirmarComMotivo(s)">Confirmar cancelamento</button>
+        } @else {
+          <button type="button" class="btn btn-primario" (click)="confirmarComMotivo(s)">Pedir mais cotações</button>
+        }
       } @else {
         @if (podeCancelar(s)) {
-          <button type="button" class="btn btn-fantasma sol-perigo-texto" (click)="cancelando.set(true)">Cancelar solicitação</button>
+          <button type="button" class="btn btn-fantasma sol-perigo-texto" (click)="acaoMotivo.set('cancelar')">Cancelar solicitação</button>
         }
         @if (s.situacao === 'R') {
           <button type="button" class="btn" (click)="editar(s)">Editar</button>
           <button type="button" class="btn btn-primario" (click)="enviar(s)">Enviar para cotação</button>
+        }
+        @if (s.situacao === 'S') {
+          <button type="button" class="btn" (click)="acaoMotivo.set('pedir')">Pedir mais cotações</button>
+          <button type="button" class="btn btn-primario" (click)="comparando.set(s)">Comparar propostas</button>
+        }
+        @if (s.situacao === 'E') {
+          <button type="button" class="btn" (click)="executarSimples(s, 'puxar')">Puxar de volta</button>
+        }
+        @if (s.situacao === 'X') {
+          <button type="button" class="btn btn-primario" (click)="executarSimples(s, 'reabrir')">Reabrir escolha</button>
         }
       }
     }
@@ -192,4 +224,10 @@
     <button type="button" class="btn" [disabled]="salvando()" (click)="salvar(false)">Salvar rascunho</button>
     <button type="button" class="btn btn-primario" [disabled]="salvando()" (click)="salvar(true)">Salvar e enviar</button>
   </ng-container>
+</of-painel>
+
+<of-painel [titulo]="comparando() ? 'Comparar propostas · ' + numeroSc(comparando()!.numero) : ''" [aberto]="!!comparando()" [largo]="true" (fechado)="comparando.set(null)">
+  @if (comparando(); as s) {
+    <of-comparar-propostas [solicitacao]="s" (concluido)="aposEscolha()" />
+  }
 </of-painel>

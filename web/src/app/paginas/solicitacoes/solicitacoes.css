@@ -26,6 +26,13 @@
 .sol-dados dd { margin: 2px 0 0; font-weight: 500; }
 .sol-justificativa { padding: 12px; border-radius: var(--raio); background: var(--neutro-fundo); color: var(--tinta); }
 .sol-motivo { color: var(--erro); }
+.sol-chamada { padding: 12px; border-radius: var(--raio); background: var(--ciano-fundo); color: var(--acao); font-weight: 500; }
+.sol-tempo { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid var(--borda); display: flex; flex-direction: column; gap: 12px; }
+.sol-tempo li { position: relative; display: flex; flex-direction: column; }
+.sol-tempo li::before { content: ''; position: absolute; left: -20px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--superficie-solida); border: 2px solid var(--marca-ciano); }
+.sol-tempo-acao { font-weight: 500; }
+.sol-tempo-quem { font-size: 12px; color: var(--tinta-2); }
+.sol-tempo-detalhe { font-size: 13px; color: var(--tinta); margin-top: 2px; }
 .sol-detalhe h4, .sol-itens-topo h4 { font-size: 13px; font-weight: 600; }
 .sol-itens { list-style: none; margin: 0; padding: 0; border: 1px solid var(--borda); border-radius: var(--raio); }
 .sol-itens li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--borda); }

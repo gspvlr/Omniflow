@@ -71,6 +71,52 @@ export interface Solicitacao extends SolicitacaoResumo {
   itens: SolicitacaoItem[];
 }
 
+export interface CotacaoItem {
+  id: number;
+  idSolicitacaoItem: number;
+  sequencia: number;
+  descricao: string;
+  quantidadeSolicitada: number;
+  unidade: string;
+  disponivel: boolean;
+  quantidade: number;
+  valorUnitario: number;
+  valorDesconto: number;
+  valorTotal: number;
+  marcaModelo: string | null;
+  observacao: string | null;
+}
+
+export interface Cotacao {
+  id: number;
+  idSolicitacao: number;
+  idFornecedor: number;
+  fornecedor: string;
+  condicaoPagamento: string | null;
+  formaPagamento: string | null;
+  prazoEntregaDias: number | null;
+  validade: string | null;
+  valorSubtotal: number;
+  valorDesconto: number;
+  valorFrete: number;
+  valorTotal: number;
+  observacao: string | null;
+  itens: CotacaoItem[];
+}
+
+export interface AprovadorElegivel {
+  idUsuario: number;
+  nome: string;
+  valorAlcada: number;
+}
+
+export interface Historico {
+  dataHora: string;
+  acao: string;
+  usuario: string | null;
+  detalhes: string | null;
+}
+
 export interface SolicitacaoDados {
   titulo: string;
   justificativa: string | null;
