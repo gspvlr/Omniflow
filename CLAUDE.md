@@ -5,7 +5,35 @@ Vale independente da linguagem/framework. Onde aparece algo específico do Exten
 
 ---
 
-## 1. Identidade visual
+## 0. Identidade Omniflow (substitui a paleta, o título e o tema da seção 1)
+
+Decidido em 03/11/2026 a partir da logo (`docs/marca/`). Layout, código e entrega continuam valendo como abaixo.
+
+| Token | Uso | Claro (padrão) | Escuro |
+|---|---|---|---|
+| `--marca-ciano` | destaque, item ativo, fundo do botão principal | `#55D8F2` | `#55D8F2` |
+| `--marca-menta` | detalhe da marca | `#6FE6C1` | `#5EE3B4` |
+| `--marca-lavanda` | detalhe da marca, selo "em aprovação" (fundo suave) | `#C3A6F7` | `#C3A6F7` |
+| `--acao` | link, texto de ação, título da página | `#0B7A99` | `#55D8F2` |
+| `--tinta` | texto principal (grafite da logo) | `#22272B` | `#E6EDF2` |
+| `--tinta-2` | texto secundário | `#5B6670` | `#9AA7B2` |
+| `--fundo` | fundo da página | `#F6F9FB` | `#0E1418` |
+| `--superficie` | painel de vidro fosco (com `backdrop-filter: blur`) | `rgba(255,255,255,.72)` | `rgba(255,255,255,.06)` |
+| `--borda` | borda neutra de 1px | `rgba(34,39,43,.10)` | `rgba(255,255,255,.10)` |
+| `--sucesso` | concluído / recebido (somente) | `#13805E` | `#5EE3B4` |
+| `--erro` | erro / atraso / reprovado (somente) | `#C2374B` | `#FF7A8A` |
+| `--lavanda-forte` | texto do selo "em aprovação" | `#6B4FC7` | `#C3A6F7` |
+
+- **Tema claro é o padrão**; o escuro entra pela classe `.dark` no `<html>`. Escrever a cor clara primeiro e sobrescrever no escuro. Toda tela funciona nos dois.
+- **Botão principal:** fundo `--marca-ciano` com texto `--tinta` (contraste 8,97). **Nunca texto branco sobre o ciano** (contraste 1,68, ilegível).
+- **Gradiente ciano → menta → lavanda só na marca:** logo, tela de login, barra fina de progresso. Nunca em botão, texto, tabela ou selo.
+- **Título da página:** JetBrains Mono, maiúsculas, cor `--acao`.
+- Cores permitidas: só as desta tabela. Continua proibido "uma cor por usuário", visual carnavalesco e faixa colorida na lateral.
+- Contrastes conferidos (WCAG AA, mínimo 4,5): todos os pares texto/fundo acima ficam entre 4,9 e 15,7.
+
+---
+
+## 1. Identidade visual (padrão Transpotech — no Omniflow vale a seção 0)
 
 **Paleta (oficial, sóbria)**
 | Uso | Cor |
