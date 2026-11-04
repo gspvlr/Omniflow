@@ -82,6 +82,15 @@ public class RegrasPropostaTests
     }
 
     [Theory]
+    [InlineData("529.982.247-25", true)]
+    [InlineData("52998224725", true)]
+    [InlineData("52998224724", false)]
+    [InlineData("11111111111", false)]
+    [InlineData("123", false)]
+    public void Cpf_confere_digitos_verificadores(string cpf, bool valido) =>
+        Assert.Equal(valido, Omniflow.Application.Comum.Documentos.CpfValido(cpf));
+
+    [Theory]
     [InlineData("faltando")]
     [InlineData("repetido")]
     [InlineData("estranho")]

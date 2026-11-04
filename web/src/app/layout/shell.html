@@ -22,15 +22,27 @@
         {{ tema.tema() === 'claro' ? '☾' : '☀' }}
       </button>
       @if (auth.usuario(); as usuario) {
-        <span class="shl-usuario">
-          <span class="shl-avatar" aria-hidden="true">{{ iniciais(usuario.nome) }}</span>
-          <span class="shl-nome">{{ usuario.nome }}</span>
+        <span class="shl-conta">
+          <button type="button" class="shl-usuario" [attr.aria-expanded]="contaAberta()" aria-haspopup="menu" (click)="contaAberta.set(!contaAberta())">
+            <span class="shl-avatar" aria-hidden="true">{{ iniciais(usuario.nome) }}</span>
+            <span class="shl-nome">{{ usuario.nome }}</span>
+            <span class="shl-seta" aria-hidden="true">▾</span>
+          </button>
+          @if (contaAberta()) {
+            <span class="shl-fora" (click)="contaAberta.set(false)" aria-hidden="true"></span>
+            <span class="shl-menu-conta surgir" role="menu">
+              <span class="shl-menu-email">{{ usuario.email }}</span>
+              <button type="button" role="menuitem" (click)="contaAberta.set(false); senhaAberta.set(true)">Alterar senha</button>
+              <button type="button" role="menuitem" class="shl-sair" (click)="auth.sair()">Sair</button>
+            </span>
+          }
         </span>
       }
-      <button type="button" class="btn btn-fantasma" (click)="auth.sair()">Sair</button>
     </header>
     <main class="shl-conteudo">
       <router-outlet />
     </main>
   </div>
 </div>
+
+<of-alterar-senha [aberto]="senhaAberta() || !!auth.usuario()?.trocarSenha" [obrigatoria]="!!auth.usuario()?.trocarSenha" (fechado)="senhaAberta.set(false)" />

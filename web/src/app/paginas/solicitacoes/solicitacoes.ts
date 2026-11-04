@@ -4,7 +4,8 @@ import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { AuthService } from '../../core/auth';
 import { AvisosService, errosPorCampo } from '../../core/avisos';
 import { Historico, Opcao, Prioridade, Solicitacao, SolicitacaoDados, SolicitacaoResumo } from '../../core/modelos';
-import { Painel } from '../../shared/painel';
+import { Dialogo } from '../../shared/dialogo';
+import { contem, FiltroBusca, FiltroChip, FiltroOpcoes, FiltroPeriodo, noPeriodo, OpcaoFiltro, Periodo, resumoOpcoes } from '../../shared/filtros/filtros';
 import { CompararPropostas } from './comparar-propostas';
 import { numeroSc, SeloSituacao, situacoesSolicitacao } from '../../shared/situacoes';
 import { SolicitacoesService } from './solicitacoes.service';
@@ -38,7 +39,7 @@ const acoesComDetalhe = ['DEVOLVIDA_FILA', 'MAIS_COTACOES', 'APROVACAO', 'REPROV
 
 @Component({
   selector: 'of-solicitacoes',
-  imports: [ReactiveFormsModule, DatePipe, DecimalPipe, Painel, SeloSituacao, CompararPropostas],
+  imports: [ReactiveFormsModule, DatePipe, DecimalPipe, Dialogo, SeloSituacao, CompararPropostas, FiltroBusca, FiltroChip, FiltroOpcoes, FiltroPeriodo],
   templateUrl: './solicitacoes.html',
   styleUrl: './solicitacoes.css',
 })
@@ -50,11 +51,26 @@ export class Solicitacoes implements OnInit {
 
   protected readonly numeroSc = numeroSc;
   protected readonly prioridades = prioridades;
-  protected readonly situacoes = Object.entries(situacoesSolicitacao).map(([codigo, s]) => ({ codigo, rotulo: s.rotulo }));
+  protected readonly resumo = resumoOpcoes;
+  protected readonly opcoesSituacao: OpcaoFiltro[] = Object.entries(situacoesSolicitacao).map(([id, s]) => ({ id, texto: s.rotulo }));
+  protected readonly opcoesPrioridade: OpcaoFiltro[] = Object.entries(prioridades).map(([id, texto]) => ({ id, texto }));
 
   protected readonly lista = signal<SolicitacaoResumo[]>([]);
   protected readonly carregando = signal(true);
-  protected readonly filtro = signal('');
+  protected readonly busca = signal('');
+  protected readonly filtroSituacoes = signal<string[]>([]);
+  protected readonly filtroPrioridades = signal<string[]>([]);
+  protected readonly periodo = signal<Periodo | null>(null);
+  protected readonly temFiltro = computed(() =>
+    !!this.busca() || this.filtroSituacoes().length > 0 || this.filtroPrioridades().length > 0 || !!this.periodo());
+  protected readonly filtrada = computed(() => {
+    const busca = this.busca().trim();
+    return this.lista().filter(s =>
+      (!busca || numeroSc(s.numero).includes(busca.toUpperCase()) || String(s.numero) === busca || contem(s.titulo, busca) || contem(s.departamento, busca)) &&
+      (this.filtroSituacoes().length === 0 || this.filtroSituacoes().includes(s.situacao)) &&
+      (this.filtroPrioridades().length === 0 || this.filtroPrioridades().includes(s.prioridade)) &&
+      noPeriodo(s.dataCriacao, this.periodo()));
+  });
   protected readonly departamentos = signal<Opcao[]>([]);
   protected readonly filiais = computed(() => this.auth.filiaisDoModulo(MODULO_SOLICITACOES));
 
@@ -91,7 +107,7 @@ export class Solicitacoes implements OnInit {
   protected async carregar(): Promise<void> {
     this.carregando.set(true);
     try {
-      this.lista.set(await this.servico.listar(this.filtro()));
+      this.lista.set(await this.servico.listar(''));
     } catch (erro) {
       this.avisos.erro(erro);
     } finally {
@@ -99,9 +115,11 @@ export class Solicitacoes implements OnInit {
     }
   }
 
-  protected async filtrar(situacao: string): Promise<void> {
-    this.filtro.set(situacao);
-    await this.carregar();
+  protected limparFiltros(): void {
+    this.busca.set('');
+    this.filtroSituacoes.set([]);
+    this.filtroPrioridades.set([]);
+    this.periodo.set(null);
   }
 
   protected async abrir(id: number): Promise<void> {

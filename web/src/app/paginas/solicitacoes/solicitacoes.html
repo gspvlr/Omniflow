@@ -1,27 +1,34 @@
 <section class="sol surgir">
   <header class="sol-topo">
     <h1 class="titulo-pagina">Minhas solicitações</h1>
-    <div class="sol-filtros">
-      <label class="campo sol-filtro">
-        <span class="sr-only">Filtrar por situação</span>
-        <select [value]="filtro()" (change)="filtrar($any($event.target).value)">
-          <option value="">Todas as situações</option>
-          @for (s of situacoes; track s.codigo) {
-            <option [value]="s.codigo">{{ s.rotulo }}</option>
-          }
-        </select>
-      </label>
-      <button type="button" class="btn btn-primario" (click)="novo()">Nova solicitação</button>
-    </div>
+    <button type="button" class="btn btn-primario" (click)="novo()">Nova solicitação</button>
   </header>
+
+  <div class="sol-filtros">
+    <of-filtro-busca placeholder="Buscar número, título ou departamento" [(valor)]="busca" />
+    <of-filtro-chip rotulo="Situação" [resumo]="resumo(opcoesSituacao, filtroSituacoes())" (limpar)="filtroSituacoes.set([])">
+      <of-filtro-opcoes [opcoes]="opcoesSituacao" [(marcados)]="filtroSituacoes" />
+    </of-filtro-chip>
+    <of-filtro-chip rotulo="Prioridade" [resumo]="resumo(opcoesPrioridade, filtroPrioridades())" (limpar)="filtroPrioridades.set([])">
+      <of-filtro-opcoes [opcoes]="opcoesPrioridade" [(marcados)]="filtroPrioridades" />
+    </of-filtro-chip>
+    <of-filtro-chip rotulo="Criada em" [resumo]="periodo()?.rotulo ?? null" (limpar)="periodo.set(null)">
+      <of-filtro-periodo [(periodo)]="periodo" />
+    </of-filtro-chip>
+    @if (temFiltro()) {
+      <button type="button" class="btn btn-fantasma sol-limpar" (click)="limparFiltros()">× Limpar</button>
+    }
+  </div>
 
   <div class="sol-lista vidro">
     @if (carregando() && lista().length === 0) {
       <p class="sol-vazio">Carregando…</p>
-    } @else if (lista().length === 0) {
+    } @else if (filtrada().length === 0) {
       <div class="sol-vazio">
-        <p>{{ filtro() ? 'Nenhuma solicitação nessa situação.' : 'Comece sua primeira solicitação de compra.' }}</p>
-        @if (!filtro()) {
+        <p>{{ temFiltro() ? 'Nenhuma solicitação com esses filtros.' : 'Comece sua primeira solicitação de compra.' }}</p>
+        @if (temFiltro()) {
+          <button type="button" class="btn" (click)="limparFiltros()">Limpar filtros</button>
+        } @else {
           <button type="button" class="btn btn-primario" (click)="novo()">Nova solicitação</button>
         }
       </div>
@@ -38,7 +45,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (s of lista(); track s.id) {
+          @for (s of filtrada(); track s.id) {
             <tr tabindex="0" (click)="abrir(s.id)" (keydown.enter)="abrir(s.id)">
               <td class="mono sol-numero sol-c-numero">{{ numeroSc(s.numero) }}</td>
               <td class="sol-c-titulo">
@@ -59,7 +66,7 @@
   </div>
 </section>
 
-<of-painel [titulo]="detalhe() ? numeroSc(detalhe()!.numero) : ''" [aberto]="!!detalhe()" (fechado)="detalhe.set(null)">
+<of-dialogo [titulo]="detalhe() ? numeroSc(detalhe()!.numero) : ''" [aberto]="!!detalhe()" (fechado)="detalhe.set(null)">
   @if (detalhe(); as s) {
     <div class="sol-detalhe">
       <div class="sol-cabecalho">
@@ -145,9 +152,9 @@
       }
     }
   </ng-container>
-</of-painel>
+</of-dialogo>
 
-<of-painel [titulo]="editandoId() ? 'Editar solicitação' : 'Nova solicitação'" [aberto]="formAberto()" (fechado)="formAberto.set(false)">
+<of-dialogo [titulo]="editandoId() ? 'Editar solicitação' : 'Nova solicitação'" [aberto]="formAberto()" (fechado)="formAberto.set(false)">
   <form class="sol-form" [formGroup]="form" (ngSubmit)="salvar(false)">
     <label class="campo" [class.invalido]="(form.controls.titulo.touched && form.controls.titulo.invalid) || erro('titulo')">
       <span>Título</span>
@@ -224,10 +231,10 @@
     <button type="button" class="btn" [disabled]="salvando()" (click)="salvar(false)">Salvar rascunho</button>
     <button type="button" class="btn btn-primario" [disabled]="salvando()" (click)="salvar(true)">Salvar e enviar</button>
   </ng-container>
-</of-painel>
+</of-dialogo>
 
-<of-painel [titulo]="comparando() ? 'Comparar propostas · ' + numeroSc(comparando()!.numero) : ''" [aberto]="!!comparando()" [largo]="true" (fechado)="comparando.set(null)">
+<of-dialogo [titulo]="comparando() ? 'Comparar propostas · ' + numeroSc(comparando()!.numero) : ''" [aberto]="!!comparando()" [largo]="true" (fechado)="comparando.set(null)">
   @if (comparando(); as s) {
     <of-comparar-propostas [solicitacao]="s" (concluido)="aposEscolha()" />
   }
-</of-painel>
+</of-dialogo>

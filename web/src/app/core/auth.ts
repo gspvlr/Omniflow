@@ -43,6 +43,23 @@ export class AuthService {
     return usuario;
   }
 
+  esqueciSenha(identificacao: string): Promise<unknown> {
+    return firstValueFrom(this.http.post(`${API}/auth/esqueci-senha`, { identificacao }));
+  }
+
+  validarLinkSenha(token: string): Promise<{ nome: string; finalidade: 'D' | 'R' }> {
+    return firstValueFrom(this.http.get<{ nome: string; finalidade: 'D' | 'R' }>(`${API}/auth/definir-senha/${token}`));
+  }
+
+  definirSenha(token: string, novaSenha: string): Promise<unknown> {
+    return firstValueFrom(this.http.post(`${API}/auth/definir-senha`, { token, novaSenha }));
+  }
+
+  async trocarSenha(senhaAtual: string, novaSenha: string): Promise<void> {
+    await firstValueFrom(this.http.post(`${API}/auth/trocar-senha`, { senhaAtual, novaSenha }));
+    this.usuario.update(u => (u ? { ...u, trocarSenha: false } : u));
+  }
+
   filiaisDoModulo(idModulo: number): { id: number; nome: string }[] {
     return (this.usuario()?.permissoes ?? [])
       .filter(p => p.idModulo === idModulo)

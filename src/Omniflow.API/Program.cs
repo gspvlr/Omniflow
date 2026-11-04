@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Omniflow.API.Infra;
 using Omniflow.Application;
+using Omniflow.Application.Comum;
 using Omniflow.Application.Ordens;
 using Omniflow.Infrastructure;
 
@@ -30,11 +31,12 @@ builder.Services.AddRateLimiter(o =>
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     o.AddPolicy("login", contexto => RateLimitPartition.GetFixedWindowLimiter(
         contexto.Connection.RemoteIpAddress?.ToString() ?? "",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = builder.Configuration.GetValue("Limites:LoginPorMinuto", 10), Window = TimeSpan.FromMinutes(1) }));
     o.AddPolicy("publico", contexto => RateLimitPartition.GetFixedWindowLimiter(
         contexto.Connection.RemoteIpAddress?.ToString() ?? "",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
 });
+builder.Services.AddSingleton(new ConfiguracaoApp(builder.Configuration["App:UrlFront"]!));
 builder.Services.AddSingleton(new ConfiguracaoFornecedor(
     builder.Configuration["Fornecedor:UrlPortal"]!,
     builder.Configuration.GetValue("Fornecedor:ValidadeLinkDias", 7)));

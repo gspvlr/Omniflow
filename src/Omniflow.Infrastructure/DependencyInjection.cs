@@ -4,17 +4,19 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Omniflow.Application.Interfaces.Aprovacoes;
 using Omniflow.Application.Interfaces.Auth;
-using Omniflow.Application.Interfaces.Ordens;
-using Omniflow.Infrastructure.Data.Aprovacoes;
-using Omniflow.Infrastructure.Data.Ordens;
-using Omniflow.Infrastructure.Services;
 using Omniflow.Application.Interfaces.Cotacoes;
-using Omniflow.Infrastructure.Data.Cotacoes;
 using Omniflow.Application.Interfaces.Geral;
+using Omniflow.Application.Interfaces.Ordens;
 using Omniflow.Application.Interfaces.Solicitacoes;
+using Omniflow.Application.Interfaces.Usuarios;
+using Omniflow.Infrastructure.Data.Aprovacoes;
 using Omniflow.Infrastructure.Data.Auth;
+using Omniflow.Infrastructure.Data.Cotacoes;
 using Omniflow.Infrastructure.Data.Geral;
+using Omniflow.Infrastructure.Data.Ordens;
 using Omniflow.Infrastructure.Data.Solicitacoes;
+using Omniflow.Infrastructure.Data.Usuarios;
+using Omniflow.Infrastructure.Services;
 
 namespace Omniflow.Infrastructure;
 
@@ -30,6 +32,7 @@ public static class DependencyInjection
         services.AddScoped<ICotacoesRepository, CotacoesRepository>();
         services.AddScoped<IAprovacoesRepository, AprovacoesRepository>();
         services.AddScoped<IOrdensRepository, OrdensRepository>();
+        services.AddScoped<IUsuariosRepository, UsuariosRepository>();
         services.AddScoped<IEmailService, SmtpEmailService>();
         return services;
     }

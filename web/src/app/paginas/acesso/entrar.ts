@@ -1,0 +1,129 @@
+import { afterNextRender, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth';
+import { AvisosService } from '../../core/avisos';
+import { Carregando } from '../../shared/carregando';
+import { Icone } from '../../shared/icone';
+import { Marca } from '../../shared/marca';
+import { CampoAcesso } from './campo-acesso';
+import { TelaAcesso } from './tela-acesso';
+
+@Component({
+  selector: 'of-entrar',
+  imports: [RouterLink, TelaAcesso, CampoAcesso, Marca, Icone, Carregando],
+  template: `
+    <of-tela-acesso>
+      @if (fase() === 'abertura') {
+        <div class="ent-abertura" aria-hidden="true">
+          <div #marcaAbertura class="ent-marca-abertura"><of-marca [altura]="72" /></div>
+        </div>
+      }
+
+      <section class="acs-cartao ent-cartao" [class.ent-visivel]="fase() === 'login'">
+        <header class="acs-cabecalho">
+          <div #marcaCartao class="ent-marca-cartao" [class.ent-visivel]="fase() === 'login'"><of-marca [altura]="40" /></div>
+          <h1 class="acs-titulo">Bem-vindo de volta!</h1>
+          <p class="acs-subtitulo">Entre com suas credenciais para acessar o Omniflow.</p>
+        </header>
+
+        <form class="acs-form" (ngSubmit)="entrar()">
+          <of-campo-acesso id="login" rotulo="Login" icone="usuario" placeholder="seu.usuario" autocomplete="username"
+            [autofocus]="true" [erro]="tentou() && !login() ? 'Informe o login.' : null" [(valor)]="login" />
+          <of-campo-acesso id="senha" rotulo="Senha" icone="cadeado" placeholder="••••••••" autocomplete="current-password"
+            [senha]="true" [erro]="tentou() && !senha() ? 'Informe a senha.' : null" [(valor)]="senha">
+            <a acao class="acs-link" routerLink="/esqueci-senha">Esqueci minha senha</a>
+          </of-campo-acesso>
+          <button type="submit" class="acs-enviar" [disabled]="enviando()">
+            <of-icone nome="entrar" />
+            {{ enviando() ? 'Entrando…' : 'Entrar' }}
+          </button>
+        </form>
+
+        <footer class="acs-rodape">
+          <span>Quer trocar sua senha? <a class="acs-link" routerLink="/alterar-senha">Alterar senha</a></span>
+        </footer>
+      </section>
+    </of-tela-acesso>
+
+    @if (enviando()) {
+      <of-carregando [telaCheia]="true" texto="Entrando…" />
+    }
+  `,
+  styleUrls: ['./acesso.css'],
+  styles: `
+    .ent-abertura { position: absolute; inset: 0; display: grid; place-items: center; z-index: 3; pointer-events: none; }
+    .ent-marca-abertura { animation: ent-revelar 1s var(--curva) both; clip-path: inset(0 100% 0 0); }
+    .ent-cartao { opacity: 0; transform: translateY(8px); transition: opacity .6s var(--curva), transform .6s var(--curva); }
+    .ent-cartao.ent-visivel { opacity: 1; transform: none; }
+    .ent-marca-cartao { opacity: 0; transition: opacity .25s var(--curva); }
+    .ent-marca-cartao.ent-visivel { opacity: 1; }
+    @keyframes ent-revelar {
+      0% { clip-path: inset(0 100% 0 0); opacity: 0; }
+      15% { opacity: 1; }
+      100% { clip-path: inset(0 0 0 0); opacity: 1; }
+    }
+  `,
+})
+export class Entrar {
+  private readonly auth = inject(AuthService);
+  private readonly avisos = inject(AvisosService);
+  private readonly router = inject(Router);
+
+  protected readonly fase = signal<'abertura' | 'login'>(this.deveAbrir() ? 'abertura' : 'login');
+  protected readonly login = signal('');
+  protected readonly senha = signal('');
+  protected readonly tentou = signal(false);
+  protected readonly enviando = signal(false);
+
+  private readonly marcaAbertura = viewChild<ElementRef<HTMLElement>>('marcaAbertura');
+  private readonly marcaCartao = viewChild.required<ElementRef<HTMLElement>>('marcaCartao');
+
+  constructor() {
+    afterNextRender(() => {
+      if (this.fase() === 'abertura') setTimeout(() => this.voarParaOCartao(), 1300);
+    });
+  }
+
+  async entrar(): Promise<void> {
+    this.tentou.set(true);
+    if (!this.login().trim() || !this.senha()) return;
+    this.enviando.set(true);
+    try {
+      await this.auth.entrar(this.login().trim(), this.senha());
+      await this.router.navigateByUrl('/');
+    } catch (erro) {
+      this.avisos.erro(erro);
+      this.enviando.set(false);
+    }
+  }
+
+  private voarParaOCartao(): void {
+    const origem = this.marcaAbertura()?.nativeElement;
+    const destino = this.marcaCartao().nativeElement;
+    if (!origem) {
+      this.fase.set('login');
+      return;
+    }
+    const de = origem.getBoundingClientRect();
+    const para = destino.getBoundingClientRect();
+    const escala = para.height / de.height;
+    const dx = para.left + para.width / 2 - (de.left + de.width / 2);
+    const dy = para.top + para.height / 2 - (de.top + de.height / 2);
+    const voo = origem.animate(
+      [{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${escala})` }],
+      { duration: 600, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' }
+    );
+    voo.onfinish = () => this.fase.set('login');
+    try {
+      sessionStorage.setItem('omniflow.abertura', '1');
+    } catch {}
+  }
+
+  private deveAbrir(): boolean {
+    try {
+      return !matchMedia('(prefers-reduced-motion: reduce)').matches && !sessionStorage.getItem('omniflow.abertura');
+    } catch {
+      return false;
+    }
+  }
+}

@@ -31,7 +31,7 @@ public class ApiFixture : WebApplicationFactory<Program>
     public EmailFalso Emails { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
-        builder.ConfigureServices(servicos =>
+        builder.UseSetting("Limites:LoginPorMinuto", "1000").ConfigureServices(servicos =>
         {
             servicos.RemoveAll<IEmailService>();
             servicos.AddSingleton<IEmailService>(Emails);

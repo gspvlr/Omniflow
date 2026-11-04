@@ -1,10 +1,34 @@
-import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterOutlet } from '@angular/router';
 import { AvisosIlha } from './shared/avisos-ilha';
+import { Carregando } from './shared/carregando';
 
 @Component({
-  imports: [RouterOutlet, AvisosIlha],
+  imports: [RouterOutlet, AvisosIlha, Carregando],
   selector: 'app-root',
-  template: `<router-outlet /><of-avisos-ilha />`,
+  template: `
+    <router-outlet />
+    <of-avisos-ilha />
+    @if (navegando()) {
+      <of-carregando [telaCheia]="true" />
+    }
+  `,
 })
-export class App {}
+export class App {
+  protected readonly navegando = signal(false);
+  private espera?: ReturnType<typeof setTimeout>;
+
+  constructor() {
+    inject(Router)
+      .events.pipe(takeUntilDestroyed())
+      .subscribe(evento => {
+        if (evento instanceof NavigationStart) {
+          this.espera = setTimeout(() => this.navegando.set(true), 250);
+        } else if (evento instanceof NavigationEnd || evento instanceof NavigationCancel || evento instanceof NavigationError) {
+          clearTimeout(this.espera);
+          this.navegando.set(false);
+        }
+      });
+  }
+}
