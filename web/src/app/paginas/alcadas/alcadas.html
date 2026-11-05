@@ -39,8 +39,10 @@
           @for (a of filtrada(); track a.id) {
             <tr tabindex="0" [class.alc-inativo]="!a.ativo" (click)="abrir(a)" (keydown.enter)="abrir(a)">
               <td class="alc-c-usuario">
-                <span class="alc-avatar" aria-hidden="true">{{ iniciais(a.usuario) }}</span>
-                <span class="alc-nome">{{ a.usuario }}</span>
+                <div class="alc-pessoa">
+                  <span class="alc-avatar" aria-hidden="true">{{ iniciais(a.usuario) }}</span>
+                  <span class="alc-nome">{{ a.usuario }}</span>
+                </div>
               </td>
               <td class="alc-c-escopo">
                 <span>{{ a.departamento }}</span>
