@@ -1,0 +1,68 @@
+<section class="dep surgir">
+  <header class="dep-topo">
+    <h1 class="titulo-pagina">Departamentos</h1>
+    <button type="button" class="btn btn-primario" (click)="novo()">Novo departamento</button>
+  </header>
+
+  <div class="dep-filtros">
+    <of-filtro-busca placeholder="Buscar departamento" [(valor)]="busca" />
+    <of-filtro-chip rotulo="Situação" [resumo]="resumo(opcoesSituacao, situacoes())" (limpar)="situacoes.set([])">
+      <of-filtro-opcoes [opcoes]="opcoesSituacao" [(marcados)]="situacoes" />
+    </of-filtro-chip>
+    @if (temFiltro()) {
+      <button type="button" class="btn btn-fantasma dep-limpar" (click)="limparFiltros()">× Limpar</button>
+    }
+  </div>
+
+  <div class="dep-lista vidro">
+    @if (carregando()) {
+      <p class="dep-vazio">Carregando…</p>
+    } @else if (filtrada().length === 0) {
+      <p class="dep-vazio">Nenhum departamento com esses filtros.</p>
+    } @else {
+      <table class="dep-tabela">
+        <thead>
+          <tr>
+            <th>Departamento</th>
+            <th class="dep-opcional">Criado em</th>
+            <th>Situação</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of filtrada(); track d.id) {
+            <tr tabindex="0" [class.dep-inativo]="!d.ativo" (click)="abrir(d)" (keydown.enter)="abrir(d)">
+              <td class="dep-nome">{{ d.nome }}</td>
+              <td class="mono dep-opcional">{{ d.dataCriacao | date: 'dd/MM/yyyy' }}</td>
+              <td class="dep-c-situacao">
+                <span [class]="d.ativo ? 'selo selo-sucesso' : 'selo selo-neutro'">{{ d.ativo ? 'Ativo' : 'Inativo' }}</span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</section>
+
+<of-dialogo [titulo]="editando() ? editando()!.nome : 'Novo departamento'" [aberto]="dialogoAberto()" (fechado)="dialogoAberto.set(false)">
+  <form class="dep-form" [formGroup]="form" (ngSubmit)="salvar()">
+    <label class="campo" [class.invalido]="invalido('nome')">
+      <span>Nome</span>
+      <input formControlName="nome" maxlength="100" autocomplete="off" />
+      @if (erro('nome')) { <small class="erro-campo">{{ erro('nome') }}</small> }
+    </label>
+    @if (editando(); as d) {
+      <p class="dep-rodape-info">Criado em {{ d.dataCriacao | date: 'dd/MM/yyyy' }}</p>
+    } @else {
+      <p class="dep-rodape-info">O departamento passa a aparecer nas solicitações e nas alçadas.</p>
+    }
+  </form>
+  <ng-container rodape>
+    @if (editando(); as d) {
+      <button type="button" class="btn btn-fantasma" [class.dep-perigo]="d.ativo" (click)="alterarSituacao(d)">{{ d.ativo ? 'Inativar' : 'Ativar' }}</button>
+    }
+    <span class="dep-espaco"></span>
+    <button type="button" class="btn" (click)="dialogoAberto.set(false)">Cancelar</button>
+    <button type="button" class="btn btn-primario" [disabled]="salvando()" (click)="salvar()">{{ salvando() ? 'Salvando…' : 'Salvar' }}</button>
+  </ng-container>
+</of-dialogo>

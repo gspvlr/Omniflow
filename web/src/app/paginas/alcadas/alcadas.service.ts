@@ -1,0 +1,30 @@
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { API } from '../../core/auth';
+import { Alcada, AlcadaDados, ApoioAlcadas } from '../../core/modelos';
+
+@Injectable({ providedIn: 'root' })
+export class AlcadasService {
+  private readonly http = inject(HttpClient);
+
+  listar(): Promise<Alcada[]> {
+    return firstValueFrom(this.http.get<Alcada[]>(`${API}/alcadas`));
+  }
+
+  apoio(): Promise<ApoioAlcadas> {
+    return firstValueFrom(this.http.get<ApoioAlcadas>(`${API}/alcadas/apoio`));
+  }
+
+  criar(dados: AlcadaDados): Promise<{ id: number }> {
+    return firstValueFrom(this.http.post<{ id: number }>(`${API}/alcadas`, dados));
+  }
+
+  editarValor(id: number, valor: number): Promise<unknown> {
+    return firstValueFrom(this.http.put(`${API}/alcadas/${id}`, { valor }));
+  }
+
+  alterarSituacao(id: number, ativo: boolean): Promise<unknown> {
+    return firstValueFrom(this.http.put(`${API}/alcadas/${id}/situacao`, { ativo }));
+  }
+}
