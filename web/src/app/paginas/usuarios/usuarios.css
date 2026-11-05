@@ -4,7 +4,7 @@
 .usr-filtros { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .usr-limpar { color: var(--tinta-2); }
 .usr-limpar:hover { color: var(--erro); }
-.usr-lista { flex: 1; min-height: 0; overflow: auto; }
+.usr-lista { flex: 1; min-height: 0; overflow: auto; container-type: inline-size; }
 .usr-vazio { padding: 48px 24px; text-align: center; color: var(--tinta-2); }
 
 .usr-tabela { width: 100%; border-collapse: collapse; }
@@ -14,7 +14,7 @@
 .usr-tabela tbody tr:hover, .usr-tabela tbody tr:focus-visible { background: var(--hover); outline: none; }
 .usr-tabela tbody tr:last-child td { border-bottom: 0; }
 .usr-inativo td { color: var(--tinta-2); }
-.usr-c-usuario { display: flex; align-items: center; gap: 10px; }
+.usr-pessoa { display: flex; align-items: center; gap: 10px; }
 .usr-avatar { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; background: var(--ciano-fundo); color: var(--acao); }
 .usr-nome { display: block; font-weight: 500; }
 .usr-sub { display: block; font-size: 12px; color: var(--tinta-2); }
@@ -48,9 +48,12 @@
 }
 
 @media (max-width: 700px) {
-  .usr-opcional { display: none; }
   .usr-grade { grid-template-columns: minmax(0, 1fr); }
   .usr-largo { grid-column: auto; }
+}
+
+@container (max-width: 860px) {
+  .usr-opcional { display: none; }
   .usr-tabela thead { display: none; }
   .usr-tabela tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "usuario situacao" "cargo cargo"; gap: 6px 8px; padding: 12px 14px; border-bottom: 1px solid var(--borda); }
   .usr-tabela td { padding: 0; border: 0; }

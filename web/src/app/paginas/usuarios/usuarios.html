@@ -44,11 +44,13 @@
           @for (u of filtrada(); track u.id) {
             <tr tabindex="0" [class.usr-inativo]="!u.ativo" (click)="abrir(u.id)" (keydown.enter)="abrir(u.id)">
               <td class="usr-c-usuario">
-                <span class="usr-avatar" aria-hidden="true">{{ iniciais(u.nome) }}</span>
-                <span>
-                  <span class="usr-nome">{{ u.nome }}</span>
-                  <span class="usr-sub">{{ u.login }} · {{ u.email }}</span>
-                </span>
+                <div class="usr-pessoa">
+                  <span class="usr-avatar" aria-hidden="true">{{ iniciais(u.nome) }}</span>
+                  <span>
+                    <span class="usr-nome">{{ u.nome }}</span>
+                    <span class="usr-sub">{{ u.login }} · {{ u.email }}</span>
+                  </span>
+                </div>
               </td>
               <td class="mono usr-opcional">{{ formatarCpf(u.cpf) || '—' }}</td>
               <td class="usr-c-cargo">
