@@ -21,6 +21,7 @@ Depois, consulte conforme a tarefa:
 | Entender quem pode aprovar uma compra | [Regra de alçada](alcada.md) |
 | Entender o link enviado ao fornecedor ou o link de senha | [Links mágicos](link-magico.md) |
 | Saber como a equipe usa branches, commits e PRs | [Fluxo de trabalho](fluxo-de-trabalho.md) |
+| Ver os problemas conhecidos, quem corrige e como | [Backlog de correções](backlog.md) |
 
 ## Regras que valem para tudo
 
