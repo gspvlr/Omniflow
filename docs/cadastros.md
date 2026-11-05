@@ -217,11 +217,22 @@ As quatro telas copiam a estrutura da tela de Usuários (`web/src/app/paginas/us
 - **Lista:** tabela leve dentro de um painel `.vidro`; só ela rola. Clicar numa linha abre o registro.
 - **Diálogo:** criar e editar no mesmo diálogo (`of-dialogo`), com os erros da API embaixo de cada campo e o botão de ativar ou inativar.
 
-| Tela | Pasta | Prefixo CSS | Busca por |
-|---|---|---|---|
-| Departamentos | `paginas/departamentos` | `dep-` | nome |
-| Filiais | `paginas/filiais` | `fil-` | nome, razão social, CNPJ |
-| Fornecedores | `paginas/fornecedores` | `frn-` | razão social, nome fantasia, CPF/CNPJ |
-| Alçadas | `paginas/alcadas` | `alc-` | usuário, departamento, filial |
+| Tela | Rota | Pasta | Prefixo CSS | Busca por | Filtros extras |
+|---|---|---|---|---|---|
+| Departamentos | `/cadastros/departamentos` | `paginas/departamentos` | `dep-` | nome | — |
+| Filiais | `/cadastros/filiais` | `paginas/filiais` | `fil-` | nome, razão social, CNPJ | — |
+| Fornecedores | `/cadastros/fornecedores` | `paginas/fornecedores` | `frn-` | razão social, nome fantasia, contato, CPF/CNPJ | Tipo (PJ/PF) |
+| Alçadas | `/cadastros/alcadas` | `paginas/alcadas` | `alc-` | usuário, departamento, filial | Filial, Departamento |
+
+**Detalhes que não são óbvios:**
+
+- **Busca por documento:** a busca tira a máscara do que foi digitado (`digitos`) e só compara com o CPF/CNPJ quando sobram 3 dígitos ou mais. Assim, digitar "22.333" encontra o CNPJ `22333444000181`.
+- **Envio para a API:** CNPJ, CPF e telefone saem da tela só com dígitos (`digitos(...)`). A máscara é só para mostrar.
+- **Alçadas, edição:** ao abrir uma alçada existente, aprovador, departamento e filial aparecem como texto fixo (`dl.alc-escopo`) e só o valor pode mudar. Para trocar o trio, inative a alçada e crie outra. O campo de valor começa vazio na criação (controle `number | null`).
+- **Alçadas, apoio:** os campos de seleção vêm de `GET /alcadas/apoio` (só ativos), carregado junto com a lista.
+- **Celular (até 700 px):** a tabela vira cartões. Em alçadas, cada cartão mostra o aprovador e o selo na primeira linha, e departamento/filial e o valor na segunda.
+- **Quem vê o quê:** as quatro rotas ficam dentro da área logada, como Usuários, sem guarda por módulo no Angular. O menu só mostra o item para quem tem o módulo (11 a 14), porque o menu vem de `ger_modulo`. Se alguém digitar a URL sem ter o módulo, a API responde 403 ("Você não tem acesso ao cadastro de …") e a tela mostra o aviso.
 
 As máscaras de CNPJ e CPF ficam em `web/src/app/shared/formatos.ts` (`formatarCnpj`, `formatarDocumento`), e os tipos das respostas em `web/src/app/core/modelos.ts`.
+
+**Problemas conhecidos (não são destas telas):** o aviso "Ilha" aparece atrás do fundo escuro do diálogo nativo (`<dialog>`), em todas as telas, incluindo Usuários.
