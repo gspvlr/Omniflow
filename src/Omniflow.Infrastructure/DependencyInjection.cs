@@ -6,6 +6,8 @@ using Omniflow.Application.Interfaces.Aprovacoes;
 using Omniflow.Application.Interfaces.Auth;
 using Omniflow.Application.Interfaces.Cotacoes;
 using Omniflow.Application.Interfaces.Departamentos;
+using Omniflow.Application.Interfaces.Filiais;
+using Omniflow.Application.Interfaces.Fornecedores;
 using Omniflow.Application.Interfaces.Geral;
 using Omniflow.Application.Interfaces.Ordens;
 using Omniflow.Application.Interfaces.Solicitacoes;
@@ -14,6 +16,8 @@ using Omniflow.Infrastructure.Data.Aprovacoes;
 using Omniflow.Infrastructure.Data.Auth;
 using Omniflow.Infrastructure.Data.Cotacoes;
 using Omniflow.Infrastructure.Data.Departamentos;
+using Omniflow.Infrastructure.Data.Filiais;
+using Omniflow.Infrastructure.Data.Fornecedores;
 using Omniflow.Infrastructure.Data.Geral;
 using Omniflow.Infrastructure.Data.Ordens;
 using Omniflow.Infrastructure.Data.Solicitacoes;
@@ -36,6 +40,8 @@ public static class DependencyInjection
         services.AddScoped<IOrdensRepository, OrdensRepository>();
         services.AddScoped<IUsuariosRepository, UsuariosRepository>();
         services.AddScoped<IDepartamentosRepository, DepartamentosRepository>();
+        services.AddScoped<IFiliaisRepository, FiliaisRepository>();
+        services.AddScoped<IFornecedoresRepository, FornecedoresRepository>();
         services.AddScoped<IEmailService, SmtpEmailService>();
         return services;
     }
