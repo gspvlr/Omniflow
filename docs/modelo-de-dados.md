@@ -19,6 +19,7 @@ Os scripts só rodam quando o volume do banco é criado. Se algum mudar, recrie 
 - **Situação:** `CHAR(1)` com `CHECK`. As letras estão em `src/Omniflow.Domain/Situacoes.cs` e em [Estados](estados.md).
 - **Ativo/inativo:** `ativo BOOLEAN`. Nada é excluído de verdade.
 - **Datas:** `TIMESTAMPTZ` (com fuso), `data_criacao DEFAULT now()`.
+- **"Hoje" vem sempre da API, nunca do banco.** O PostgreSQL roda em UTC, então das 21h à meia-noite de Brasília o `current_date` dele já é o dia seguinte. Quando um SQL precisa da data de hoje, ele recebe `@hoje = DateTime.Today` e usa `CAST(@hoje AS date)`, o mesmo relógio das validações em C#. Exemplo: a previsão de entrega da OC em `OrdensRepository.EmitirAsync`. O `now()` continua certo para colunas `TIMESTAMPTZ`, porque guarda o instante exato, sem depender do fuso. Em produção, o servidor da API precisa estar em `America/Sao_Paulo` (ou com `TZ=America/Sao_Paulo`).
 - **Dinheiro:** `NUMERIC(15,2)`; quantidade e preço unitário `NUMERIC(15,4)`.
 - **Documentos (CPF/CNPJ) e telefones:** guardados **só com dígitos**. A máscara é colocada na tela.
 
