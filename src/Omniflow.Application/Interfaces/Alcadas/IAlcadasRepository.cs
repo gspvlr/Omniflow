@@ -1,0 +1,17 @@
+using Omniflow.Application.Dtos.Alcadas;
+using Omniflow.Application.Dtos.Geral;
+
+namespace Omniflow.Application.Interfaces.Alcadas;
+
+public interface IAlcadasRepository
+{
+    Task<IEnumerable<AlcadaDto>> ListarAsync();
+    Task<AlcadaDto?> ObterAsync(long id);
+    Task<AlcadaReferenciasDto> ConferirReferenciasAsync(long idUsuario, long idDepartamento, long idFilial);
+    Task<bool?> SituacaoDoTrioAsync(long idUsuario, long idDepartamento, long idFilial);
+    Task<long> CriarAsync(AlcadaDadosInput dados, long idUsuarioLogado);
+    Task<bool> EditarValorAsync(long id, decimal valor, long idUsuarioLogado);
+    Task<bool> AlterarSituacaoAsync(long id, bool ativo, long idUsuarioLogado);
+    Task<IEnumerable<OpcaoDto>> ListarUsuariosAtivosAsync();
+    Task<IEnumerable<OpcaoDto>> ListarFiliaisAtivasAsync();
+}

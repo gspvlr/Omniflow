@@ -58,6 +58,7 @@ public class OrdensRepository(NpgsqlDataSource dataSource) : IOrdensRepository
             idUsuario,
             observacao,
             previsaoEntrega = previsaoEntrega?.Date,
+            hoje = DateTime.Today,
             aprovada = SituacaoSolicitacao.Aprovada.ToString(),
             ordemEmitida = SituacaoSolicitacao.OrdemEmitida.ToString(),
             nivelAprovado = SituacaoAprovacao.Aprovada.ToString()
@@ -76,7 +77,7 @@ public class OrdensRepository(NpgsqlDataSource dataSource) : IOrdensRepository
             SELECT s.id, c.id, c.id_fornecedor, s.id_filial, s.id_departamento, @idUsuario,
                    fo.email, fo.contato, c.condicao_pagamento, c.forma_pagamento,
                    c.valor_subtotal, c.valor_desconto, c.valor_frete, c.valor_total, a.valor,
-                   coalesce(@previsaoEntrega, current_date + coalesce(c.prazo_entrega_dias, 0)), @observacao
+                   coalesce(@previsaoEntrega, CAST(@hoje AS date) + coalesce(c.prazo_entrega_dias, 0)), @observacao
               FROM cmp_solicitacao s
               JOIN cmp_cotacao c ON c.id = s.id_cotacao_escolhida
               JOIN cmp_fornecedor fo ON fo.id = c.id_fornecedor

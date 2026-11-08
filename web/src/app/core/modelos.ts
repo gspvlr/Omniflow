@@ -179,6 +179,84 @@ export interface ApoioUsuarios {
   cargos: string[];
 }
 
+export interface Departamento {
+  id: number;
+  nome: string;
+  ativo: boolean;
+  dataCriacao: string;
+}
+
+export interface DepartamentoDados {
+  nome: string;
+}
+
+export interface Filial {
+  id: number;
+  nome: string;
+  razaoSocial: string;
+  cnpj: string;
+  emailNf: string | null;
+  endereco: string | null;
+  ativo: boolean;
+  dataCriacao: string;
+}
+
+export interface FilialDados {
+  nome: string;
+  razaoSocial: string;
+  cnpj: string;
+  emailNf: string | null;
+  endereco: string | null;
+}
+
+export interface Fornecedor {
+  id: number;
+  razaoSocial: string;
+  nomeFantasia: string | null;
+  documento: string;
+  email: string | null;
+  telefone: string | null;
+  contato: string | null;
+  ativo: boolean;
+  dataCriacao: string;
+}
+
+export interface FornecedorDados {
+  razaoSocial: string;
+  nomeFantasia: string | null;
+  documento: string;
+  email: string | null;
+  telefone: string | null;
+  contato: string | null;
+}
+
+export interface Alcada {
+  id: number;
+  idUsuario: number;
+  usuario: string;
+  idDepartamento: number;
+  departamento: string;
+  idFilial: number;
+  filial: string;
+  valor: number;
+  ativo: boolean;
+  dataCriacao: string;
+  dataEdicao: string | null;
+}
+
+export interface AlcadaDados {
+  idUsuario: number;
+  idDepartamento: number;
+  idFilial: number;
+  valor: number;
+}
+
+export interface ApoioAlcadas {
+  usuarios: Opcao[];
+  departamentos: Opcao[];
+  filiais: Opcao[];
+}
+
 export interface SolicitacaoDados {
   titulo: string;
   justificativa: string | null;

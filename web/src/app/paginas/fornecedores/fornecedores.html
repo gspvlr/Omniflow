@@ -1,0 +1,109 @@
+<section class="frn surgir">
+  <header class="frn-topo">
+    <h1 class="titulo-pagina">Fornecedores</h1>
+    <button type="button" class="btn btn-primario" (click)="novo()">Novo fornecedor</button>
+  </header>
+
+  <div class="frn-filtros">
+    <of-filtro-busca placeholder="Buscar razão social, fantasia, contato ou CPF/CNPJ" [(valor)]="busca" />
+    <of-filtro-chip rotulo="Situação" [resumo]="resumo(opcoesSituacao, situacoes())" (limpar)="situacoes.set([])">
+      <of-filtro-opcoes [opcoes]="opcoesSituacao" [(marcados)]="situacoes" />
+    </of-filtro-chip>
+    <of-filtro-chip rotulo="Tipo" [resumo]="resumo(opcoesTipo, tipos())" (limpar)="tipos.set([])">
+      <of-filtro-opcoes [opcoes]="opcoesTipo" [(marcados)]="tipos" />
+    </of-filtro-chip>
+    @if (temFiltro()) {
+      <button type="button" class="btn btn-fantasma frn-limpar" (click)="limparFiltros()">× Limpar</button>
+    }
+  </div>
+
+  <div class="frn-lista vidro">
+    @if (carregando()) {
+      <p class="frn-vazio">Carregando…</p>
+    } @else if (filtrada().length === 0) {
+      <p class="frn-vazio">Nenhum fornecedor com esses filtros.</p>
+    } @else {
+      <table class="frn-tabela">
+        <thead>
+          <tr>
+            <th>Fornecedor</th>
+            <th class="frn-opcional">CPF/CNPJ</th>
+            <th class="frn-opcional">Contato</th>
+            <th>Situação</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (f of filtrada(); track f.id) {
+            <tr tabindex="0" [class.frn-inativo]="!f.ativo" (click)="abrir(f)" (keydown.enter)="abrir(f)">
+              <td class="frn-c-fornecedor">
+                <span class="frn-nome">{{ f.nomeFantasia || f.razaoSocial }}</span>
+                @if (f.nomeFantasia) { <span class="frn-sub">{{ f.razaoSocial }}</span> }
+                <span class="frn-sub mono frn-so-celular">{{ formatarDocumento(f.documento) }}</span>
+              </td>
+              <td class="mono frn-opcional frn-nowrap">{{ formatarDocumento(f.documento) }}</td>
+              <td class="frn-opcional">
+                <span>{{ f.contato || '—' }}</span>
+                @if (f.email || f.telefone) {
+                  <span class="frn-sub">{{ f.email }}@if (f.email && f.telefone) { · }{{ formatarTelefone(f.telefone) }}</span>
+                }
+              </td>
+              <td class="frn-c-situacao">
+                <span [class]="f.ativo ? 'selo selo-sucesso' : 'selo selo-neutro'">{{ f.ativo ? 'Ativo' : 'Inativo' }}</span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</section>
+
+<of-dialogo [titulo]="editando() ? (editando()!.nomeFantasia || editando()!.razaoSocial) : 'Novo fornecedor'" [aberto]="dialogoAberto()" (fechado)="dialogoAberto.set(false)">
+  <form class="frn-form" [formGroup]="form" (ngSubmit)="salvar()">
+    <div class="frn-grade">
+      <label class="campo frn-largo" [class.invalido]="invalido('razaoSocial')">
+        <span>Razão social</span>
+        <input formControlName="razaoSocial" maxlength="150" autocomplete="off" />
+        @if (erro('razaoSocial')) { <small class="erro-campo">{{ erro('razaoSocial') }}</small> }
+      </label>
+      <label class="campo" [class.invalido]="invalido('nomeFantasia')">
+        <span>Nome fantasia</span>
+        <input formControlName="nomeFantasia" maxlength="150" autocomplete="off" />
+        @if (erro('nomeFantasia')) { <small class="erro-campo">{{ erro('nomeFantasia') }}</small> }
+      </label>
+      <label class="campo" [class.invalido]="invalido('documento')">
+        <span>CPF ou CNPJ</span>
+        <input formControlName="documento" inputmode="numeric" placeholder="Só os números" (input)="mascarar('documento', $event)" />
+        @if (erro('documento')) { <small class="erro-campo">{{ erro('documento') }}</small> }
+      </label>
+      <label class="campo" [class.invalido]="invalido('contato')">
+        <span>Contato</span>
+        <input formControlName="contato" maxlength="100" autocomplete="off" />
+        @if (erro('contato')) { <small class="erro-campo">{{ erro('contato') }}</small> }
+      </label>
+      <label class="campo" [class.invalido]="invalido('telefone')">
+        <span>Telefone</span>
+        <input formControlName="telefone" inputmode="tel" placeholder="(41) 3333-0000" (input)="mascarar('telefone', $event)" />
+        @if (erro('telefone')) { <small class="erro-campo">{{ erro('telefone') }}</small> }
+      </label>
+      <label class="campo frn-largo" [class.invalido]="invalido('email')">
+        <span>E-mail</span>
+        <input type="email" formControlName="email" maxlength="150" autocomplete="off" />
+        @if (erro('email')) { <small class="erro-campo">{{ erro('email') }}</small> }
+      </label>
+    </div>
+    @if (editando(); as f) {
+      <p class="frn-rodape-info">Criado em {{ f.dataCriacao | date: 'dd/MM/yyyy' }}. Inativo, sai da busca de cotação; propostas e OCs antigas continuam valendo.</p>
+    } @else {
+      <p class="frn-rodape-info">O e-mail e o contato vão para a ordem de compra e recebem o link de confirmação.</p>
+    }
+  </form>
+  <ng-container rodape>
+    @if (editando(); as f) {
+      <button type="button" class="btn btn-fantasma" [class.frn-perigo]="f.ativo" (click)="alterarSituacao(f)">{{ f.ativo ? 'Inativar' : 'Ativar' }}</button>
+    }
+    <span class="frn-espaco"></span>
+    <button type="button" class="btn" (click)="dialogoAberto.set(false)">Cancelar</button>
+    <button type="button" class="btn btn-primario" [disabled]="salvando()" (click)="salvar()">{{ salvando() ? 'Salvando…' : 'Salvar' }}</button>
+  </ng-container>
+</of-dialogo>

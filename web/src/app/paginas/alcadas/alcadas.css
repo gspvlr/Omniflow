@@ -1,0 +1,49 @@
+:host { flex: 1; min-height: 0; min-width: 0; display: flex; }
+.alc { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.alc-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.alc-filtros { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.alc-limpar { color: var(--tinta-2); }
+.alc-limpar:hover { color: var(--erro); }
+.alc-lista { flex: 1; min-height: 0; overflow: auto; container-type: inline-size; }
+.alc-vazio { padding: 48px 24px; text-align: center; color: var(--tinta-2); }
+
+.alc-tabela { width: 100%; border-collapse: collapse; }
+.alc-tabela th { position: sticky; top: 0; z-index: 1; text-align: left; font-size: 12px; font-weight: 500; color: var(--tinta-2); padding: 12px 16px; background: var(--superficie-solida); border-bottom: 1px solid var(--borda); }
+.alc-tabela td { padding: 10px 16px; border-bottom: 1px solid var(--borda); vertical-align: middle; }
+.alc-tabela tbody tr { cursor: pointer; transition: background .2s var(--curva); }
+.alc-tabela tbody tr:hover, .alc-tabela tbody tr:focus-visible { background: var(--hover); outline: none; }
+.alc-tabela tbody tr:last-child td { border-bottom: 0; }
+.alc-inativo td { color: var(--tinta-2); }
+.alc-tabela th.alc-direita, .alc-direita { text-align: right; }
+.alc-pessoa { display: flex; align-items: center; gap: 10px; }
+.alc-avatar { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; background: var(--ciano-fundo); color: var(--acao); }
+.alc-nome { font-weight: 500; white-space: nowrap; }
+.alc-c-escopo span { white-space: nowrap; }
+.alc-sub { display: block; font-size: 12px; color: var(--tinta-2); }
+.alc-c-valor, .alc-c-situacao { white-space: nowrap; }
+.alc-c-situacao { width: 1%; }
+
+.alc-form { display: flex; flex-direction: column; gap: 14px; }
+.alc-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.alc-largo { grid-column: 1 / -1; }
+.alc-escopo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 12px 14px; border: 1px solid var(--borda); border-radius: var(--raio); }
+.alc-escopo dt { font-size: 12px; color: var(--tinta-2); }
+.alc-escopo dd { margin: 2px 0 0; font-weight: 500; }
+.alc-rodape-info { font-size: 12px; color: var(--tinta-2); }
+.alc-espaco { flex: 1; }
+.alc-perigo { color: var(--erro); }
+
+@media (max-width: 700px) {
+  .alc-grade, .alc-escopo { grid-template-columns: minmax(0, 1fr); }
+}
+
+@container (max-width: 760px) {
+  .alc-nome, .alc-c-escopo span { white-space: normal; }
+  .alc-tabela thead { display: none; }
+  .alc-tabela tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "usuario situacao" "escopo valor"; gap: 6px 8px; padding: 12px 14px; border-bottom: 1px solid var(--borda); }
+  .alc-tabela td { padding: 0; border: 0; }
+  .alc-c-usuario { grid-area: usuario; }
+  .alc-c-situacao { grid-area: situacao; width: auto; justify-self: end; }
+  .alc-tabela td.alc-c-escopo { grid-area: escopo; padding-left: 44px; }
+  .alc-tabela td.alc-c-valor { grid-area: valor; align-self: end; }
+}

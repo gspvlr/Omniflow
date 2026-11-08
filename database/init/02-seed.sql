@@ -34,9 +34,9 @@ INSERT INTO cmp_alcada (id_usuario, id_departamento, id_filial, valor_alcada, cr
   (5, 1, 2, 100000.00, 1);
 
 INSERT INTO cmp_fornecedor (razao_social, nome_fantasia, documento, email, telefone, contato) VALUES
-  ('Alfa Tecnologia Comércio Ltda', 'Alfa Tech', '22333444000110', 'vendas@alfatech.local', '41 3333-1000', 'Marcos'),
-  ('Beta Distribuidora de Equipamentos S.A.', 'Beta Equip', '33444555000120', 'comercial@betaequip.local', '11 4000-2000', 'Juliana'),
-  ('Gama Suprimentos Industriais Ltda', 'Gama Suprimentos', '44555666000130', 'orcamento@gama.local', '41 3555-3000', 'Rafael');
+  ('Alfa Tecnologia Comércio Ltda', 'Alfa Tech', '22333444000181', 'vendas@alfatech.local', '4133331000', 'Marcos'),
+  ('Beta Distribuidora de Equipamentos S.A.', 'Beta Equip', '33444555000181', 'comercial@betaequip.local', '1140002000', 'Juliana'),
+  ('Gama Suprimentos Industriais Ltda', 'Gama Suprimentos', '44555666000181', 'orcamento@gama.local', '4135553000', 'Rafael');
 
 SELECT setval(pg_get_serial_sequence('ger_filial', 'id'), (SELECT max(id) FROM ger_filial));
 SELECT setval(pg_get_serial_sequence('ger_departamento', 'id'), (SELECT max(id) FROM ger_departamento));

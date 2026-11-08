@@ -1,0 +1,96 @@
+<section class="fil surgir">
+  <header class="fil-topo">
+    <h1 class="titulo-pagina">Filiais</h1>
+    <button type="button" class="btn btn-primario" (click)="novo()">Nova filial</button>
+  </header>
+
+  <div class="fil-filtros">
+    <of-filtro-busca placeholder="Buscar nome, razão social ou CNPJ" [(valor)]="busca" />
+    <of-filtro-chip rotulo="Situação" [resumo]="resumo(opcoesSituacao, situacoes())" (limpar)="situacoes.set([])">
+      <of-filtro-opcoes [opcoes]="opcoesSituacao" [(marcados)]="situacoes" />
+    </of-filtro-chip>
+    @if (temFiltro()) {
+      <button type="button" class="btn btn-fantasma fil-limpar" (click)="limparFiltros()">× Limpar</button>
+    }
+  </div>
+
+  <div class="fil-lista vidro">
+    @if (carregando()) {
+      <p class="fil-vazio">Carregando…</p>
+    } @else if (filtrada().length === 0) {
+      <p class="fil-vazio">Nenhuma filial com esses filtros.</p>
+    } @else {
+      <table class="fil-tabela">
+        <thead>
+          <tr>
+            <th>Filial</th>
+            <th class="fil-opcional">CNPJ</th>
+            <th class="fil-opcional">E-mail para NF</th>
+            <th>Situação</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (f of filtrada(); track f.id) {
+            <tr tabindex="0" [class.fil-inativo]="!f.ativo" (click)="abrir(f)" (keydown.enter)="abrir(f)">
+              <td class="fil-c-filial">
+                <span class="fil-nome">{{ f.nome }}</span>
+                <span class="fil-sub">{{ f.razaoSocial }}</span>
+                <span class="fil-sub mono fil-so-celular">{{ formatarCnpj(f.cnpj) }}</span>
+              </td>
+              <td class="mono fil-opcional fil-nowrap">{{ formatarCnpj(f.cnpj) }}</td>
+              <td class="fil-opcional">{{ f.emailNf || '—' }}</td>
+              <td class="fil-c-situacao">
+                <span [class]="f.ativo ? 'selo selo-sucesso' : 'selo selo-neutro'">{{ f.ativo ? 'Ativa' : 'Inativa' }}</span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</section>
+
+<of-dialogo [titulo]="editando() ? editando()!.nome : 'Nova filial'" [aberto]="dialogoAberto()" (fechado)="dialogoAberto.set(false)">
+  <form class="fil-form" [formGroup]="form" (ngSubmit)="salvar()">
+    <div class="fil-grade">
+      <label class="campo" [class.invalido]="invalido('nome')">
+        <span>Nome</span>
+        <input formControlName="nome" maxlength="100" autocomplete="off" />
+        @if (erro('nome')) { <small class="erro-campo">{{ erro('nome') }}</small> }
+      </label>
+      <label class="campo" [class.invalido]="invalido('cnpj')">
+        <span>CNPJ</span>
+        <input formControlName="cnpj" inputmode="numeric" placeholder="00.000.000/0000-00" (input)="mascararCnpj($event)" />
+        @if (erro('cnpj')) { <small class="erro-campo">{{ erro('cnpj') }}</small> }
+      </label>
+      <label class="campo fil-largo" [class.invalido]="invalido('razaoSocial')">
+        <span>Razão social</span>
+        <input formControlName="razaoSocial" maxlength="150" autocomplete="off" />
+        @if (erro('razaoSocial')) { <small class="erro-campo">{{ erro('razaoSocial') }}</small> }
+      </label>
+      <label class="campo fil-largo" [class.invalido]="invalido('emailNf')">
+        <span>E-mail para nota fiscal</span>
+        <input type="email" formControlName="emailNf" maxlength="150" autocomplete="off" />
+        @if (erro('emailNf')) { <small class="erro-campo">{{ erro('emailNf') }}</small> }
+      </label>
+      <label class="campo fil-largo" [class.invalido]="invalido('endereco')">
+        <span>Endereço</span>
+        <input formControlName="endereco" maxlength="250" autocomplete="off" />
+        @if (erro('endereco')) { <small class="erro-campo">{{ erro('endereco') }}</small> }
+      </label>
+    </div>
+    @if (editando(); as f) {
+      <p class="fil-rodape-info">Criada em {{ f.dataCriacao | date: 'dd/MM/yyyy' }}. Inativar a filial tira dela os acessos de quem trabalha lá.</p>
+    } @else {
+      <p class="fil-rodape-info">O e-mail e o endereço aparecem na ordem de compra enviada ao fornecedor.</p>
+    }
+  </form>
+  <ng-container rodape>
+    @if (editando(); as f) {
+      <button type="button" class="btn btn-fantasma" [class.fil-perigo]="f.ativo" (click)="alterarSituacao(f)">{{ f.ativo ? 'Inativar' : 'Ativar' }}</button>
+    }
+    <span class="fil-espaco"></span>
+    <button type="button" class="btn" (click)="dialogoAberto.set(false)">Cancelar</button>
+    <button type="button" class="btn btn-primario" [disabled]="salvando()" (click)="salvar()">{{ salvando() ? 'Salvando…' : 'Salvar' }}</button>
+  </ng-container>
+</of-dialogo>
