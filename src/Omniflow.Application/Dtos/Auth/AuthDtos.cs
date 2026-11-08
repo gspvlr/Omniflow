@@ -34,6 +34,7 @@ public class UsuarioLogadoDto
     public bool TrocarSenha { get; init; }
     public long? IdDepartamento { get; init; }
     public long? IdFilial { get; init; }
+    public string? Foto { get; init; }
     public List<PermissaoDto> Permissoes { get; set; } = [];
 }
 

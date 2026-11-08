@@ -34,7 +34,7 @@ public class DepartamentosEndpoints : ICarterModule
             await sender.Send(new EditarDepartamentoCommand(id, dados) { IdUsuario = usuario.IdUsuario() });
             return Results.NoContent();
         })
-            .WithSummary("Renomeia o departamento");
+            .WithSummary("Edita o departamento (nome, sigla, centro de custo, responsável e orçamento)");
 
         grupo.MapPut("/{id:long}/situacao", async (long id, SituacaoRequest corpo, ClaimsPrincipal usuario, ISender sender) =>
         {

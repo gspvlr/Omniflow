@@ -10,7 +10,11 @@ public class FiliaisRepository(NpgsqlDataSource dataSource) : IFiliaisRepository
 {
     private const string Entidade = "FILIAL";
 
-    private const string SqlSelect = "SELECT id, nome, razao_social, cnpj, email_nf, endereco, ativo, data_criacao FROM ger_filial";
+    private const string SqlSelect = """
+        SELECT id, nome, razao_social, cnpj, email_nf, endereco, inscricao_estadual, telefone, cep, logradouro, numero,
+               complemento, bairro, cidade, uf, instrucoes_entrega, ativo, data_criacao
+          FROM ger_filial
+        """;
 
     public async Task<IEnumerable<FilialDto>> ListarAsync()
     {
@@ -37,8 +41,10 @@ public class FiliaisRepository(NpgsqlDataSource dataSource) : IFiliaisRepository
         await using var transacao = await conexao.BeginTransactionAsync();
 
         var id = await conexao.ExecuteScalarAsync<long>("""
-            INSERT INTO ger_filial (nome, razao_social, cnpj, email_nf, endereco)
-            VALUES (@Nome, @RazaoSocial, @Cnpj, @EmailNf, @Endereco)
+            INSERT INTO ger_filial (nome, razao_social, cnpj, email_nf, endereco, inscricao_estadual, telefone, cep, logradouro,
+                                    numero, complemento, bairro, cidade, uf, instrucoes_entrega)
+            VALUES (@Nome, @RazaoSocial, @Cnpj, @EmailNf, @Endereco, @InscricaoEstadual, @Telefone, @Cep, @Logradouro,
+                    @Numero, @Complemento, @Bairro, @Cidade, @Uf, @InstrucoesEntrega)
             RETURNING id
             """, dados, transacao);
 
@@ -52,11 +58,17 @@ public class FiliaisRepository(NpgsqlDataSource dataSource) : IFiliaisRepository
         await using var conexao = await dataSource.OpenConnectionAsync();
         await using var transacao = await conexao.BeginTransactionAsync();
 
+        var parametros = new DynamicParameters(dados);
+        parametros.Add("id", id);
+
         var alteradas = await conexao.ExecuteAsync("""
             UPDATE ger_filial
-               SET nome = @Nome, razao_social = @RazaoSocial, cnpj = @Cnpj, email_nf = @EmailNf, endereco = @Endereco
+               SET nome = @Nome, razao_social = @RazaoSocial, cnpj = @Cnpj, email_nf = @EmailNf, endereco = @Endereco,
+                   inscricao_estadual = @InscricaoEstadual, telefone = @Telefone, cep = @Cep, logradouro = @Logradouro,
+                   numero = @Numero, complemento = @Complemento, bairro = @Bairro, cidade = @Cidade, uf = @Uf,
+                   instrucoes_entrega = @InstrucoesEntrega
              WHERE id = @id
-            """, new { id, dados.Nome, dados.RazaoSocial, dados.Cnpj, dados.EmailNf, dados.Endereco }, transacao);
+            """, parametros, transacao);
 
         if (alteradas == 0)
             return false;

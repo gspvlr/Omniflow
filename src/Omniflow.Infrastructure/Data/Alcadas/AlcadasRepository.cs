@@ -12,7 +12,7 @@ public class AlcadasRepository(NpgsqlDataSource dataSource) : IAlcadasRepository
     private const string Entidade = "ALCADA";
 
     private const string SqlSelect = """
-        SELECT a.id, a.id_usuario, u.nome AS usuario, a.id_departamento, d.nome AS departamento,
+        SELECT a.id, a.id_usuario, u.nome AS usuario, u.login, u.cargo, a.id_departamento, d.nome AS departamento,
                a.id_filial, f.nome AS filial, a.valor_alcada AS valor, a.ativo, a.data_criacao, a.data_edicao
           FROM cmp_alcada a
           JOIN ger_usuario u ON u.id = a.id_usuario
@@ -32,14 +32,16 @@ public class AlcadasRepository(NpgsqlDataSource dataSource) : IAlcadasRepository
         return await conexao.QueryFirstOrDefaultAsync<AlcadaDto>($"{SqlSelect} WHERE a.id = @id", new { id });
     }
 
-    public async Task<AlcadaReferenciasDto> ConferirReferenciasAsync(long idUsuario, long idDepartamento, long idFilial)
+    public async Task<AlcadaReferenciasDto> ConferirReferenciasAsync(long idUsuario, long[] departamentos, long[] filiais)
     {
         await using var conexao = await dataSource.OpenConnectionAsync();
         return await conexao.QuerySingleAsync<AlcadaReferenciasDto>("""
             SELECT EXISTS (SELECT 1 FROM ger_usuario WHERE id = @idUsuario AND ativo) AS usuario_ativo,
-                   EXISTS (SELECT 1 FROM ger_departamento WHERE id = @idDepartamento AND ativo) AS departamento_ativo,
-                   EXISTS (SELECT 1 FROM ger_filial WHERE id = @idFilial AND ativo) AS filial_ativa
-            """, new { idUsuario, idDepartamento, idFilial });
+                   (SELECT bool_and(EXISTS (SELECT 1 FROM ger_departamento WHERE id = i AND ativo))
+                      FROM unnest(@departamentos) i) AS departamento_ativo,
+                   (SELECT bool_and(EXISTS (SELECT 1 FROM ger_filial WHERE id = i AND ativo))
+                      FROM unnest(@filiais) i) AS filial_ativa
+            """, new { idUsuario, departamentos, filiais });
     }
 
     public async Task<bool?> SituacaoDoTrioAsync(long idUsuario, long idDepartamento, long idFilial)
@@ -64,6 +66,55 @@ public class AlcadasRepository(NpgsqlDataSource dataSource) : IAlcadasRepository
         await Auditoria.RegistrarAsync(conexao, transacao, Entidade, id, "CRIACAO", idUsuarioLogado, $"Valor {dados.Valor:N2}");
         await transacao.CommitAsync();
         return id;
+    }
+
+    public async Task<AlcadaLoteDto> CriarEmLoteAsync(AlcadaLoteInput dados, long idUsuarioLogado)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        await using var transacao = await conexao.BeginTransactionAsync();
+
+        var existentes = (await conexao.QueryAsync<(long Id, long IdDepartamento, long IdFilial, decimal Valor, bool Ativo)>("""
+            SELECT id, id_departamento, id_filial, valor_alcada, ativo
+              FROM cmp_alcada
+             WHERE id_usuario = @IdUsuario AND id_departamento = ANY(@Departamentos) AND id_filial = ANY(@Filiais)
+               FOR UPDATE
+            """, new { dados.IdUsuario, dados.Departamentos, dados.Filiais }, transacao))
+            .ToDictionary(a => (a.IdDepartamento, a.IdFilial));
+
+        int criadas = 0, atualizadas = 0, mantidas = 0;
+        foreach (var idDepartamento in dados.Departamentos)
+        foreach (var idFilial in dados.Filiais)
+        {
+            if (!existentes.TryGetValue((idDepartamento, idFilial), out var existente))
+            {
+                var id = await conexao.ExecuteScalarAsync<long>("""
+                    INSERT INTO cmp_alcada (id_usuario, id_departamento, id_filial, valor_alcada, ativo, criado_por)
+                    VALUES (@IdUsuario, @idDepartamento, @idFilial, @Valor, @Ativo, @idUsuarioLogado)
+                    RETURNING id
+                    """, new { dados.IdUsuario, idDepartamento, idFilial, dados.Valor, dados.Ativo, idUsuarioLogado }, transacao);
+                await Auditoria.RegistrarAsync(conexao, transacao, Entidade, id, "CRIACAO", idUsuarioLogado, $"Valor {dados.Valor:N2}", "LOTE");
+                criadas++;
+            }
+            else if (dados.Substituir && (existente.Valor != dados.Valor || existente.Ativo != dados.Ativo))
+            {
+                await conexao.ExecuteAsync("""
+                    UPDATE cmp_alcada SET valor_alcada = @Valor, ativo = @Ativo, alterado_por = @idUsuarioLogado, data_edicao = now()
+                     WHERE id = @Id
+                    """, new { existente.Id, dados.Valor, dados.Ativo, idUsuarioLogado }, transacao);
+                if (existente.Valor != dados.Valor)
+                    await Auditoria.RegistrarAsync(conexao, transacao, Entidade, existente.Id, "ALTERACAO", idUsuarioLogado,
+                        $"Valor {existente.Valor:N2} para {dados.Valor:N2}", "LOTE");
+                if (existente.Ativo != dados.Ativo)
+                    await Auditoria.RegistrarAsync(conexao, transacao, Entidade, existente.Id, dados.Ativo ? "ATIVACAO" : "INATIVACAO",
+                        idUsuarioLogado, null, "LOTE");
+                atualizadas++;
+            }
+            else
+                mantidas++;
+        }
+
+        await transacao.CommitAsync();
+        return new AlcadaLoteDto(criadas, atualizadas, mantidas);
     }
 
     public async Task<bool> EditarValorAsync(long id, decimal valor, long idUsuarioLogado)

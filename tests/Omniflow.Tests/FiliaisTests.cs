@@ -17,6 +17,25 @@ public class FiliaisTests(ApiFixture api)
         endereco = "Rua XV de Novembro, 50 - Curitiba/PR"
     };
 
+    private static object ComEndereco(string cnpj, string uf = "pr", string cep = "83322-000", string logradouro = "Rua  Iguaçu", string bairro = "Weissópolis") => new
+    {
+        nome = $"Filial Pinhais {GeradorDocumentos.Sufixo()}",
+        razaoSocial = "Omniflow Equipamentos Ltda",
+        cnpj,
+        emailNf = (string?)null,
+        endereco = "Texto antigo que o endereço em partes substitui",
+        inscricaoEstadual = "isento",
+        telefone = "(41) 3030-4000",
+        cep,
+        logradouro,
+        numero = "1200",
+        complemento = " ",
+        bairro,
+        cidade = "Pinhais",
+        uf,
+        instrucoesEntrega = "  Doca 3, das 8h às 16h.  "
+    };
+
     private static async Task<long> CriarAsync(HttpClient admin, string? cnpj = null)
     {
         var resposta = await admin.PostAsJsonAsync("/filiais", Dados(cnpj ?? GeradorDocumentos.NovoCnpj()));
@@ -90,6 +109,35 @@ public class FiliaisTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/filiais", Dados(GeradorDocumentos.NovoCnpj(), razaoSocial: ""))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/filiais", Dados(GeradorDocumentos.NovoCnpj(), emailNf: "nao-e-email"))).StatusCode);
         Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/filiais", Dados(GeradorDocumentos.NovoCnpj(), emailNf: null))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Endereco_em_partes_monta_o_endereco_usado_na_ordem_de_compra()
+    {
+        var admin = await api.ClienteAsync("admin");
+        var cnpj = GeradorDocumentos.NovoCnpj();
+        var resposta = await admin.PostAsJsonAsync("/filiais", ComEndereco(cnpj));
+        Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
+        var id = (await resposta.JsonAsync()).GetProperty("id").GetInt64();
+
+        var filial = await (await admin.GetAsync($"/filiais/{id}")).JsonAsync();
+        Assert.Equal("Rua Iguaçu, 1200 - Weissópolis - Pinhais/PR - CEP 83322-000", filial.GetProperty("endereco").GetString());
+        Assert.Equal("83322000", filial.GetProperty("cep").GetString());
+        Assert.Equal("PR", filial.GetProperty("uf").GetString());
+        Assert.Equal("ISENTO", filial.GetProperty("inscricaoEstadual").GetString());
+        Assert.Equal("4130304000", filial.GetProperty("telefone").GetString());
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, filial.GetProperty("complemento").ValueKind);
+        Assert.Equal("Doca 3, das 8h às 16h.", filial.GetProperty("instrucoesEntrega").GetString());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync($"/filiais/{id}", Dados(cnpj))).StatusCode);
+        var semPartes = await (await admin.GetAsync($"/filiais/{id}")).JsonAsync();
+        Assert.Equal("Rua XV de Novembro, 50 - Curitiba/PR", semPartes.GetProperty("endereco").GetString());
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, semPartes.GetProperty("logradouro").ValueKind);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"/filiais/{id}", ComEndereco(cnpj, uf: "XX"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"/filiais/{id}", ComEndereco(cnpj, cep: "8332-000"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"/filiais/{id}",
+            ComEndereco(cnpj, logradouro: new string('a', 150), bairro: new string('b', 80)))).StatusCode);
     }
 
     [Fact]

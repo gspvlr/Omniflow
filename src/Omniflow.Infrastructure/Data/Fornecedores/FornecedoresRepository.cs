@@ -11,7 +11,9 @@ public class FornecedoresRepository(NpgsqlDataSource dataSource) : IFornecedores
     private const string Entidade = "FORNECEDOR";
 
     private const string SqlSelect = """
-        SELECT id, razao_social, nome_fantasia, documento, email, telefone, contato, ativo, data_criacao
+        SELECT id, razao_social, nome_fantasia, documento, email, telefone, contato, inscricao_estadual, cep, logradouro,
+               numero, complemento, bairro, cidade, uf, categoria, condicao_pagamento, prazo_entrega_dias, observacoes,
+               ativo, data_criacao
           FROM cmp_fornecedor
         """;
 
@@ -41,8 +43,12 @@ public class FornecedoresRepository(NpgsqlDataSource dataSource) : IFornecedores
         await using var transacao = await conexao.BeginTransactionAsync();
 
         var id = await conexao.ExecuteScalarAsync<long>("""
-            INSERT INTO cmp_fornecedor (razao_social, nome_fantasia, documento, email, telefone, contato)
-            VALUES (@RazaoSocial, @NomeFantasia, @Documento, @Email, @Telefone, @Contato)
+            INSERT INTO cmp_fornecedor (razao_social, nome_fantasia, documento, email, telefone, contato, inscricao_estadual, cep,
+                                        logradouro, numero, complemento, bairro, cidade, uf, categoria, condicao_pagamento,
+                                        prazo_entrega_dias, observacoes)
+            VALUES (@RazaoSocial, @NomeFantasia, @Documento, @Email, @Telefone, @Contato, @InscricaoEstadual, @Cep,
+                    @Logradouro, @Numero, @Complemento, @Bairro, @Cidade, @Uf, @Categoria, @CondicaoPagamento,
+                    @PrazoEntregaDias, @Observacoes)
             RETURNING id
             """, dados, transacao);
 
@@ -56,12 +62,18 @@ public class FornecedoresRepository(NpgsqlDataSource dataSource) : IFornecedores
         await using var conexao = await dataSource.OpenConnectionAsync();
         await using var transacao = await conexao.BeginTransactionAsync();
 
+        var parametros = new DynamicParameters(dados);
+        parametros.Add("id", id);
+
         var alteradas = await conexao.ExecuteAsync("""
             UPDATE cmp_fornecedor
                SET razao_social = @RazaoSocial, nome_fantasia = @NomeFantasia, documento = @Documento,
-                   email = @Email, telefone = @Telefone, contato = @Contato
+                   email = @Email, telefone = @Telefone, contato = @Contato, inscricao_estadual = @InscricaoEstadual,
+                   cep = @Cep, logradouro = @Logradouro, numero = @Numero, complemento = @Complemento, bairro = @Bairro,
+                   cidade = @Cidade, uf = @Uf, categoria = @Categoria, condicao_pagamento = @CondicaoPagamento,
+                   prazo_entrega_dias = @PrazoEntregaDias, observacoes = @Observacoes
              WHERE id = @id
-            """, new { id, dados.RazaoSocial, dados.NomeFantasia, dados.Documento, dados.Email, dados.Telefone, dados.Contato }, transacao);
+            """, parametros, transacao);
 
         if (alteradas == 0)
             return false;

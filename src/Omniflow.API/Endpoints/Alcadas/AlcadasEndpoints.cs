@@ -33,6 +33,10 @@ public class AlcadasEndpoints : ICarterModule
         })
             .WithSummary("Cria a alçada (uma por usuário, departamento e filial)");
 
+        grupo.MapPost("/lote", async (AlcadaLoteInput dados, ClaimsPrincipal usuario, ISender sender) =>
+            Results.Ok(await sender.Send(new CriarAlcadasEmLoteCommand(dados) { IdUsuario = usuario.IdUsuario() })))
+            .WithSummary($"Mesma alçada em várias combinações de departamento e filial (até {RegrasAlcada.MaximoPorLote}); a existente só muda com substituir");
+
         grupo.MapPut("/{id:long}", async (long id, AlcadaValorInput dados, ClaimsPrincipal usuario, ISender sender) =>
         {
             await sender.Send(new EditarAlcadaCommand(id, dados) { IdUsuario = usuario.IdUsuario() });

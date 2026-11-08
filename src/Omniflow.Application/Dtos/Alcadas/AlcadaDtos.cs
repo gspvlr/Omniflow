@@ -7,6 +7,8 @@ public class AlcadaDto
     public long Id { get; init; }
     public long IdUsuario { get; init; }
     public string Usuario { get; init; } = "";
+    public string Login { get; init; } = "";
+    public string? Cargo { get; init; }
     public long IdDepartamento { get; init; }
     public string Departamento { get; init; } = "";
     public long IdFilial { get; init; }
@@ -20,6 +22,10 @@ public class AlcadaDto
 public record AlcadaDadosInput(long IdUsuario, long IdDepartamento, long IdFilial, decimal Valor);
 
 public record AlcadaValorInput(decimal Valor);
+
+public record AlcadaLoteInput(long IdUsuario, long[] Departamentos, long[] Filiais, decimal Valor, bool Ativo = true, bool Substituir = false);
+
+public record AlcadaLoteDto(int Criadas, int Atualizadas, int Mantidas);
 
 public class AlcadaReferenciasDto
 {

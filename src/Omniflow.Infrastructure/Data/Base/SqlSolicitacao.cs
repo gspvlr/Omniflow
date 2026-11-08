@@ -7,6 +7,8 @@ internal static class SqlSolicitacao
         s.id_filial, f.nome AS filial, s.id_departamento, d.nome AS departamento,
         s.id_solicitante, us.nome AS solicitante, s.id_comprador, uc.nome AS comprador,
         (SELECT count(*) FROM cmp_solicitacao_item i WHERE i.id_solicitacao = s.id)::int AS quantidade_itens,
+        (SELECT count(*) FROM cmp_cotacao c WHERE c.id_solicitacao = s.id)::int AS quantidade_propostas,
+        (SELECT c.valor_total FROM cmp_cotacao c WHERE c.id = s.id_cotacao_escolhida) AS valor_escolhido,
         s.justificativa, s.centro_custo, s.motivo_cancelamento, s.id_cotacao_escolhida, s.motivo_escolha
         """;
 

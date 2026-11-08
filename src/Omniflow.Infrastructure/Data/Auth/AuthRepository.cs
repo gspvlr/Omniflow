@@ -99,7 +99,7 @@ public class AuthRepository(NpgsqlDataSource dataSource) : IAuthRepository
     {
         await using var conexao = await dataSource.OpenConnectionAsync();
         var usuario = await conexao.QueryFirstOrDefaultAsync<UsuarioLogadoDto>("""
-            SELECT id, nome, email, login, trocar_senha, id_departamento, id_filial
+            SELECT id, nome, email, login, trocar_senha, id_departamento, id_filial, foto
               FROM ger_usuario
              WHERE id = @idUsuario AND ativo
             """, new { idUsuario });

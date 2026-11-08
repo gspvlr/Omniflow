@@ -20,7 +20,7 @@ public class AlcadasTests(ApiFixture api)
         return (await resposta.JsonAsync()).GetProperty("id").GetInt64();
     }
 
-    private static async Task<long> NovoUsuarioAsync(HttpClient admin)
+    public static async Task<long> NovoUsuarioAsync(HttpClient admin, long idDepartamento = 3)
     {
         var sufixo = GeradorDocumentos.Sufixo();
         var resposta = await admin.PostAsJsonAsync("/usuarios", new
@@ -29,7 +29,7 @@ public class AlcadasTests(ApiFixture api)
             cpf = GeradorDocumentos.NovoCpf(),
             email = $"otavio.{sufixo}@omniflow.local",
             login = $"otavio.{sufixo}",
-            idDepartamento = 3,
+            idDepartamento,
             idFilial = Matriz,
             eGestor = false,
             permissoes = new[] { new { idFilial = Matriz, idModulo = 3 } }
@@ -37,6 +37,24 @@ public class AlcadasTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
         return (await resposta.JsonAsync()).GetProperty("id").GetInt64();
     }
+
+    private static Task<HttpResponseMessage> LoteAsync(HttpClient cliente, long[] departamentos, long[] filiais, decimal valor,
+        bool substituir = false, bool ativo = true, long idUsuario = Carla) =>
+        cliente.PostAsJsonAsync("/alcadas/lote", new { idUsuario, departamentos, filiais, valor, ativo, substituir });
+
+    private static async Task<(int Criadas, int Atualizadas, int Mantidas)> ResultadoAsync(Task<HttpResponseMessage> envio)
+    {
+        var resposta = await envio;
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+        var corpo = await resposta.JsonAsync();
+        return (corpo.GetProperty("criadas").GetInt32(), corpo.GetProperty("atualizadas").GetInt32(), corpo.GetProperty("mantidas").GetInt32());
+    }
+
+    private Task<long> ContarDaCarlaAsync(long[] departamentos, decimal valor, bool ativas) =>
+        api.SqlAsync<long>("""
+            SELECT count(*) FROM cmp_alcada
+             WHERE id_usuario = @Carla AND id_departamento = ANY(@departamentos) AND valor_alcada = @valor AND ativo = @ativas
+            """, new { Carla, departamentos, valor, ativas });
 
     private static async Task<List<long>> ElegiveisAsync(HttpClient solicitante, long idSolicitacao, long idCotacao) =>
         (await (await solicitante.GetAsync($"/solicitacoes/{idSolicitacao}/aprovadores-elegiveis?idCotacao={idCotacao}")).JsonAsync())
@@ -222,6 +240,57 @@ public class AlcadasTests(ApiFixture api)
         await admin.PutAsJsonAsync($"/alcadas/{alcada}/situacao", new { ativo = true });
         Assert.Equal(HttpStatusCode.NoContent, (await carla.PostAsync($"/solicitacoes/{solicitacao}/aprovar", null)).StatusCode);
         Assert.Equal("A", await api.SqlAsync<string>("SELECT situacao FROM cmp_solicitacao WHERE id = @solicitacao", new { solicitacao }));
+    }
+
+    [Fact]
+    public async Task Lote_cria_todas_as_combinacoes_e_so_substitui_as_existentes_quando_pedido()
+    {
+        var admin = await api.ClienteAsync("admin");
+        long[] departamentos = [await DepartamentosTests.CriarAsync(admin), await DepartamentosTests.CriarAsync(admin)];
+        long[] filiais = [Matriz, 2];
+
+        Assert.Equal((4, 0, 0), await ResultadoAsync(LoteAsync(admin, [.. departamentos, departamentos[0]], filiais, 7000)));
+        Assert.Equal((0, 0, 4), await ResultadoAsync(LoteAsync(admin, departamentos, filiais, 9000)));
+        Assert.Equal(4L, await ContarDaCarlaAsync(departamentos, 7000, ativas: true));
+
+        var terceiro = await DepartamentosTests.CriarAsync(admin);
+        long[] todos = [.. departamentos, terceiro];
+        Assert.Equal((2, 4, 0), await ResultadoAsync(LoteAsync(admin, todos, filiais, 9000, substituir: true, ativo: false)));
+        Assert.Equal(6L, await ContarDaCarlaAsync(todos, 9000, ativas: false));
+        Assert.Equal((0, 0, 6), await ResultadoAsync(LoteAsync(admin, todos, filiais, 9000, substituir: true, ativo: false)));
+
+        var alcada = (await (await admin.GetAsync("/alcadas")).JsonAsync()).EnumerateArray()
+            .First(a => a.GetProperty("idDepartamento").GetInt64() == terceiro);
+        Assert.Equal("carla", alcada.GetProperty("login").GetString());
+        Assert.Equal("Coordenadora de TI", alcada.GetProperty("cargo").GetString());
+
+        var acoes = await api.SqlAsync<string>("""
+            SELECT string_agg(l.acao, ',' ORDER BY l.id)
+              FROM ger_log l
+              JOIN cmp_alcada a ON a.id = l.id_registro
+             WHERE l.entidade = 'ALCADA' AND l.origem = 'LOTE' AND a.id_departamento = @departamento AND a.id_filial = @Matriz
+            """, new { departamento = departamentos[0], Matriz });
+        Assert.Equal("CRIACAO,ALTERACAO,INATIVACAO", acoes);
+    }
+
+    [Fact]
+    public async Task Lote_respeita_limite_referencias_ativas_e_permissao()
+    {
+        var admin = await api.ClienteAsync("admin");
+        var departamento = await DepartamentosTests.CriarAsync(admin);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await LoteAsync(admin, [.. Enumerable.Range(1, 201).Select(i => (long)i)], [Matriz], 1000)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await LoteAsync(admin, [], [Matriz], 1000)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await LoteAsync(admin, [departamento], [Matriz], 0)).StatusCode);
+
+        var inativo = await DepartamentosTests.CriarAsync(admin);
+        await admin.PutAsJsonAsync($"/departamentos/{inativo}/situacao", new { ativo = false });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await LoteAsync(admin, [departamento, inativo], [Matriz], 1000)).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await LoteAsync(admin, [departamento], [Matriz, 999999999], 1000)).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await LoteAsync(admin, [departamento], [Matriz], 1000, idUsuario: 999999999)).StatusCode);
+        Assert.Equal(0L, await api.SqlAsync<long>("SELECT count(*) FROM cmp_alcada WHERE id_departamento = @departamento", new { departamento }));
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await LoteAsync(await api.ClienteAsync("carla"), [departamento], [Matriz], 1000)).StatusCode);
     }
 
     [Fact]

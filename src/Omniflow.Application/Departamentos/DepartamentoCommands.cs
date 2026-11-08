@@ -29,6 +29,9 @@ public class CriarDepartamentoCommandHandler(AcessoCadastro acesso, IDepartament
         if (await repository.NomeEmUsoAsync(null, dados.Nome))
             throw new RegraNegocioException("Já existe um departamento com este nome.");
 
+        if (dados.IdResponsavel is { } idResponsavel && !await repository.ResponsavelAtivoAsync(idResponsavel))
+            throw new RegraNegocioException("Responsável não encontrado ou inativo.");
+
         return await repository.CriarAsync(dados, request.IdUsuario);
     }
 }
@@ -53,6 +56,9 @@ public class EditarDepartamentoCommandHandler(AcessoCadastro acesso, IDepartamen
 
         if (await repository.NomeEmUsoAsync(request.Id, dados.Nome))
             throw new RegraNegocioException("Já existe um departamento com este nome.");
+
+        if (dados.IdResponsavel is { } idResponsavel && !await repository.ResponsavelAtivoAsync(idResponsavel))
+            throw new RegraNegocioException("Responsável não encontrado ou inativo.");
 
         if (!await repository.EditarAsync(request.Id, dados, request.IdUsuario))
             throw new NaoEncontradoException("Departamento não encontrado.");

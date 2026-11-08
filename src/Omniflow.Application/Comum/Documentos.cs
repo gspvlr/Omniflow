@@ -25,6 +25,8 @@ public static class Documentos
     public static bool DocumentoValido(string? valor) =>
         Digitos(valor).Length == 11 ? CpfValido(valor) : CnpjValido(valor);
 
+    public static bool TelefoneValido(string? valor) => Digitos(valor).Length is 0 or 10 or 11;
+
     private static char Verificador(string numeros)
     {
         var soma = numeros.Select((d, i) => (d - '0') * (numeros.Length + 1 - i)).Sum();

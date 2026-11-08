@@ -11,6 +11,8 @@ using Omniflow.Application.Interfaces.Filiais;
 using Omniflow.Application.Interfaces.Fornecedores;
 using Omniflow.Application.Interfaces.Geral;
 using Omniflow.Application.Interfaces.Ordens;
+using Omniflow.Application.Interfaces.Perfil;
+using Omniflow.Application.Interfaces.Preferencias;
 using Omniflow.Application.Interfaces.Solicitacoes;
 using Omniflow.Application.Interfaces.Usuarios;
 using Omniflow.Infrastructure.Data.Alcadas;
@@ -22,9 +24,13 @@ using Omniflow.Infrastructure.Data.Filiais;
 using Omniflow.Infrastructure.Data.Fornecedores;
 using Omniflow.Infrastructure.Data.Geral;
 using Omniflow.Infrastructure.Data.Ordens;
+using Omniflow.Infrastructure.Data.Perfil;
+using Omniflow.Infrastructure.Data.Preferencias;
 using Omniflow.Infrastructure.Data.Solicitacoes;
 using Omniflow.Infrastructure.Data.Usuarios;
 using Omniflow.Infrastructure.Services;
+using Omniflow.Application.Interfaces.Inicio;
+using Omniflow.Infrastructure.Data.Inicio;
 
 namespace Omniflow.Infrastructure;
 
@@ -37,6 +43,7 @@ public static class DependencyInjection
         services.AddScoped<IGeralRepository, GeralRepository>();
         services.AddScoped<IAuthRepository, AuthRepository>();
         services.AddScoped<ISolicitacoesRepository, SolicitacoesRepository>();
+        services.AddScoped<IConversasRepository, ConversasRepository>();
         services.AddScoped<ICotacoesRepository, CotacoesRepository>();
         services.AddScoped<IAprovacoesRepository, AprovacoesRepository>();
         services.AddScoped<IOrdensRepository, OrdensRepository>();
@@ -45,6 +52,9 @@ public static class DependencyInjection
         services.AddScoped<IFiliaisRepository, FiliaisRepository>();
         services.AddScoped<IFornecedoresRepository, FornecedoresRepository>();
         services.AddScoped<IAlcadasRepository, AlcadasRepository>();
+        services.AddScoped<IInicioRepository, InicioRepository>();
+        services.AddScoped<IPreferenciasRepository, PreferenciasRepository>();
+        services.AddScoped<IPerfilRepository, PerfilRepository>();
         services.AddScoped<IEmailService, SmtpEmailService>();
         return services;
     }

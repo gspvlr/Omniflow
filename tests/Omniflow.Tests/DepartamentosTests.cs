@@ -1,12 +1,18 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace Omniflow.Tests;
 
 [Collection("api")]
 public class DepartamentosTests(ApiFixture api)
 {
+    private const long Carla = 4;
+
     private static string NomeUnico(string prefixo = "Departamento") => $"{prefixo} {GeradorDocumentos.Sufixo()}";
+
+    private static async Task<JsonElement> NaListaAsync(HttpClient admin, long id) =>
+        (await (await admin.GetAsync("/departamentos")).JsonAsync()).EnumerateArray().Single(d => d.GetProperty("id").GetInt64() == id);
 
     public static async Task<long> CriarAsync(HttpClient admin, string? nome = null)
     {
@@ -87,6 +93,50 @@ public class DepartamentosTests(ApiFixture api)
 
         Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync($"/departamentos/{id}/situacao", new { ativo = true })).StatusCode);
         Assert.True(await NasOpcoesDoFluxoAsync(admin, id));
+    }
+
+    [Fact]
+    public async Task Guarda_sigla_centro_de_custo_responsavel_e_orcamento_e_conta_so_pessoas_ativas()
+    {
+        var admin = await api.ClienteAsync("admin");
+        var resposta = await admin.PostAsJsonAsync("/departamentos",
+            new { nome = NomeUnico("Projetos"), sigla = " prj ", centroCusto = "PRJ-007", idResponsavel = Carla, orcamentoMensal = 12500.50m });
+        Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
+        var id = (await resposta.JsonAsync()).GetProperty("id").GetInt64();
+        var pessoa = await AlcadasTests.NovoUsuarioAsync(admin, id);
+
+        var departamento = await NaListaAsync(admin, id);
+        Assert.Equal("PRJ", departamento.GetProperty("sigla").GetString());
+        Assert.Equal("PRJ-007", departamento.GetProperty("centroCusto").GetString());
+        Assert.Equal(Carla, departamento.GetProperty("idResponsavel").GetInt64());
+        Assert.Equal("Carla Souza", departamento.GetProperty("responsavel").GetString());
+        Assert.Equal(12500.50m, departamento.GetProperty("orcamentoMensal").GetDecimal());
+        Assert.Equal(1, departamento.GetProperty("pessoas").GetInt32());
+
+        await admin.PutAsJsonAsync($"/usuarios/{pessoa}/situacao", new { ativo = false });
+        Assert.Equal(0, (await NaListaAsync(admin, id)).GetProperty("pessoas").GetInt32());
+        Assert.Equal("Carla Souza", (await (await admin.GetAsync($"/departamentos/{id}")).JsonAsync()).GetProperty("responsavel").GetString());
+    }
+
+    [Fact]
+    public async Task Responsavel_precisa_estar_ativo_e_a_lista_de_pessoas_so_traz_ativos()
+    {
+        var admin = await api.ClienteAsync("admin");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await admin.PostAsJsonAsync("/departamentos", new { nome = NomeUnico(), idResponsavel = 999999999 })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/departamentos", new { nome = NomeUnico(), orcamentoMensal = -0.01m })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/departamentos", new { nome = NomeUnico(), sigla = "LONGA-DEMAIS" })).StatusCode);
+
+        var inativo = await AlcadasTests.NovoUsuarioAsync(admin);
+        await admin.PutAsJsonAsync($"/usuarios/{inativo}/situacao", new { ativo = false });
+        var id = await CriarAsync(admin);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await admin.PutAsJsonAsync($"/departamentos/{id}", new { nome = NomeUnico(), idResponsavel = inativo })).StatusCode);
+
+        var pessoas = (await (await (await api.ClienteAsync("ana")).GetAsync("/geral/usuarios")).JsonAsync()).EnumerateArray().ToList();
+        Assert.DoesNotContain(pessoas, p => p.GetProperty("id").GetInt64() == inativo);
+        var carla = Assert.Single(pessoas, p => p.GetProperty("id").GetInt64() == Carla);
+        Assert.Equal("Carla Souza", carla.GetProperty("nome").GetString());
+        Assert.Equal("carla", carla.GetProperty("login").GetString());
+        Assert.Equal("Coordenadora de TI", carla.GetProperty("cargo").GetString());
     }
 
     [Fact]

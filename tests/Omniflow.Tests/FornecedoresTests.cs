@@ -17,6 +17,28 @@ public class FornecedoresTests(ApiFixture api)
         contato = "Marcos"
     };
 
+    private static object Completo(string documento, string sufixo, string uf = "pr", string cep = "80010-010", int prazoEntregaDias = 7) => new
+    {
+        razaoSocial = $"Fornecedor {sufixo} Comércio Ltda",
+        nomeFantasia = (string?)null,
+        documento,
+        email = (string?)null,
+        telefone = (string?)null,
+        contato = (string?)null,
+        inscricaoEstadual = "90.123.456-78",
+        cep,
+        logradouro = "Rua Marechal Deodoro",
+        numero = "630",
+        complemento = "Conjunto 1204",
+        bairro = "Centro",
+        cidade = "Curitiba",
+        uf,
+        categoria = "Informática",
+        condicaoPagamento = "30/60 dias",
+        prazoEntregaDias,
+        observacoes = "  Instalação inclusa.\nGarantia de 12 meses.  "
+    };
+
     public static async Task<long> CriarAsync(HttpClient admin, string sufixo, string? documento = null)
     {
         var resposta = await admin.PostAsJsonAsync("/fornecedores", Dados(documento ?? GeradorDocumentos.NovoCnpj(), sufixo));
@@ -92,6 +114,37 @@ public class FornecedoresTests(ApiFixture api)
 
         Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync("/fornecedores/999999999")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await admin.PutAsJsonAsync("/fornecedores/999999999", Dados(GeradorDocumentos.NovoCnpj(), sufixo))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Guarda_endereco_categoria_condicao_prazo_e_observacoes()
+    {
+        var admin = await api.ClienteAsync("admin");
+        var sufixo = GeradorDocumentos.Sufixo();
+        var cnpj = GeradorDocumentos.NovoCnpj();
+        var resposta = await admin.PostAsJsonAsync("/fornecedores", Completo(cnpj, sufixo));
+        Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
+        var id = (await resposta.JsonAsync()).GetProperty("id").GetInt64();
+
+        var fornecedor = await (await admin.GetAsync($"/fornecedores/{id}")).JsonAsync();
+        Assert.Equal("90.123.456-78", fornecedor.GetProperty("inscricaoEstadual").GetString());
+        Assert.Equal("80010010", fornecedor.GetProperty("cep").GetString());
+        Assert.Equal("Rua Marechal Deodoro", fornecedor.GetProperty("logradouro").GetString());
+        Assert.Equal("630", fornecedor.GetProperty("numero").GetString());
+        Assert.Equal("Conjunto 1204", fornecedor.GetProperty("complemento").GetString());
+        Assert.Equal("Centro", fornecedor.GetProperty("bairro").GetString());
+        Assert.Equal("Curitiba", fornecedor.GetProperty("cidade").GetString());
+        Assert.Equal("PR", fornecedor.GetProperty("uf").GetString());
+        Assert.Equal("Informática", fornecedor.GetProperty("categoria").GetString());
+        Assert.Equal("30/60 dias", fornecedor.GetProperty("condicaoPagamento").GetString());
+        Assert.Equal(7, fornecedor.GetProperty("prazoEntregaDias").GetInt32());
+        Assert.Equal("Instalação inclusa.\nGarantia de 12 meses.", fornecedor.GetProperty("observacoes").GetString());
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"/fornecedores/{id}", Completo(cnpj, sufixo, prazoEntregaDias: 366))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"/fornecedores/{id}", Completo(cnpj, sufixo, uf: "XX"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"/fornecedores/{id}", Completo(cnpj, sufixo, cep: "123"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync($"/fornecedores/{id}", Completo(cnpj, sufixo, prazoEntregaDias: 0))).StatusCode);
+        Assert.Equal(0, (await (await admin.GetAsync($"/fornecedores/{id}")).JsonAsync()).GetProperty("prazoEntregaDias").GetInt32());
     }
 
     [Fact]

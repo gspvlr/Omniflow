@@ -25,13 +25,8 @@ public class CriarAlcadaCommandHandler(AcessoCadastro acesso, IAlcadasRepository
         await acesso.GarantirAsync(request.IdUsuario, Modulos.Alcadas, "alçadas");
         var dados = request.Dados;
 
-        var referencias = await repository.ConferirReferenciasAsync(dados.IdUsuario, dados.IdDepartamento, dados.IdFilial);
-        if (!referencias.UsuarioAtivo)
-            throw new RegraNegocioException("Usuário não encontrado ou inativo.");
-        if (!referencias.DepartamentoAtivo)
-            throw new RegraNegocioException("Departamento não encontrado ou inativo.");
-        if (!referencias.FilialAtiva)
-            throw new RegraNegocioException("Filial não encontrada ou inativa.");
+        RegrasAlcada.GarantirReferencias(
+            await repository.ConferirReferenciasAsync(dados.IdUsuario, [dados.IdDepartamento], [dados.IdFilial]));
 
         switch (await repository.SituacaoDoTrioAsync(dados.IdUsuario, dados.IdDepartamento, dados.IdFilial))
         {
@@ -42,6 +37,35 @@ public class CriarAlcadaCommandHandler(AcessoCadastro acesso, IAlcadasRepository
         }
 
         return await repository.CriarAsync(dados, request.IdUsuario);
+    }
+}
+
+public record CriarAlcadasEmLoteCommand(AlcadaLoteInput Dados) : IRequest<AlcadaLoteDto>
+{
+    public long IdUsuario { get; init; }
+}
+
+public class CriarAlcadasEmLoteCommandValidator : AbstractValidator<CriarAlcadasEmLoteCommand>
+{
+    public CriarAlcadasEmLoteCommandValidator() => RuleFor(x => x.Dados).NotNull().SetValidator(new AlcadaLoteValidator());
+}
+
+public class CriarAlcadasEmLoteCommandHandler(AcessoCadastro acesso, IAlcadasRepository repository)
+    : IRequestHandler<CriarAlcadasEmLoteCommand, AlcadaLoteDto>
+{
+    public async Task<AlcadaLoteDto> Handle(CriarAlcadasEmLoteCommand request, CancellationToken cancellationToken)
+    {
+        await acesso.GarantirAsync(request.IdUsuario, Modulos.Alcadas, "alçadas");
+        var dados = request.Dados with
+        {
+            Departamentos = [.. request.Dados.Departamentos.Distinct()],
+            Filiais = [.. request.Dados.Filiais.Distinct()]
+        };
+
+        RegrasAlcada.GarantirReferencias(
+            await repository.ConferirReferenciasAsync(dados.IdUsuario, dados.Departamentos, dados.Filiais));
+
+        return await repository.CriarEmLoteAsync(dados, request.IdUsuario);
     }
 }
 

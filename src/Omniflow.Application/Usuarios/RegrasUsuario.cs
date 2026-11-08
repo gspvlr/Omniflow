@@ -35,8 +35,8 @@ public class UsuarioDadosValidator : AbstractValidator<UsuarioDadosInput>
             .WithMessage("Use de 3 a 60 caracteres: letras, números, ponto, hífen ou sublinhado.");
         RuleFor(x => x.Matricula).MaximumLength(20);
         RuleFor(x => x.Cargo).MaximumLength(80);
-        RuleFor(x => x.Telefone).Must(TelefoneValido).WithMessage("Telefone com DDD: 10 ou 11 dígitos.");
-        RuleFor(x => x.Celular).Must(TelefoneValido).WithMessage("Celular com DDD: 10 ou 11 dígitos.");
+        RuleFor(x => x.Telefone).Must(Documentos.TelefoneValido).WithMessage("Telefone com DDD: 10 ou 11 dígitos.");
+        RuleFor(x => x.Celular).Must(Documentos.TelefoneValido).WithMessage("Celular com DDD: 10 ou 11 dígitos.");
         RuleFor(x => x.DataAdmissao!.Value.Date).LessThanOrEqualTo(_ => DateTime.Today.AddDays(60))
             .When(x => x.DataAdmissao.HasValue)
             .OverridePropertyName(nameof(UsuarioDadosInput.DataAdmissao))
@@ -44,11 +44,5 @@ public class UsuarioDadosValidator : AbstractValidator<UsuarioDadosInput>
         RuleFor(x => x.IdDepartamento).GreaterThan(0).WithMessage("Selecione o departamento.");
         RuleFor(x => x.IdFilial).GreaterThan(0).WithMessage("Selecione a filial.");
         RuleFor(x => x.Permissoes).NotNull();
-    }
-
-    private static bool TelefoneValido(string? telefone)
-    {
-        var digitos = Documentos.Digitos(telefone);
-        return digitos.Length == 0 || digitos.Length is 10 or 11;
     }
 }

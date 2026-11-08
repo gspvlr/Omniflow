@@ -16,6 +16,10 @@ public class GetOpcoes : ICarterModule
             Results.Ok(await sender.Send(new ListarDepartamentosQuery())))
             .WithSummary("Departamentos ativos");
 
+        grupo.MapGet("/usuarios", async (ISender sender) =>
+            Results.Ok(await sender.Send(new ListarUsuariosQuery())))
+            .WithSummary("Usuários ativos com login e cargo (escolha de responsável e de aprovador)");
+
         grupo.MapGet("/filiais", async (long modulo, ClaimsPrincipal usuario, ISender sender) =>
             Results.Ok(await sender.Send(new ListarFiliaisDoModuloQuery(usuario.IdUsuario(), modulo))))
             .WithSummary("Filiais em que o usuário tem o módulo informado");

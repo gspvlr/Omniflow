@@ -19,6 +19,8 @@ public class SolicitacaoResumoDto
     public long? IdComprador { get; init; }
     public string? Comprador { get; init; }
     public int QuantidadeItens { get; init; }
+    public int QuantidadePropostas { get; init; }
+    public decimal? ValorEscolhido { get; init; }
 }
 
 public class SolicitacaoDto : SolicitacaoResumoDto

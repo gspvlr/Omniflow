@@ -1,0 +1,68 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace Omniflow.Tests;
+
+[Collection("api")]
+public class ConversaTests(ApiFixture api)
+{
+    private static async Task<long> EnviarAsync(HttpClient cliente, long id, string texto)
+    {
+        var resposta = await cliente.PostAsJsonAsync($"/solicitacoes/{id}/conversa", new { texto });
+        Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
+        return (await resposta.JsonAsync()).GetProperty("id").GetInt64();
+    }
+
+    private static async Task<int> NaoLidasAsync(HttpClient cliente, long id) =>
+        (await (await cliente.GetAsync("/solicitacoes/conversas/nao-lidas")).JsonAsync())
+            .EnumerateArray()
+            .Where(n => n.GetProperty("idSolicitacao").GetInt64() == id)
+            .Select(n => n.GetProperty("quantidade").GetInt32())
+            .FirstOrDefault();
+
+    [Fact]
+    public async Task Solicitante_e_comprador_conversam_e_a_leitura_zera_o_contador()
+    {
+        var ana = await api.ClienteAsync("ana");
+        var bruno = await api.ClienteAsync("bruno");
+        var id = await Cenario.CriarEnviadaAsync(ana);
+
+        await EnviarAsync(ana, id, "Preciso até sexta, por favor.");
+        var conversa = await (await bruno.GetAsync($"/solicitacoes/{id}/conversa")).JsonAsync();
+        var mensagem = conversa.GetProperty("mensagens").EnumerateArray().Single();
+        Assert.Equal("Preciso até sexta, por favor.", mensagem.GetProperty("texto").GetString());
+        Assert.False(mensagem.GetProperty("minha").GetBoolean());
+        Assert.Contains(conversa.GetProperty("participantes").EnumerateArray(), p => p.GetProperty("papel").GetString() == "Solicitante");
+
+        var resposta = await EnviarAsync(bruno, id, "Combinado, já estou cotando.");
+        Assert.Equal(1, await NaoLidasAsync(ana, id));
+        Assert.Equal(0, await NaoLidasAsync(bruno, id));
+
+        var depois = await (await ana.GetAsync($"/solicitacoes/{id}/conversa?depois={resposta - 1}")).JsonAsync();
+        Assert.Single(depois.GetProperty("mensagens").EnumerateArray());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await ana.PostAsJsonAsync($"/solicitacoes/{id}/conversa/lidas", new { ateId = resposta })).StatusCode);
+        Assert.Equal(0, await NaoLidasAsync(ana, id));
+    }
+
+    [Fact]
+    public async Task Quem_nao_participa_nao_ve_nem_escreve()
+    {
+        var id = await Cenario.CriarEnviadaAsync(await api.ClienteAsync("ana"));
+        var carla = await api.ClienteAsync("carla");
+
+        Assert.Equal(HttpStatusCode.NotFound, (await carla.GetAsync($"/solicitacoes/{id}/conversa")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await carla.PostAsJsonAsync($"/solicitacoes/{id}/conversa", new { texto = "Oi" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Mensagem_vazia_e_recusada()
+    {
+        var ana = await api.ClienteAsync("ana");
+        var id = await Cenario.CriarSolicitacaoAsync(ana);
+        var resposta = await ana.PostAsJsonAsync($"/solicitacoes/{id}/conversa", new { texto = "   " });
+        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
+        Assert.True((await resposta.Content.ReadFromJsonAsync<JsonElement>()).TryGetProperty("erros", out _));
+    }
+}
