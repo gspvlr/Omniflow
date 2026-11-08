@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 
-export type NomeIcone = 'usuario' | 'cadeado' | 'olho' | 'olho-fechado' | 'entrar' | 'email' | 'lua' | 'sol' | 'voltar' | 'check' | 'chave';
+export type NomeIcone = 'usuario' | 'cadeado' | 'olho' | 'olho-fechado' | 'entrar' | 'email' | 'lua' | 'sol' | 'voltar' | 'check' | 'chave' | 'alerta' | 'info' | 'x';
 
 @Component({
   selector: 'of-icone',
@@ -17,6 +17,9 @@ export type NomeIcone = 'usuario' | 'cadeado' | 'olho' | 'olho-fechado' | 'entra
         @case ('sol') { <circle cx="12" cy="12" r="5" /><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" /> }
         @case ('voltar') { <path d="M19 12H5" /><path d="m12 19-7-7 7-7" /> }
         @case ('check') { <path d="M20 6 9 17l-5-5" /> }
+        @case ('alerta') { <circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /> }
+        @case ('info') { <circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /> }
+        @case ('x') { <path d="M18 6 6 18M6 6l12 12" /> }
         @case ('chave') { <circle cx="7.5" cy="15.5" r="5.5" /><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3" /> }
       }
     </svg>

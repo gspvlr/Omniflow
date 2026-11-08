@@ -1,7 +1,8 @@
 import { HttpClient, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { catchError, firstValueFrom, throwError } from 'rxjs';
+import { catchError, firstValueFrom, throwError, timeout } from 'rxjs';
+import { AvisosService } from './avisos';
 import { LoginResposta, Permissao, UsuarioLogado } from './modelos';
 
 export const API = '/api';
@@ -87,11 +88,16 @@ export class AuthService {
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
+  const avisos = inject(AvisosService);
   const token = auth.token();
   const pedido = token && req.url.startsWith(API) ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
   return next(pedido).pipe(
+    timeout(30000),
     catchError((erro: HttpErrorResponse) => {
-      if (erro.status === 401 && token) auth.sair();
+      if (erro.status === 401 && token) {
+        avisos.info('Sua sessão expirou. Entre de novo para continuar.');
+        auth.sair();
+      }
       return throwError(() => erro);
     })
   );

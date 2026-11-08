@@ -11,24 +11,25 @@ Decidido em 03/11/2026 a partir da logo (`docs/marca/`). Layout, código e entre
 
 | Token | Uso | Claro (padrão) | Escuro |
 |---|---|---|---|
-| `--marca-ciano` | destaque, item ativo, fundo do botão principal | `#55D8F2` | `#55D8F2` |
+| `--marca-ciano` | só na logo ("Flow" e felino) | `#55D8F2` | `#55D8F2` |
 | `--marca-menta` | detalhe da marca | `#6FE6C1` | `#5EE3B4` |
 | `--marca-lavanda` | detalhe da marca, selo "em aprovação" (fundo suave) | `#C3A6F7` | `#C3A6F7` |
-| `--acao` | link, texto de ação, título da página | `#0B7A99` | `#55D8F2` |
-| `--tinta` | texto principal (grafite da logo) | `#22272B` | `#E6EDF2` |
+| `--acao` | link, texto de ação, título da página | `#1E6F80` | `#8CCBD8` |
+| `--primario` | fundo do botão principal (texto `--primario-texto`: branco no claro, `#12191D` no escuro) | `#1E6F80` | `#8CCBD8` |
+| `--tinta` | texto principal (grafite da logo) | `#22272B` | `#DCE3E8` |
 | `--tinta-2` | texto secundário | `#5B6670` | `#9AA7B2` |
-| `--fundo` | fundo da página | `#F6F9FB` | `#0E1418` |
-| `--superficie` | painel de vidro fosco (com `backdrop-filter: blur`) | `rgba(255,255,255,.72)` | `rgba(255,255,255,.06)` |
+| `--fundo` | fundo da página (liso, sem manchas) | `#F6F9FB` | `#161C21` |
+| `--superficie-solida` | painéis, cartões, diálogos (sem vidro fosco) | `#FFFFFF` | `#1C2329` |
 | `--borda` | borda neutra de 1px | `rgba(34,39,43,.10)` | `rgba(255,255,255,.10)` |
-| `--sucesso` | concluído / recebido (somente) | `#13805E` | `#5EE3B4` |
-| `--erro` | erro / atraso / reprovado (somente) | `#C2374B` | `#FF7A8A` |
-| `--lavanda-forte` | texto do selo "em aprovação" | `#6B4FC7` | `#C3A6F7` |
+| `--sucesso` | concluído / recebido (somente) | `#13805E` | `#7FC8A9` |
+| `--erro` | erro / atraso / reprovado (somente) | `#C2374B` | `#E8838F` |
+| `--lavanda-forte` | texto do selo "em aprovação" | `#6B4FC7` | `#B9AADD` |
 
 - **Tema claro é o padrão**; o escuro entra pela classe `.dark` no `<html>`. Escrever a cor clara primeiro e sobrescrever no escuro. Toda tela funciona nos dois.
-- **Botão principal:** fundo `--marca-ciano` com texto `--tinta` (contraste 8,97). **Nunca texto branco sobre o ciano** (contraste 1,68, ilegível).
-- **Gradiente ciano → menta → lavanda só na marca:** logo, tela de login, barra fina de progresso. Nunca em botão, texto, tabela ou selo.
-- **Movimento no Omniflow (aprovado 04/11/2026):** cliques suaves (botão desce 1px, brilho ciano no hover do primário), entrada do login em cascata e **carregamento de marca** (`shared/carregando.ts`: linha de batimento cardíaco com o gradiente da marca e o felino pulsando a cada batida). São as únicas animações em loop permitidas; todas viram fade com `prefers-reduced-motion`.
-- **Fundo ambiente:** a página pode ter manchas muito suaves das três cores (até 10% de opacidade) atrás dos painéis de vidro; é o que dá o efeito de vidro fosco.
+- **Visual calmo (decidido 03/11/2026):** nada de brilho (glow/bloom), neon, vidro fosco ou manchas coloridas no fundo; sombra só `--sombra`, suave. Botão principal sólido em `--primario`. As cores neon da marca ficam só na logo.
+- **Gradiente ciano → menta → lavanda só na logo e no carregamento de marca.** Nunca em botão, campo, texto, tabela ou selo.
+- **Movimento no Omniflow (aprovado 04/11/2026):** cliques suaves (botão desce 1px, sem brilho), entrada do login em cascata e **carregamento de marca** (`shared/carregando.ts`: linha de batimento cardíaco com o gradiente da marca e o felino pulsando a cada batida). Nas telas de acesso (aprovado 03/11/2026): abertura lenta com desfoque, troca de tema e de tela com transição cruzada (View Transitions), cursor dos campos que desliza com leve atraso e rastro de fumaça nas cores da marca seguindo o mouse (desligado em toque). São as únicas animações em loop permitidas; todas viram fade (ou somem) com `prefers-reduced-motion`.
+- **Avisos:** no canto direito (abaixo da barra do topo), com pausa ao passar o mouse e ação opcional ("Desfazer"). O modelo (cartão, faixa ou pílula) é escolhido no laboratório `/lab/avisos`.
 - **Front (Angular, pasta `web/`):** sem biblioteca de UI. Tokens e classes base em `src/styles.css` (`.btn`, `.btn-primario`, `.campo`, `.selo-*`, `.vidro`, `.titulo-pagina`); processos sempre em **diálogo centralizado** (`shared/dialogo.ts`, `<dialog>` nativo; `[largo]` para comparações), nunca em painel lateral; avisos Ilha em `core/avisos.ts`. Tela de referência: `paginas/solicitacoes`. CSS de cada tela no próprio componente, com prefixo de 3 letras (`sol-`, `shl-`, `ent-`).
 - **Título da página:** JetBrains Mono, maiúsculas, cor `--acao`.
 - Cores permitidas: só as desta tabela. Continua proibido "uma cor por usuário", visual carnavalesco e faixa colorida na lateral.

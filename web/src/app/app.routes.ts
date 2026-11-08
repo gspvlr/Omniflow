@@ -14,6 +14,7 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'solicitacoes' },
       { path: 'solicitacoes', loadComponent: () => import('./paginas/solicitacoes/solicitacoes').then(m => m.Solicitacoes) },
       { path: 'cadastros/usuarios', loadComponent: () => import('./paginas/usuarios/usuarios').then(m => m.Usuarios) },
+      { path: 'lab/avisos', loadComponent: () => import('./paginas/lab/lab-avisos').then(m => m.LabAvisos) },
       { path: '**', loadComponent: () => import('./paginas/em-construcao').then(m => m.EmConstrucao) },
     ],
   },

@@ -9,8 +9,12 @@ export class TemaService {
 
   alternar(): void {
     const novo: Tema = this.tema() === 'claro' ? 'escuro' : 'claro';
-    this.tema.set(novo);
-    document.documentElement.classList.toggle('dark', novo === 'escuro');
+    const aplicar = () => {
+      this.tema.set(novo);
+      document.documentElement.classList.toggle('dark', novo === 'escuro');
+    };
+    if ('startViewTransition' in document && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(aplicar);
+    else aplicar();
     try {
       localStorage.setItem(this.chave, novo);
     } catch {}

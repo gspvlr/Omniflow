@@ -12,7 +12,7 @@ public class PostLogin : ICarterModule
         app.MapPost("/auth/login", async (LoginCommand command, ISender sender, TokenService tokenService) =>
             await sender.Send(command) is { } usuario
                 ? Results.Ok(tokenService.Gerar(usuario))
-                : Results.Problem(title: "Login ou senha inválidos", statusCode: StatusCodes.Status401Unauthorized))
+                : Results.Problem(title: "Não autorizado", detail: "Login ou senha inválidos.", statusCode: StatusCodes.Status401Unauthorized))
             .RequireRateLimiting("login")
             .WithTags("Auth")
             .WithSummary("Autentica e devolve o token JWT");

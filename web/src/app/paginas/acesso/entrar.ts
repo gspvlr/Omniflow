@@ -13,20 +13,20 @@ import { TelaAcesso } from './tela-acesso';
   imports: [RouterLink, TelaAcesso, CampoAcesso, Marca, Icone, Carregando],
   template: `
     <of-tela-acesso>
-      @if (fase() === 'abertura') {
+      @if (fase() !== 'login') {
         <div class="ent-abertura" aria-hidden="true">
           <div #marcaAbertura class="ent-marca-abertura"><of-marca [altura]="72" /></div>
         </div>
       }
 
-      <section class="acs-cartao ent-cartao" [class.ent-visivel]="fase() === 'login'">
+      <section class="acs-cartao ent-cartao" [class.ent-visivel]="fase() !== 'abertura'">
         <header class="acs-cabecalho">
           <div #marcaCartao class="ent-marca-cartao" [class.ent-visivel]="fase() === 'login'"><of-marca [altura]="40" /></div>
           <h1 class="acs-titulo">Bem-vindo de volta!</h1>
           <p class="acs-subtitulo">Entre com suas credenciais para acessar o Omniflow.</p>
         </header>
 
-        <form class="acs-form" (ngSubmit)="entrar()">
+        <form class="acs-form" (submit)="$event.preventDefault(); entrar()">
           <of-campo-acesso id="login" rotulo="Login" icone="usuario" placeholder="seu.usuario" autocomplete="username"
             [autofocus]="true" [erro]="tentou() && !login() ? 'Informe o login.' : null" [(valor)]="login" />
           <of-campo-acesso id="senha" rotulo="Senha" icone="cadeado" placeholder="••••••••" autocomplete="current-password"
@@ -52,15 +52,15 @@ import { TelaAcesso } from './tela-acesso';
   styleUrls: ['./acesso.css'],
   styles: `
     .ent-abertura { position: absolute; inset: 0; display: grid; place-items: center; z-index: 3; pointer-events: none; }
-    .ent-marca-abertura { animation: ent-revelar 1s var(--curva) both; clip-path: inset(0 100% 0 0); }
-    .ent-cartao { opacity: 0; transform: translateY(8px); transition: opacity .6s var(--curva), transform .6s var(--curva); }
-    .ent-cartao.ent-visivel { opacity: 1; transform: none; }
-    .ent-marca-cartao { opacity: 0; transition: opacity .25s var(--curva); }
+    .ent-marca-abertura { animation: ent-revelar 1.6s var(--curva) both; clip-path: inset(0 100% 0 0); }
+    .ent-cartao { opacity: 0; transition: opacity 1.1s var(--curva); }
+    .ent-cartao.ent-visivel { opacity: 1; }
+    .ent-marca-cartao { opacity: 0; }
     .ent-marca-cartao.ent-visivel { opacity: 1; }
     @keyframes ent-revelar {
-      0% { clip-path: inset(0 100% 0 0); opacity: 0; }
-      15% { opacity: 1; }
-      100% { clip-path: inset(0 0 0 0); opacity: 1; }
+      0% { clip-path: inset(0 100% 0 0); opacity: 0; filter: blur(10px); }
+      30% { opacity: 1; }
+      100% { clip-path: inset(0 0 0 0); opacity: 1; filter: blur(0); }
     }
   `,
 })
@@ -69,7 +69,7 @@ export class Entrar {
   private readonly avisos = inject(AvisosService);
   private readonly router = inject(Router);
 
-  protected readonly fase = signal<'abertura' | 'login'>(this.deveAbrir() ? 'abertura' : 'login');
+  protected readonly fase = signal<'abertura' | 'voo' | 'login'>(this.deveAbrir() ? 'abertura' : 'login');
   protected readonly login = signal('');
   protected readonly senha = signal('');
   protected readonly tentou = signal(false);
@@ -80,7 +80,7 @@ export class Entrar {
 
   constructor() {
     afterNextRender(() => {
-      if (this.fase() === 'abertura') setTimeout(() => this.voarParaOCartao(), 1300);
+      if (this.fase() === 'abertura') setTimeout(() => this.voarParaOCartao(), 1900);
     });
   }
 
@@ -111,19 +111,15 @@ export class Entrar {
     const dy = para.top + para.height / 2 - (de.top + de.height / 2);
     const voo = origem.animate(
       [{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${escala})` }],
-      { duration: 600, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' }
+      { duration: 1100, easing: 'cubic-bezier(.65, 0, .35, 1)', fill: 'forwards' }
     );
+    this.fase.set('voo');
     voo.onfinish = () => this.fase.set('login');
-    try {
-      sessionStorage.setItem('omniflow.abertura', '1');
-    } catch {}
   }
 
   private deveAbrir(): boolean {
-    try {
-      return !matchMedia('(prefers-reduced-motion: reduce)').matches && !sessionStorage.getItem('omniflow.abertura');
-    } catch {
-      return false;
-    }
+    const anterior = this.router.currentNavigation()?.previousNavigation?.finalUrl?.toString() ?? '';
+    const vemDoAcesso = /^\/(esqueci-senha|alterar-senha|definir-senha)/.test(anterior);
+    return !vemDoAcesso && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 }

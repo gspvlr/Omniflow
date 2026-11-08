@@ -33,7 +33,7 @@ import { TelaAcesso } from './tela-acesso';
             <a class="acs-enviar" routerLink="/esqueci-senha"><of-icone nome="email" /> Pedir um novo link</a>
           </div>
         } @else {
-          <form class="acs-form" (ngSubmit)="salvar()">
+          <form class="acs-form" (submit)="$event.preventDefault(); salvar()">
             <of-campo-acesso id="nova" rotulo="Nova senha" icone="cadeado" placeholder="••••••••" autocomplete="new-password"
               [senha]="true" [autofocus]="true" [(valor)]="nova" />
             <of-campo-acesso id="confirmacao" rotulo="Confirme a nova senha" icone="cadeado" placeholder="••••••••" autocomplete="new-password"

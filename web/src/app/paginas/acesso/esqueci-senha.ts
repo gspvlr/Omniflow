@@ -28,7 +28,7 @@ import { TelaAcesso } from './tela-acesso';
             <button type="button" class="acs-link" (click)="enviado.set(false)">Não recebeu? Enviar de novo</button>
           </div>
         } @else {
-          <form class="acs-form" (ngSubmit)="enviar()">
+          <form class="acs-form" (submit)="$event.preventDefault(); enviar()">
             <of-campo-acesso id="identificacao" rotulo="Login ou e-mail" icone="email" placeholder="seu.usuario ou nome@empresa.com"
               autocomplete="username" [autofocus]="true" [erro]="tentou() && !identificacao().trim() ? 'Informe seu login ou e-mail.' : null"
               [(valor)]="identificacao" />

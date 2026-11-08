@@ -2,7 +2,10 @@
   --marca-ciano: #55D8F2;
   --marca-menta: #6FE6C1;
   --marca-lavanda: #C3A6F7;
-  --acao: #0B7A99;
+  --acao: #1E6F80;
+  --primario: #1E6F80;
+  --primario-hover: #185C6A;
+  --primario-texto: #FFFFFF;
   --tinta: #22272B;
   --tinta-2: #5B6670;
   --fundo: #F6F9FB;
@@ -17,9 +20,11 @@
   --erro-fundo: #FBE9EC;
   --lavanda-forte: #6B4FC7;
   --lavanda-fundo: #EFE8FD;
-  --ciano-fundo: #E2F8FD;
+  --ciano-fundo: #E5F1F4;
   --neutro-fundo: #EEF1F4;
-  --sombra: 0 8px 30px rgba(34, 39, 43, .08);
+  --faixa-fundo: #2B3238;
+  --faixa-borda: transparent;
+  --sombra: 0 4px 16px rgba(34, 39, 43, .06);
   --raio: 10px;
   --fonte: 'Inter', system-ui, sans-serif;
   --fonte-mono: 'JetBrains Mono', ui-monospace, monospace;
@@ -29,24 +34,29 @@
 
 :root.dark {
   --marca-menta: #5EE3B4;
-  --acao: #55D8F2;
-  --tinta: #E6EDF2;
+  --acao: #8CCBD8;
+  --primario: #8CCBD8;
+  --primario-hover: #A3D6E0;
+  --primario-texto: #12191D;
+  --tinta: #DCE3E8;
   --tinta-2: #9AA7B2;
-  --fundo: #0E1418;
-  --superficie: rgba(255, 255, 255, .06);
-  --superficie-solida: #161E23;
+  --fundo: #161C21;
+  --superficie: rgba(255, 255, 255, .04);
+  --superficie-solida: #1C2329;
   --borda: rgba(255, 255, 255, .10);
   --borda-forte: rgba(255, 255, 255, .18);
   --hover: rgba(255, 255, 255, .06);
-  --sucesso: #5EE3B4;
-  --sucesso-fundo: #12342A;
-  --erro: #FF7A8A;
-  --erro-fundo: #3A1A20;
-  --lavanda-forte: #C3A6F7;
-  --lavanda-fundo: #2A2440;
-  --ciano-fundo: #0F2E37;
+  --sucesso: #7FC8A9;
+  --sucesso-fundo: #1E3129;
+  --erro: #E8838F;
+  --erro-fundo: #352227;
+  --lavanda-forte: #B9AADD;
+  --lavanda-fundo: #2A2737;
+  --ciano-fundo: #1F3036;
   --neutro-fundo: #1E272D;
-  --sombra: 0 8px 30px rgba(0, 0, 0, .35);
+  --faixa-fundo: #262E35;
+  --faixa-borda: rgba(255, 255, 255, .10);
+  --sombra: 0 4px 16px rgba(0, 0, 0, .25);
   color-scheme: dark;
 }
 
@@ -59,12 +69,7 @@ body {
   font-size: 14px;
   line-height: 1.5;
   color: var(--tinta);
-  background:
-    radial-gradient(60rem 40rem at 0% 0%, rgba(85, 216, 242, .10), transparent 60%),
-    radial-gradient(50rem 35rem at 100% 10%, rgba(195, 166, 247, .09), transparent 60%),
-    radial-gradient(50rem 40rem at 40% 100%, rgba(111, 230, 193, .08), transparent 60%),
-    var(--fundo);
-  background-attachment: fixed;
+  background: var(--fundo);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -76,11 +81,9 @@ a:hover { text-decoration: underline; }
 :focus-visible { outline: 2px solid var(--acao); outline-offset: 2px; }
 
 .vidro {
-  background: var(--superficie);
+  background: var(--superficie-solida);
   border: 1px solid var(--borda);
   border-radius: 14px;
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
 }
 
 .titulo-pagina {
@@ -114,9 +117,8 @@ a:hover { text-decoration: underline; }
 .btn:hover { background: var(--hover); }
 .btn:active:not(:disabled) { transform: translateY(1px); }
 .btn:disabled { opacity: .55; cursor: default; }
-.btn-primario { background: var(--marca-ciano); border-color: var(--marca-ciano); color: #22272B; box-shadow: 0 1px 0 rgba(34, 39, 43, .06); }
-.btn-primario:hover { background: #3fcfeb; box-shadow: 0 6px 16px rgba(85, 216, 242, .35); }
-.btn-primario:active:not(:disabled) { box-shadow: 0 2px 6px rgba(85, 216, 242, .3); }
+.btn-primario { background: var(--primario); border-color: var(--primario); color: var(--primario-texto); }
+.btn-primario:hover { background: var(--primario-hover); border-color: var(--primario-hover); }
 .btn-fantasma { border-color: transparent; color: var(--acao); }
 .btn-icone { width: 36px; padding: 0; }
 
@@ -162,5 +164,9 @@ a:hover { text-decoration: underline; }
   .surgir { animation-name: aparecer; }
   @keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
 }
+
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .55s; animation-timing-function: var(--curva); }
+::view-transition-group(acs-cartao) { animation-duration: .6s; animation-timing-function: var(--curva); }
+::view-transition-old(acs-cartao), ::view-transition-new(acs-cartao) { animation-duration: .45s; animation-timing-function: ease; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

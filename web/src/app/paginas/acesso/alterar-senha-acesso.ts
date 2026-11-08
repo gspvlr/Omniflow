@@ -20,7 +20,7 @@ import { TelaAcesso } from './tela-acesso';
           <p class="acs-subtitulo">Informe suas credenciais e escolha uma nova senha.</p>
         </header>
 
-        <form class="acs-form" (ngSubmit)="alterar()">
+        <form class="acs-form" (submit)="$event.preventDefault(); alterar()">
           <of-campo-acesso id="login" rotulo="Login" icone="usuario" placeholder="seu.usuario" autocomplete="username"
             [autofocus]="true" [erro]="tentou() && !login().trim() ? 'Informe o login.' : null" [(valor)]="login" />
           <of-campo-acesso id="atual" rotulo="Senha atual" icone="cadeado" placeholder="••••••••" autocomplete="current-password"

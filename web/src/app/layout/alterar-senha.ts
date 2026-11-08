@@ -12,7 +12,7 @@ import { ForcaSenha, senhaForte } from '../shared/forca-senha';
       @if (obrigatoria()) {
         <p class="als-aviso">Por segurança, troque a senha provisória antes de continuar.</p>
       }
-      <form class="als-form" (ngSubmit)="salvar()">
+      <form class="als-form" (submit)="$event.preventDefault(); salvar()">
         <label class="campo">
           <span>Senha atual</span>
           <input type="password" autocomplete="current-password" [value]="atual()" (input)="atual.set($any($event.target).value)" />

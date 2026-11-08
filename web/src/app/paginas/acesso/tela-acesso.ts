@@ -1,14 +1,19 @@
-import { Component, inject } from '@angular/core';
+import { afterNextRender, Component, DestroyRef, ElementRef, inject, viewChild } from '@angular/core';
 import { TemaService } from '../../core/tema';
 import { Icone } from '../../shared/icone';
+
+type Fumaca = { x: number; y: number; vx: number; vy: number; r: number; vida: number; cor: string };
+
+const coresMarca = ['120, 180, 196', '130, 190, 170', '165, 150, 200'];
+let primeiraEntrada = true;
 
 @Component({
   selector: 'of-tela-acesso',
   imports: [Icone],
   template: `
     <main class="acs">
-      <div class="acs-pontos" aria-hidden="true"></div>
-      <div class="acs-luz" aria-hidden="true"></div>
+      <div class="acs-luz" [class.acs-luz-entrada]="entrada" aria-hidden="true"></div>
+      <canvas #fumaca class="acs-fumaca" aria-hidden="true"></canvas>
 
       <div class="acs-tema" role="group" aria-label="Tema">
         <button type="button" [class.acs-tema-ativo]="tema.tema() === 'claro'" aria-label="Tema claro" title="Tema claro" (click)="definir('claro')">
@@ -27,16 +32,15 @@ import { Icone } from '../../shared/icone';
   `,
   styles: `
     .acs { position: relative; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 40px 16px; overflow: hidden; }
-    .acs-pontos { position: absolute; inset: 0; background-image: radial-gradient(circle, var(--borda-forte) 1px, transparent 1px); background-size: 24px 24px; opacity: .7; pointer-events: none; }
-    .acs-luz { position: absolute; inset: -20%; pointer-events: none; filter: blur(40px); background:
-      radial-gradient(26rem 20rem at 28% 34%, rgba(85, 216, 242, .26), transparent 70%),
-      radial-gradient(22rem 18rem at 72% 38%, rgba(195, 166, 247, .22), transparent 70%),
-      radial-gradient(24rem 18rem at 50% 78%, rgba(111, 230, 193, .20), transparent 70%);
-      animation: acs-luz 1.2s var(--curva) both; }
-    .acs-tema { position: absolute; top: 16px; right: 16px; z-index: 5; display: flex; gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid var(--borda); background: var(--superficie); backdrop-filter: blur(10px); box-shadow: 0 4px 14px rgba(14, 20, 24, .08); }
-    .acs-tema button { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--tinta-2); font-size: 16px; cursor: pointer; transition: background .2s var(--curva), color .2s var(--curva); }
+    .acs-luz { position: absolute; inset: -20%; pointer-events: none; filter: blur(60px); background:
+      radial-gradient(30rem 22rem at 30% 30%, rgba(140, 203, 216, .10), transparent 70%),
+      radial-gradient(28rem 20rem at 70% 75%, rgba(185, 170, 221, .08), transparent 70%); }
+    .acs-luz-entrada { animation: acs-luz 2s var(--curva) both; }
+    .acs-fumaca { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .acs-tema { position: absolute; top: 16px; right: 16px; z-index: 5; display: flex; gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid var(--borda); background: var(--superficie); backdrop-filter: blur(10px); }
+    .acs-tema button { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--tinta-2); font-size: 16px; cursor: pointer; transition: background .4s var(--curva), color .4s var(--curva); }
     .acs-tema button:hover { color: var(--tinta); }
-    .acs-tema .acs-tema-ativo { background: linear-gradient(135deg, var(--marca-ciano), var(--marca-menta)); color: #22272B; }
+    .acs-tema .acs-tema-ativo { background: var(--ciano-fundo); color: var(--acao); }
     .acs-centro { position: relative; width: 100%; max-width: 440px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
     .acs-copyright { font-size: 12px; color: var(--tinta-2); text-align: center; }
     @keyframes acs-luz { from { opacity: 0; } to { opacity: 1; } }
@@ -44,8 +48,108 @@ import { Icone } from '../../shared/icone';
 })
 export class TelaAcesso {
   protected readonly tema = inject(TemaService);
+  protected readonly entrada = primeiraEntrada;
+  private readonly tela = viewChild.required<ElementRef<HTMLCanvasElement>>('fumaca');
+  private parar?: () => void;
+
+  constructor() {
+    primeiraEntrada = false;
+    afterNextRender(() => this.iniciarFumaca());
+    inject(DestroyRef).onDestroy(() => this.parar?.());
+  }
 
   protected definir(tema: 'claro' | 'escuro'): void {
     if (this.tema.tema() !== tema) this.tema.alternar();
+  }
+
+  private iniciarFumaca(): void {
+    if (matchMedia('(prefers-reduced-motion: reduce), (pointer: coarse)').matches) return;
+    const canvas = this.tela().nativeElement;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const nuvem: Fumaca[] = [];
+    const guia = { x: 0, y: 0 };
+    let alvo: { x: number; y: number } | null = null;
+    let quadro = 0;
+    let tom = 0;
+
+    const medir = () => {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      canvas.width = innerWidth * dpr;
+      canvas.height = innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const desenhar = () => {
+      quadro = 0;
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      const escuro = document.documentElement.classList.contains('dark');
+
+      if (alvo) {
+        const ax = guia.x;
+        const ay = guia.y;
+        guia.x += (alvo.x - guia.x) * 0.14;
+        guia.y += (alvo.y - guia.y) * 0.14;
+        const dx = guia.x - ax;
+        const dy = guia.y - ay;
+        if (Math.hypot(dx, dy) > 0.3) {
+          tom = (tom + 0.01) % coresMarca.length;
+          nuvem.push({
+            x: guia.x, y: guia.y,
+            vx: dx * 0.06 + (Math.random() - 0.5) * 0.3,
+            vy: dy * 0.06 - 0.2 - Math.random() * 0.25,
+            r: 12 + Math.random() * 10, vida: 1,
+            cor: coresMarca[Math.floor(tom)],
+          });
+        }
+      }
+
+      for (let i = nuvem.length - 1; i >= 0; i--) {
+        const p = nuvem[i];
+        p.vida -= 0.011;
+        if (p.vida <= 0) {
+          nuvem.splice(i, 1);
+          continue;
+        }
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.97;
+        p.vy *= 0.985;
+        p.r += 0.8;
+        const alfa = p.vida * p.vida * (escuro ? 0.07 : 0.1);
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+        g.addColorStop(0, `rgba(${p.cor}, ${alfa})`);
+        g.addColorStop(1, `rgba(${p.cor}, 0)`);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const andando = alvo && Math.hypot(alvo.x - guia.x, alvo.y - guia.y) > 0.5;
+      if (nuvem.length || andando) quadro = requestAnimationFrame(desenhar);
+    };
+
+    const mover = (e: PointerEvent) => {
+      if (!alvo) {
+        guia.x = e.clientX;
+        guia.y = e.clientY;
+      }
+      alvo = { x: e.clientX, y: e.clientY };
+      if (!quadro) quadro = requestAnimationFrame(desenhar);
+    };
+    const sair = () => (alvo = null);
+
+    medir();
+    addEventListener('resize', medir);
+    addEventListener('pointermove', mover);
+    document.documentElement.addEventListener('pointerleave', sair);
+    this.parar = () => {
+      cancelAnimationFrame(quadro);
+      removeEventListener('resize', medir);
+      removeEventListener('pointermove', mover);
+      document.documentElement.removeEventListener('pointerleave', sair);
+    };
   }
 }
