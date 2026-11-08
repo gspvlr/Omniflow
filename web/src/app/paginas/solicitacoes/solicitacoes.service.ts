@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API } from '../../core/auth';
-import { AprovadorElegivel, Cotacao, Historico, Opcao, Solicitacao, SolicitacaoDados, SolicitacaoResumo } from '../../core/modelos';
+import { AprovadorElegivel, Conversa, Cotacao, Historico, Opcao, Solicitacao, SolicitacaoDados, SolicitacaoResumo } from '../../core/modelos';
 
 @Injectable({ providedIn: 'root' })
 export class SolicitacoesService {
@@ -60,6 +60,22 @@ export class SolicitacoesService {
 
   historico(id: number): Promise<Historico[]> {
     return firstValueFrom(this.http.get<Historico[]>(`${API}/solicitacoes/${id}/historico`));
+  }
+
+  conversa(id: number, depois = 0): Promise<Conversa> {
+    return firstValueFrom(this.http.get<Conversa>(`${API}/solicitacoes/${id}/conversa`, { params: new HttpParams().set('depois', depois) }));
+  }
+
+  enviarMensagem(id: number, texto: string): Promise<{ id: number }> {
+    return firstValueFrom(this.http.post<{ id: number }>(`${API}/solicitacoes/${id}/conversa`, { texto }));
+  }
+
+  marcarLidas(id: number, ateId: number): Promise<unknown> {
+    return firstValueFrom(this.http.post(`${API}/solicitacoes/${id}/conversa/lidas`, { ateId }));
+  }
+
+  naoLidas(): Promise<{ idSolicitacao: number; quantidade: number }[]> {
+    return firstValueFrom(this.http.get<{ idSolicitacao: number; quantidade: number }[]>(`${API}/solicitacoes/conversas/nao-lidas`));
   }
 
   departamentos(): Promise<Opcao[]> {

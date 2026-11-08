@@ -22,6 +22,7 @@ export interface UsuarioLogado {
   email: string;
   login: string;
   trocarSenha: boolean;
+  foto?: string | null;
   idDepartamento: number | null;
   idFilial: number | null;
   permissoes: Permissao[];
@@ -52,6 +53,8 @@ export interface SolicitacaoResumo {
   idComprador: number | null;
   comprador: string | null;
   quantidadeItens: number;
+  quantidadePropostas: number;
+  valorEscolhido: number | null;
 }
 
 export interface SolicitacaoItem {
@@ -110,6 +113,26 @@ export interface AprovadorElegivel {
   idUsuario: number;
   nome: string;
   valorAlcada: number;
+}
+
+export interface Mensagem {
+  id: number;
+  idUsuario: number;
+  autor: string;
+  texto: string;
+  dataCriacao: string;
+  minha: boolean;
+}
+
+export interface Participante {
+  id: number;
+  nome: string;
+  papel: string;
+}
+
+export interface Conversa {
+  participantes: Participante[];
+  mensagens: Mensagem[];
 }
 
 export interface Historico {
@@ -182,58 +205,84 @@ export interface ApoioUsuarios {
 export interface Departamento {
   id: number;
   nome: string;
+  sigla: string | null;
+  centroCusto: string | null;
+  idResponsavel: number | null;
+  responsavel: string | null;
+  orcamentoMensal: number | null;
+  pessoas: number;
   ativo: boolean;
   dataCriacao: string;
 }
 
 export interface DepartamentoDados {
   nome: string;
+  sigla: string | null;
+  centroCusto: string | null;
+  idResponsavel: number | null;
+  orcamentoMensal: number | null;
 }
 
-export interface Filial {
-  id: number;
+export interface Endereco {
+  cep: string | null;
+  logradouro: string | null;
+  numero: string | null;
+  complemento: string | null;
+  bairro: string | null;
+  cidade: string | null;
+  uf: string | null;
+}
+
+export interface FilialDados extends Endereco {
   nome: string;
   razaoSocial: string;
   cnpj: string;
+  inscricaoEstadual: string | null;
+  telefone: string | null;
   emailNf: string | null;
   endereco: string | null;
+  instrucoesEntrega: string | null;
+}
+
+export interface Filial extends FilialDados {
+  id: number;
   ativo: boolean;
   dataCriacao: string;
 }
 
-export interface FilialDados {
-  nome: string;
-  razaoSocial: string;
-  cnpj: string;
-  emailNf: string | null;
-  endereco: string | null;
-}
-
-export interface Fornecedor {
-  id: number;
+export interface FornecedorDados extends Endereco {
   razaoSocial: string;
   nomeFantasia: string | null;
   documento: string;
+  inscricaoEstadual: string | null;
   email: string | null;
   telefone: string | null;
   contato: string | null;
+  categoria: string | null;
+  condicaoPagamento: string | null;
+  prazoEntregaDias: number | null;
+  observacoes: string | null;
+}
+
+export interface Fornecedor extends FornecedorDados {
+  id: number;
   ativo: boolean;
   dataCriacao: string;
 }
 
-export interface FornecedorDados {
-  razaoSocial: string;
-  nomeFantasia: string | null;
-  documento: string;
-  email: string | null;
-  telefone: string | null;
-  contato: string | null;
+export interface PessoaOpcao {
+  id: number;
+  nome: string;
+  login: string;
+  cargo: string | null;
 }
 
 export interface Alcada {
   id: number;
   idUsuario: number;
   usuario: string;
+  login: string | null;
+  cargo: string | null;
   idDepartamento: number;
   departamento: string;
   idFilial: number;

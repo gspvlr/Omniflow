@@ -36,7 +36,7 @@
               @let ci = itemDe(p, item.id);
               <td [class.cmp-escolhida]="escolhida()?.id === p.id">
                 @if (ci?.disponivel) {
-                  <span class="mono">{{ ci!.valorTotal | currency: 'BRL' }}</span>
+                  <span class="num">{{ ci!.valorTotal | currency: 'BRL' }}</span>
                   <small>{{ ci!.quantidade | number: '1.0-4' }} × {{ ci!.valorUnitario | currency: 'BRL' }}</small>
                   @if (ci!.marcaModelo) { <small>{{ ci!.marcaModelo }}</small> }
                 } @else {
@@ -50,7 +50,7 @@
           <tr class="cmp-linha-resumo">
             <th scope="row">Desconto</th>
             @for (p of propostas(); track p.id) {
-              <td class="mono" [class.cmp-escolhida]="escolhida()?.id === p.id">{{ p.valorDesconto ? '− ' + (p.valorDesconto | currency: 'BRL') : '—' }}</td>
+              <td class="num" [class.cmp-escolhida]="escolhida()?.id === p.id">{{ p.valorDesconto ? '− ' + (p.valorDesconto | currency: 'BRL') : '—' }}</td>
             }
           </tr>
         }
@@ -58,14 +58,14 @@
           <tr class="cmp-linha-resumo">
             <th scope="row">Frete</th>
             @for (p of propostas(); track p.id) {
-              <td class="mono" [class.cmp-escolhida]="escolhida()?.id === p.id">{{ p.valorFrete ? (p.valorFrete | currency: 'BRL') : '—' }}</td>
+              <td class="num" [class.cmp-escolhida]="escolhida()?.id === p.id">{{ p.valorFrete ? (p.valorFrete | currency: 'BRL') : '—' }}</td>
             }
           </tr>
         }
         <tr class="cmp-linha-total">
           <th scope="row">Total</th>
           @for (p of propostas(); track p.id) {
-            <td class="mono" [class.cmp-escolhida]="escolhida()?.id === p.id">{{ p.valorTotal | currency: 'BRL' }}</td>
+            <td class="num" [class.cmp-escolhida]="escolhida()?.id === p.id">{{ p.valorTotal | currency: 'BRL' }}</td>
           }
         </tr>
         <tr class="cmp-linha-resumo">
@@ -83,7 +83,7 @@
         <tr class="cmp-linha-resumo">
           <th scope="row">Validade</th>
           @for (p of propostas(); track p.id) {
-            <td class="mono" [class.cmp-escolhida]="escolhida()?.id === p.id">{{ p.validade ? (p.validade | date: 'dd/MM/yyyy') : '—' }}</td>
+            <td class="num" [class.cmp-escolhida]="escolhida()?.id === p.id">{{ p.validade ? (p.validade | date: 'dd/MM/yyyy') : '—' }}</td>
           }
         </tr>
       </tbody>

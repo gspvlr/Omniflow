@@ -4,14 +4,27 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth';
 import { AvisosService, errosPorCampo } from '../../core/avisos';
 import { ApoioUsuarios, Usuario, UsuarioDados, UsuarioResumo } from '../../core/modelos';
+import { Cabecalho } from '../../shared/cabecalho';
+import { CampoData } from '../../shared/campo-data';
 import { Dialogo } from '../../shared/dialogo';
-import { contem, FiltroBusca, FiltroChip, FiltroOpcoes, OpcaoFiltro, resumoOpcoes } from '../../shared/filtros/filtros';
+import { Icone } from '../../shared/icone';
+import { Exportacao, Exportar } from '../../shared/exportar';
+import { Aba, Abas, LinhasQueCabem, pagina, Paginacao, tamanhoPagina } from '../../shared/lista';
+import { BarraFiltros, contem, FiltroBusca, FiltroChip, FiltroOpcoes, OpcaoFiltro, resumoOpcoes } from '../../shared/filtros/filtros';
+import { BuscaPessoa, Pessoa } from '../../shared/busca-pessoa';
 import { digitos, formatarCpf, formatarTelefone, iniciais } from '../../shared/formatos';
 import { UsuariosService } from './usuarios.service';
 
+const visoesUsuario: { id: string; rotulo: string; destaque?: boolean; filtro: (u: UsuarioResumo) => boolean }[] = [
+  { id: 'ativos', rotulo: 'Ativos', filtro: u => u.ativo },
+  { id: 'nunca', rotulo: 'Nunca acessaram', destaque: true, filtro: u => u.ativo && !u.ultimoAcesso },
+  { id: 'inativos', rotulo: 'Inativos', filtro: u => !u.ativo },
+  { id: 'todos', rotulo: 'Todos', filtro: () => true },
+];
+
 @Component({
   selector: 'of-usuarios',
-  imports: [ReactiveFormsModule, DatePipe, Dialogo, FiltroBusca, FiltroChip, FiltroOpcoes],
+  imports: [ReactiveFormsModule, DatePipe, Dialogo, FiltroBusca, FiltroChip, FiltroOpcoes, BarraFiltros, Cabecalho, Icone, Abas, Paginacao, Exportar, CampoData, LinhasQueCabem, BuscaPessoa],
   templateUrl: './usuarios.html',
   styleUrl: './usuarios.css',
 })
@@ -30,12 +43,14 @@ export class Usuarios implements OnInit {
   protected readonly apoio = signal<ApoioUsuarios>({ filiais: [], departamentos: [], modulos: [], gestores: [], cargos: [] });
 
   protected readonly busca = signal('');
-  protected readonly situacoes = signal<string[]>(['ativo']);
+  protected readonly aba = signal('ativos');
+  protected readonly pagina = signal(1);
+  protected readonly porPagina = signal(0);
+  protected readonly linhasAuto = signal(0);
   protected readonly filiais = signal<string[]>([]);
   protected readonly departamentos = signal<string[]>([]);
   protected readonly cargos = signal<string[]>([]);
 
-  protected readonly opcoesSituacao: OpcaoFiltro[] = [{ id: 'ativo', texto: 'Ativos' }, { id: 'inativo', texto: 'Inativos' }];
   protected readonly opcoesFilial = computed(() => this.apoio().filiais.map(f => ({ id: String(f.id), texto: f.nome })));
   protected readonly opcoesDepartamento = computed(() => this.apoio().departamentos.map(d => ({ id: String(d.id), texto: d.nome })));
   protected readonly opcoesCargo = computed(() => this.apoio().cargos.map(c => ({ id: c, texto: c })));
@@ -46,19 +61,21 @@ export class Usuarios implements OnInit {
   });
 
   protected readonly temFiltro = computed(() =>
-    !!this.busca() || this.situacoes().length !== 1 || this.situacoes()[0] !== 'ativo' ||
+    !!this.busca() ||
     this.filiais().length > 0 || this.departamentos().length > 0 || this.cargos().length > 0);
 
-  protected readonly filtrada = computed(() => {
+  private readonly base = computed(() => {
     const busca = this.busca().trim();
     const buscaDigitos = digitos(busca);
     return this.lista().filter(u =>
       (!busca || contem(u.nome, busca) || contem(u.login, busca) || contem(u.email, busca) || (buscaDigitos.length >= 3 && (u.cpf ?? '').includes(buscaDigitos))) &&
-      (this.situacoes().length === 0 || this.situacoes().includes(u.ativo ? 'ativo' : 'inativo')) &&
       (this.filiais().length === 0 || this.filiais().includes(String(u.idFilial))) &&
       (this.departamentos().length === 0 || this.departamentos().includes(String(u.idDepartamento))) &&
       (this.cargos().length === 0 || this.cargos().includes(u.cargo ?? '')));
   });
+  protected readonly abas = computed<Aba[]>(() => visoesUsuario.map(v => ({ id: v.id, rotulo: v.rotulo, destaque: v.destaque, quantidade: this.base().filter(v.filtro).length })));
+  protected readonly filtrada = computed(() => this.base().filter(visoesUsuario.find(v => v.id === this.aba())?.filtro ?? (() => true)));
+  protected readonly paginaAtual = computed(() => pagina(this.filtrada(), this.pagina(), tamanhoPagina(this.porPagina(), this.linhasAuto())));
 
   protected readonly dialogoAberto = signal(false);
   protected readonly editando = signal<Usuario | null>(null);
@@ -66,6 +83,10 @@ export class Usuarios implements OnInit {
   protected readonly erros = signal<Record<string, string>>({});
   protected readonly permissoes = signal<Set<string>>(new Set());
   protected readonly gestoresDisponiveis = computed(() => this.apoio().gestores.filter(g => g.id !== this.editando()?.id));
+  protected readonly pessoasGestoras = computed<Pessoa[]>(() => {
+    const cargos = new Map(this.lista().map(u => [u.id, u.cargo]));
+    return this.gestoresDisponiveis().map(g => ({ id: g.id, nome: g.nome, detalhe: cargos.get(g.id) ?? null }));
+  });
 
   protected readonly form = this.fb.group({
     nome: ['', [Validators.required, Validators.maxLength(150)]],
@@ -98,11 +119,22 @@ export class Usuarios implements OnInit {
 
   protected limparFiltros(): void {
     this.busca.set('');
-    this.situacoes.set(['ativo']);
     this.filiais.set([]);
     this.departamentos.set([]);
     this.cargos.set([]);
   }
+
+  protected trocarAba(id: string): void {
+    this.aba.set(id);
+    this.pagina.set(1);
+  }
+
+  protected readonly dadosExportacao = (): Exportacao => ({
+    nome: `usuarios-${this.aba()}`,
+    titulo: `Usuários · ${this.abas().find(a => a.id === this.aba())?.rotulo ?? ''}`,
+    cabecalhos: ['Nome', 'Login', 'E-mail', 'CPF', 'Cargo', 'Departamento', 'Filial', 'Gestor', 'Situação'],
+    linhas: this.filtrada().map(u => [u.nome, u.login, u.email, formatarCpf(u.cpf), u.cargo, u.departamento, u.filial, u.gestor, u.ativo ? 'Ativo' : 'Inativo']),
+  });
 
   protected novo(): void {
     this.editando.set(null);

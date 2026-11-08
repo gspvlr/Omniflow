@@ -1,0 +1,268 @@
+<section class="ini surgir">
+  <header class="ini-topo">
+    <div class="ini-titulos">
+      <span class="ini-data">{{ hoje }}</span>
+      <h1 class="ini-ola">{{ saudacao }}, {{ primeiroNome() }}</h1>
+    </div>
+    <div class="ini-acoes">
+      @if (veOutros()) {
+        <div class="ini-escopo" role="radiogroup" aria-label="De quem são as solicitações">
+          <button type="button" role="radio" [attr.aria-checked]="escopo() === 'minhas'" (click)="escopo.set('minhas')">Minhas</button>
+          <button type="button" role="radio" [attr.aria-checked]="escopo() === 'todas'" (click)="escopo.set('todas')">Todas que vejo</button>
+        </div>
+      }
+      <button type="button" class="btn" (click)="catalogoAberto.set(true)"><of-icone nome="mais" /> Adicionar elemento</button>
+      <span class="ini-ancora">
+        <button type="button" class="btn btn-icone" aria-label="Mais opções do painel" [attr.aria-expanded]="menuAberto()" (click)="menuAberto.set(!menuAberto())"><of-icone nome="reticencias" /></button>
+        @if (menuAberto()) {
+          <span class="ini-fora" (click)="menuAberto.set(false)" aria-hidden="true"></span>
+          <div class="ini-pop pop-entrar" role="menu" (keydown.escape)="menuAberto.set(false)">
+            <button type="button" role="menuitem" [disabled]="!podeDesfazer()" (click)="desfazer()"><of-icone nome="desfazer" /> Desfazer última mudança</button>
+            <button type="button" role="menuitem" (click)="restaurar()"><of-icone nome="restaurar" /> Restaurar o painel padrão</button>
+            <button type="button" role="menuitem" (click)="menuAberto.set(false); atalhosAbertos.set(true)"><of-icone nome="estrela" /> Escolher atalhos</button>
+          </div>
+        }
+      </span>
+    </div>
+  </header>
+
+  <div class="ini-area">
+  <div class="ini-grade" [style.--linhas]="linhas()" [class.ini-arrastando]="!!arrastando()"
+    (pointermove)="moverArrasto($event)" (pointerup)="soltarArrasto()" (pointercancel)="soltarArrasto()">
+    @for (b of layout(); track b.chave) {
+      @let w = info(b.chave);
+      <article class="ini-bloco" [attr.data-bloco]="b.chave" [class.ini-bloco-numero]="w.grupo === 'Números'" [class.ini-movendo]="arrastando() === b.chave"
+        [class.ini-com-menu]="menuBloco() === b.chave" [style.grid-column]="'span ' + b.largura" [style.grid-row]="'span ' + b.altura" [style.view-transition-name]="'ini-' + b.chave">
+        <header class="ini-bloco-topo">
+          <button type="button" class="ini-alca" [attr.aria-label]="'Mover ' + w.titulo + '. Arraste ou use as setas.'" data-dica="Arraste para mudar de lugar"
+            (pointerdown)="iniciarArrasto($event, b.chave)" (keydown)="moverTeclado($event, b.chave)"><of-icone nome="arrastar" /></button>
+          <span class="ini-bloco-icone"><of-icone [nome]="w.icone" /></span>
+          <h2>{{ w.titulo }}</h2>
+          <span class="ini-ancora ini-bloco-menu">
+            <button type="button" class="ini-mais" [attr.aria-label]="'Opções de ' + w.titulo" [attr.aria-expanded]="menuBloco() === b.chave"
+              (click)="menuBloco.set(menuBloco() === b.chave ? null : b.chave)"><of-icone nome="reticencias" /></button>
+            @if (menuBloco() === b.chave) {
+              <span class="ini-fora" (click)="menuBloco.set(null)" aria-hidden="true"></span>
+              <div class="ini-pop pop-entrar" role="menu" (keydown.escape)="menuBloco.set(null)">
+                <span class="ini-pop-rotulo">Largura</span>
+                <div class="ini-segmentos" role="group" aria-label="Largura">
+                  @for (l of larguras; track l) {
+                    <button type="button" [class.ini-seg-ativo]="b.largura === l" [attr.aria-pressed]="b.largura === l" (click)="redimensionar(b.chave, l, null)">{{ l === 12 ? 'Toda' : l + '/12' }}</button>
+                  }
+                </div>
+                <span class="ini-pop-rotulo">Altura</span>
+                <div class="ini-segmentos" role="group" aria-label="Altura">
+                  @for (a of alturas; track a) {
+                    <button type="button" [class.ini-seg-ativo]="b.altura === a" [attr.aria-pressed]="b.altura === a" (click)="redimensionar(b.chave, null, a)">{{ a === 1 ? 'Baixa' : a === 2 ? 'Média' : 'Alta' }}</button>
+                  }
+                </div>
+                <button type="button" role="menuitem" class="ini-remover" (click)="remover(b.chave)"><of-icone nome="lixo" /> Remover do painel</button>
+              </div>
+            }
+          </span>
+        </header>
+
+        <div class="ini-bloco-corpo">
+          @if (carregando() && b.chave !== 'atalhos') {
+            <span class="ini-carregando" aria-label="Carregando"></span>
+          } @else {
+            @switch (b.chave) {
+              @case ('abertas') {
+                <button type="button" class="ini-kpi" (click)="ir('/solicitacoes?visao=andamento')">
+                  <b class="num">{{ kpiAbertas().total }}</b>
+                  <span>{{ kpiAbertas().urgentes ? kpiAbertas().urgentes + ' com prioridade alta ou urgente' : 'Nenhuma urgente' }}</span>
+                </button>
+              }
+              @case ('aprovar') {
+                <button type="button" class="ini-kpi" (click)="ir('/solicitacoes?visao=andamento')">
+                  <b class="num">{{ kpiAprovacao().total }}</b>
+                  <span>{{ kpiAprovacao().total ? moeda(kpiAprovacao().valor) + ' esperando decisão' : 'Nada parado na aprovação' }}</span>
+                </button>
+              }
+              @case ('atrasadas') {
+                <button type="button" class="ini-kpi" [class.ini-kpi-alerta]="kpiAtrasadas().total > 0" (click)="ir('/solicitacoes?visao=andamento')">
+                  <b class="num">{{ kpiAtrasadas().total }}</b>
+                  <span>{{ kpiAtrasadas().total ? 'A mais antiga venceu há ' + kpiAtrasadas().pior + (kpiAtrasadas().pior === 1 ? ' dia' : ' dias') : 'Tudo dentro do prazo' }}</span>
+                </button>
+              }
+              @case ('comprado') {
+                <div class="ini-kpi">
+                  <b class="num">{{ moeda(kpiComprado().total) }}</b>
+                  <span>
+                    {{ kpiComprado().ordens }} {{ kpiComprado().ordens === 1 ? 'ordem' : 'ordens' }} no mês
+                    @if (kpiComprado().variacao !== null) {
+                      · <em [class.ini-sobe]="kpiComprado().variacao! > 0" [class.ini-desce]="kpiComprado().variacao! < 0">{{ kpiComprado().variacao! > 0 ? '+' : '' }}{{ kpiComprado().variacao }}% vs mês passado</em>
+                    }
+                  </span>
+                </div>
+              }
+              @case ('hoje') {
+                @if (pendencias(); as lista) {
+                  @if (lista.length) {
+                    <ul class="ini-lista">
+                      @for (p of lista; track p.chave) {
+                        <li><button type="button" class="ini-item" (click)="ir(p.url)">
+                          <b class="ini-contador num">{{ p.quantidade }}</b><span class="ini-item-texto">{{ p.titulo }}</span><of-icone class="ini-seta" nome="direita" />
+                        </button></li>
+                      }
+                    </ul>
+                  } @else {
+                    <div class="ini-vazio-bloco"><of-icone nome="check" /> Nada esperando você agora.</div>
+                  }
+                } @else { <span class="ini-carregando" aria-label="Carregando"></span> }
+              }
+              @case ('prazos') {
+                @if (prazosSemana().length) {
+                  <ul class="ini-lista">
+                    @for (x of prazosSemana(); track x.s.id) {
+                      <li><button type="button" class="ini-item" (click)="abrirSolicitacao(x.s.id)">
+                        <span class="ini-item-texto"><small class="mono">{{ numeroSc(x.s.numero) }}</small>{{ x.s.titulo }}</span>
+                        <span class="ini-prazo" [class.ini-prazo-vencido]="x.dias < 0" [class.ini-prazo-perto]="x.dias >= 0 && x.dias <= 1">
+                          {{ x.dias < 0 ? 'há ' + -x.dias + 'd' : x.dias === 0 ? 'hoje' : x.dias === 1 ? 'amanhã' : 'em ' + x.dias + 'd' }}
+                        </span>
+                      </button></li>
+                    }
+                  </ul>
+                } @else {
+                  <div class="ini-vazio-bloco"><of-icone nome="calendario" /> Nada vence nos próximos 7 dias.</div>
+                }
+              }
+              @case ('atalhos') {
+                @if (favoritos.lista().length) {
+                  <ul class="ini-atalhos">
+                    @for (f of favoritos.lista(); track f.idModulo) {
+                      <li><button type="button" class="ini-atalho" (click)="ir(f.url)">
+                        <span class="ini-atalho-icone"><of-icone [nome]="iconeFavorito(f.idModulo)" /></span>
+                        <span>{{ f.descricao }}</span>
+                      </button></li>
+                    }
+                  </ul>
+                  <button type="button" class="ini-link" (click)="atalhosAbertos.set(true)"><of-icone nome="editar" /> Editar atalhos</button>
+                } @else {
+                  <div class="ini-vazio-bloco">
+                    <of-icone nome="estrela" /> Fixe as telas que você mais usa.
+                    <button type="button" class="btn" (click)="atalhosAbertos.set(true)"><of-icone nome="pino" /> Escolher atalhos</button>
+                  </div>
+                }
+              }
+              @case ('ultimas') {
+                @if (ultimas().length) {
+                  <ul class="ini-lista">
+                    @for (s of ultimas(); track s.id) {
+                      <li><button type="button" class="ini-item" (click)="abrirSolicitacao(s.id)">
+                        <span class="ini-item-texto"><small class="mono">{{ numeroSc(s.numero) }}</small>{{ s.titulo }}</span>
+                        <of-selo-situacao [situacao]="s.situacao" />
+                      </button></li>
+                    }
+                  </ul>
+                } @else { <div class="ini-vazio-bloco"><of-icone nome="caixa" /> Nenhuma solicitação ainda.</div> }
+              }
+              @case ('ordens') {
+                @if (ultimasOrdens().length) {
+                  <ul class="ini-lista">
+                    @for (o of ultimasOrdens(); track o.id) {
+                      <li><button type="button" class="ini-item" (click)="abrirSolicitacao(o.idSolicitacao)">
+                        <span class="ini-item-texto"><small class="mono">{{ numeroOc(o.numero) }}</small>{{ o.fornecedor }}</span>
+                        <span class="ini-item-valor num">{{ moeda(o.valorTotal) }}</span>
+                        <of-selo-situacao tipo="ordem" [situacao]="o.situacao" />
+                      </button></li>
+                    }
+                  </ul>
+                } @else { <div class="ini-vazio-bloco"><of-icone nome="arquivo" /> Nenhuma ordem de compra ainda.</div> }
+              }
+              @case ('calendario') {
+                @let c = calendario();
+                <div class="ini-cal">
+                  <span class="ini-cal-mes">{{ c.mes }}</span>
+                  <div class="ini-cal-grade">
+                    @for (d of ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']; track $index) { <span class="ini-cal-sem">{{ d }}</span> }
+                    @for (d of c.dias; track d.chave) {
+                      <span class="ini-cal-dia num" [class.ini-cal-fora]="!d.doMes" [class.ini-cal-hoje]="d.hoje" [class.ini-cal-tem]="d.n > 0" [class.ini-cal-vencido]="d.n > 0 && d.passado"
+                        [attr.data-dica]="d.n ? d.n + (d.n === 1 ? ' solicitação precisa chegar' : ' solicitações precisam chegar') : null" [attr.data-dica-data]="d.n ? d.chave : null">{{ d.dia }}</span>
+                    }
+                  </div>
+                </div>
+              }
+              @case ('etapas') {
+                <ul class="ini-barras">
+                  @for (e of etapas(); track e.rotulo) {
+                    <li><button type="button" class="ini-barra" (click)="ir(e.url)">
+                      <span class="ini-barra-rotulo">{{ e.rotulo }}</span>
+                      <span class="ini-barra-trilho"><span class="ini-barra-valor" [style.width.%]="e.largura"></span></span>
+                      <b class="num">{{ e.n }}</b>
+                    </button></li>
+                  }
+                </ul>
+              }
+              @case ('departamentos') {
+                @if (porDepartamento().length) {
+                  <ul class="ini-barras">
+                    @for (d of porDepartamento(); track d.id) {
+                      <li class="ini-barra" [attr.data-dica]="d.orcamento ? d.nome + '\nOrçamento ' + moeda(d.orcamento) + (d.estourou ? ' · passou do teto' : '') : d.nome + '\nSem orçamento cadastrado'">
+                        <span class="ini-barra-rotulo">{{ d.nome }}</span>
+                        <span class="ini-barra-trilho">
+                          <span class="ini-barra-valor" [class.ini-barra-estourou]="d.estourou" [style.width.%]="d.largura"></span>
+                          @if (d.marca !== null) { <span class="ini-barra-teto" [style.left.%]="d.marca"></span> }
+                        </span>
+                        <b class="num">{{ moeda(d.total) }}</b>
+                      </li>
+                    }
+                  </ul>
+                } @else { <div class="ini-vazio-bloco"><of-icone nome="grafico" /> Nenhuma ordem de compra neste mês.</div> }
+              }
+              @case ('fornecedores') {
+                @if (porFornecedor().length) {
+                  <ul class="ini-barras">
+                    @for (f of porFornecedor(); track f.nome) {
+                      <li class="ini-barra">
+                        <span class="ini-barra-rotulo">{{ f.nome }}</span>
+                        <span class="ini-barra-trilho"><span class="ini-barra-valor" [style.width.%]="f.largura"></span></span>
+                        <b class="num">{{ moeda(f.total) }}</b>
+                      </li>
+                    }
+                  </ul>
+                } @else { <div class="ini-vazio-bloco"><of-icone nome="caminhao" /> Nenhuma ordem de compra neste mês.</div> }
+              }
+            }
+          }
+        </div>
+      </article>
+    } @empty {
+      <div class="ini-vazio">
+        <of-icone nome="grade" />
+        <strong>Seu painel está vazio</strong>
+        <span>Adicione os elementos que você quer acompanhar.</span>
+        <div>
+          <button type="button" class="btn btn-primario" (click)="catalogoAberto.set(true)"><of-icone nome="mais" /> Adicionar elemento</button>
+          <button type="button" class="btn" (click)="restaurar()"><of-icone nome="restaurar" /> Usar o padrão</button>
+        </div>
+      </div>
+    }
+  </div>
+  </div>
+</section>
+
+<of-painel rotulo="Adicionar elemento" [aberto]="catalogoAberto()" [estreito]="true" (fechado)="catalogoAberto.set(false)">
+  @if (catalogoAberto()) {
+    <header class="ini-cat-topo">
+      <h2>Adicionar elemento</h2>
+      <p>Escolha o que acompanhar no Início. Depois arraste para mudar de lugar e use ⋯ para o tamanho.</p>
+    </header>
+    <div class="ini-cat">
+      @for (g of grupos; track g) {
+        <h3>{{ g }}</h3>
+        @for (w of widgets; track w.chave) {
+          @if (w.grupo === g) {
+            @let tem = noPainel().has(w.chave);
+            <button type="button" class="ini-cat-item" [disabled]="tem" (click)="adicionar(w)">
+              <span class="ini-cat-icone"><of-icone [nome]="w.icone" /></span>
+              <span class="ini-cat-texto"><strong>{{ w.titulo }}</strong><small>{{ w.dica }}</small></span>
+              <span class="ini-cat-estado">@if (tem) { <of-icone nome="check" /> No painel } @else { <of-icone nome="mais" /> Adicionar }</span>
+            </button>
+          }
+        }
+      }
+    </div>
+  }
+</of-painel>
+<of-atalhos [aberto]="atalhosAbertos()" (fechado)="atalhosAbertos.set(false)" />

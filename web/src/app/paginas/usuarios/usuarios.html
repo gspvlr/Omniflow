@@ -1,33 +1,39 @@
 <section class="usr surgir">
-  <header class="usr-topo">
-    <h1 class="titulo-pagina">Usuários</h1>
-    <button type="button" class="btn btn-primario" (click)="novo()">Novo usuário</button>
-  </header>
+  <of-cabecalho eyebrow="Cadastros" titulo="Usuários" [modulo]="10">
+    <of-exportar [dados]="dadosExportacao" [desabilitado]="filtrada().length === 0" />
+    <button type="button" class="btn btn-primario" (click)="novo()"><of-icone nome="mais" /> Novo usuário</button>
+  </of-cabecalho>
 
+  <div class="usr-painel vidro">
+  <div class="usr-visoes">
+    <of-abas rotulo="Visões dos usuários" [abas]="abas()" [ativa]="aba()" (ativaChange)="trocarAba($event)" />
+  </div>
   <div class="usr-filtros">
     <of-filtro-busca placeholder="Buscar nome, login, e-mail ou CPF" [(valor)]="busca" />
-    <of-filtro-chip rotulo="Situação" [resumo]="resumo(opcoesSituacao, situacoes())" (limpar)="situacoes.set([])">
-      <of-filtro-opcoes [opcoes]="opcoesSituacao" [(marcados)]="situacoes" />
-    </of-filtro-chip>
-    <of-filtro-chip rotulo="Filial" [resumo]="resumo(opcoesFilial(), filiais())" (limpar)="filiais.set([])">
-      <of-filtro-opcoes [opcoes]="opcoesFilial()" [(marcados)]="filiais" />
-    </of-filtro-chip>
-    <of-filtro-chip rotulo="Departamento" [resumo]="resumo(opcoesDepartamento(), departamentos())" (limpar)="departamentos.set([])">
-      <of-filtro-opcoes [opcoes]="opcoesDepartamento()" [(marcados)]="departamentos" />
-    </of-filtro-chip>
-    <of-filtro-chip rotulo="Cargo" [resumo]="resumo(opcoesCargo(), cargos())" (limpar)="cargos.set([])">
-      <of-filtro-opcoes [opcoes]="opcoesCargo()" [(marcados)]="cargos" />
-    </of-filtro-chip>
-    @if (temFiltro()) {
-      <button type="button" class="btn btn-fantasma usr-limpar" (click)="limparFiltros()">× Limpar</button>
-    }
+    <span class="usr-chips">
+      <of-barra-filtros chave="cadastros.usuarios" [podeLimpar]="temFiltro()" (limpar)="limparFiltros()">
+        <of-filtro-chip chave="filial" rotulo="Filial" [resumo]="resumo(opcoesFilial(), filiais())" (limpar)="filiais.set([])">
+          <of-filtro-opcoes [opcoes]="opcoesFilial()" [(marcados)]="filiais" />
+        </of-filtro-chip>
+        <of-filtro-chip chave="departamento" rotulo="Departamento" [resumo]="resumo(opcoesDepartamento(), departamentos())" (limpar)="departamentos.set([])">
+          <of-filtro-opcoes [opcoes]="opcoesDepartamento()" [(marcados)]="departamentos" />
+        </of-filtro-chip>
+        <of-filtro-chip chave="cargo" rotulo="Cargo" [resumo]="resumo(opcoesCargo(), cargos())" (limpar)="cargos.set([])">
+          <of-filtro-opcoes [opcoes]="opcoesCargo()" [(marcados)]="cargos" />
+        </of-filtro-chip>
+      </of-barra-filtros>
+    </span>
   </div>
 
-  <div class="usr-lista vidro">
+  <div class="usr-lista" (ofLinhasQueCabem)="linhasAuto.set($event)">
     @if (carregando()) {
       <p class="usr-vazio">Carregando…</p>
     } @else if (filtrada().length === 0) {
-      <p class="usr-vazio">Nenhum usuário com esses filtros.</p>
+      <div class="usr-vazio">
+        <span class="usr-vazio-icone"><of-icone nome="caixa" /></span>
+        <strong>Nenhum usuário nesta visão</strong>
+        <span>Troque a aba ou ajuste a busca e os filtros.</span>
+      </div>
     } @else {
       <table class="usr-tabela">
         <thead>
@@ -41,7 +47,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (u of filtrada(); track u.id) {
+          @for (u of paginaAtual(); track u.id) {
             <tr tabindex="0" [class.usr-inativo]="!u.ativo" (click)="abrir(u.id)" (keydown.enter)="abrir(u.id)">
               <td class="usr-c-usuario">
                 <div class="usr-pessoa">
@@ -69,9 +75,14 @@
       </table>
     }
   </div>
+  <of-paginacao [total]="filtrada().length" [(pagina)]="pagina" [(porPagina)]="porPagina" [auto]="linhasAuto()" />
+  </div>
 </section>
 
-<of-dialogo [titulo]="editando() ? editando()!.nome : 'Novo usuário'" [aberto]="dialogoAberto()" [largo]="true" (fechado)="dialogoAberto.set(false)">
+<of-dialogo [titulo]="editando() ? editando()!.nome : 'Novo usuário'"
+  [subtitulo]="editando() ? (editando()!.cargo || 'Cargo não informado') + ' · ' + editando()!.email : 'A pessoa recebe um e-mail para criar a própria senha'"
+  [selo]="editando() ? editando()!.login : null" [modo]="editando() ? 'Edição' : 'Cadastro'" [obrigatorios]="true"
+  [aberto]="dialogoAberto()" [largo]="true" (fechado)="dialogoAberto.set(false)">
   <form class="usr-form" [formGroup]="form" (ngSubmit)="salvar()">
     <section class="usr-secao">
       <h3><span class="usr-indice">01</span> Dados pessoais</h3>
@@ -92,7 +103,7 @@
         </label>
         <label class="campo" [class.invalido]="invalido('dataAdmissao')">
           <span>Admissão</span>
-          <input type="date" formControlName="dataAdmissao" />
+          <of-data formControlName="dataAdmissao" rotulo="Data de admissão" />
           @if (erro('dataAdmissao')) { <small class="erro-campo">{{ erro('dataAdmissao') }}</small> }
         </label>
       </div>
@@ -150,20 +161,17 @@
             @for (c of apoio().cargos; track c) { <option [value]="c"></option> }
           </datalist>
         </label>
-        <label class="campo" [class.invalido]="!!erro('idGestor')">
+        <div class="campo" [class.invalido]="!!erro('idGestor')">
           <span>Gestor imediato</span>
-          <select formControlName="idGestor">
-            <option [ngValue]="0">Sem gestor</option>
-            @for (g of gestoresDisponiveis(); track g.id) { <option [ngValue]="g.id">{{ g.nome }}</option> }
-          </select>
-        </label>
-        <label class="campo">
+          <of-busca-pessoa rotulo="Gestor imediato" placeholder="Buscar gestor" [pessoas]="pessoasGestoras()" [invalido]="!!erro('idGestor')"
+            [valor]="form.controls.idGestor.value || null" (valorChange)="form.controls.idGestor.setValue($event ?? 0); form.markAsDirty()" />
+          @if (erro('idGestor')) { <small class="erro-campo">{{ erro('idGestor') }}</small> }
+        </div>
+        <div class="campo">
           <span>Supervisor</span>
-          <select formControlName="idSupervisor">
-            <option [ngValue]="0">Sem supervisor</option>
-            @for (g of gestoresDisponiveis(); track g.id) { <option [ngValue]="g.id">{{ g.nome }}</option> }
-          </select>
-        </label>
+          <of-busca-pessoa rotulo="Supervisor" placeholder="Buscar supervisor" [pessoas]="pessoasGestoras()"
+            [valor]="form.controls.idSupervisor.value || null" (valorChange)="form.controls.idSupervisor.setValue($event ?? 0); form.markAsDirty()" />
+        </div>
         <label class="usr-alternar">
           <input type="checkbox" formControlName="eGestor" />
           <span>É gestor (pode ser escolhido como gestor ou supervisor)</span>
@@ -222,8 +230,9 @@
         <button type="button" class="btn" (click)="reenviarAcesso(u)">Reenviar acesso</button>
       }
     }
-    <span class="usr-espaco"></span>
     <button type="button" class="btn" (click)="dialogoAberto.set(false)">Cancelar</button>
-    <button type="button" class="btn btn-primario" [disabled]="salvando()" (click)="salvar()">{{ salvando() ? 'Salvando…' : 'Salvar' }}</button>
+    <button type="button" class="btn btn-primario" [disabled]="salvando()" (click)="salvar()">
+      <of-icone nome="check" /> {{ salvando() ? 'Salvando…' : editando() ? 'Salvar alterações' : 'Criar usuário' }}
+    </button>
   </ng-container>
 </of-dialogo>

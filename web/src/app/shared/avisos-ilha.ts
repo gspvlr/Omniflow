@@ -2,7 +2,7 @@ import { Component, inject, input } from '@angular/core';
 import { Aviso, AvisosService, ModeloAviso } from '../core/avisos';
 import { Icone, NomeIcone } from './icone';
 
-const icones: Record<Aviso['tipo'], NomeIcone> = { sucesso: 'check', erro: 'alerta', info: 'info' };
+const icones: Record<Aviso['tipo'], NomeIcone> = { sucesso: 'check-cheio', erro: 'alerta-cheio', info: 'info-cheio' };
 
 @Component({
   selector: 'of-aviso',
@@ -31,16 +31,16 @@ const icones: Record<Aviso['tipo'], NomeIcone> = { sucesso: 'check', erro: 'aler
     }
   `,
   styles: `
-    :host { --avs-cor: var(--acao); --avs-fundo: var(--ciano-fundo); position: relative; overflow: hidden; pointer-events: auto; display: flex; align-items: center; gap: 12px; font-size: 13px; line-height: 1.45; }
-    :host(.avs-sucesso) { --avs-cor: var(--sucesso); --avs-fundo: var(--sucesso-fundo); }
-    :host(.avs-erro) { --avs-cor: var(--erro); --avs-fundo: var(--erro-fundo); }
+    :host { --avs-cor: var(--acao); position: relative; overflow: hidden; pointer-events: auto; display: flex; align-items: center; gap: 12px; font-size: 13px; line-height: 1.45; }
+    :host(.avs-sucesso) { --avs-cor: var(--sucesso); }
+    :host(.avs-erro) { --avs-cor: var(--erro); }
 
     :host(.avs-cartao) { align-items: flex-start; padding: 14px 10px 16px 14px; border: 1px solid var(--borda); border-radius: 12px; background: var(--superficie-solida); color: var(--tinta); box-shadow: var(--sombra); }
-    :host(.avs-cartao) .avs-icone { width: 32px; height: 32px; border-radius: 8px; background: var(--avs-fundo); color: var(--avs-cor); font-size: 16px; }
+    :host(.avs-cartao) .avs-icone { color: var(--avs-cor); font-size: 20px; }
     :host(.avs-cartao) .avs-corpo { padding-top: 1px; }
 
-    :host(.avs-faixa) { padding: 10px 8px 12px 14px; border-radius: 10px; border: 1px solid var(--faixa-borda); background: var(--faixa-fundo); color: #E9EEF2; box-shadow: 0 4px 14px rgba(0, 0, 0, .14); }
-    :host(.avs-faixa) .avs-icone { color: var(--avs-cor); font-size: 17px; }
+    :host(.avs-faixa) { --icone-recorte: var(--faixa-fundo); padding: 10px 8px 12px 14px; border-radius: 10px; border: 1px solid var(--faixa-borda); background: var(--faixa-fundo); color: #E9EEF2; box-shadow: 0 4px 14px rgba(0, 0, 0, .14); }
+    :host(.avs-faixa) .avs-icone { color: var(--avs-cor); font-size: 18px; }
     :host(.avs-faixa.avs-sucesso) .avs-icone { color: #8FD1B4; }
     :host(.avs-faixa.avs-erro) .avs-icone { color: #EE9AA4; }
     :host(.avs-faixa.avs-info) .avs-icone { color: #9CCFDB; }
@@ -48,7 +48,7 @@ const icones: Record<Aviso['tipo'], NomeIcone> = { sucesso: 'check', erro: 'aler
     :host(.avs-faixa) .avs-fechar { color: #E9EEF2; }
 
     :host(.avs-ilha) { padding: 7px 8px 7px 12px; border-radius: 999px; border: 1px solid var(--borda); background: var(--superficie-solida); color: var(--tinta); box-shadow: var(--sombra); }
-    :host(.avs-ilha) .avs-icone { color: var(--avs-cor); font-size: 16px; }
+    :host(.avs-ilha) .avs-icone { color: var(--avs-cor); font-size: 18px; }
     :host(.avs-ilha) .avs-tempo { left: 16px; right: 16px; }
 
     .avs-icone { flex: none; display: grid; place-items: center; }

@@ -35,3 +35,22 @@ export function iniciais(nome: string): string {
   const partes = nome.trim().split(/\s+/);
   return (partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase();
 }
+
+const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const decimal = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export function formatarMoeda(valor: number | null | undefined): string {
+  return valor === null || valor === undefined ? '' : moeda.format(valor);
+}
+
+export function formatarDecimal(valor: number | null | undefined): string {
+  return valor === null || valor === undefined ? '' : decimal.format(valor);
+}
+
+export function lerDecimal(texto: string | null | undefined): number | null {
+  const limpo = (texto ?? '').replace(/[^\d,.]/g, '');
+  if (!limpo) return null;
+  const normal = limpo.includes(',') ? limpo.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(limpo) ? limpo.replace(/\./g, '') : limpo;
+  const numero = Number(normal);
+  return Number.isFinite(numero) ? numero : NaN;
+}

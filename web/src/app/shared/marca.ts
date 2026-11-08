@@ -5,7 +5,7 @@ import { Component, input } from '@angular/core';
   template: `
     <span class="mrc" [style.--mrc-altura.px]="altura()">
       <img src="simbolo.png" alt="" aria-hidden="true" />
-      <span class="mrc-nome"><span class="mrc-omni">Omni</span><span class="mrc-flow">Flow</span></span>
+      @if (!soSimbolo()) { <span class="mrc-nome"><span class="mrc-omni">Omni</span><span class="mrc-flow">Flow</span></span> }
     </span>
   `,
   styles: `
@@ -19,4 +19,5 @@ import { Component, input } from '@angular/core';
 })
 export class Marca {
   readonly altura = input(28);
+  readonly soSimbolo = input(false);
 }

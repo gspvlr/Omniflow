@@ -1,0 +1,155 @@
+import { afterNextRender, Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+
+const CLICAVEL = 'button, a[href], [role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="radio"], [role="checkbox"], [role="switch"]';
+const COM_DICA = '[data-dica], [title], [data-dica-titulo]';
+const MESES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+
+interface Dica {
+  titulo: string;
+  corpo: string;
+  data: { mes: string; dia: string } | null;
+}
+
+@Component({
+  selector: 'of-interacoes',
+  template: `
+    <div #balao class="dic" [class.dic-visivel]="visivel()" [class.dic-acima]="acima()" [class.dic-rica]="!!dica()?.corpo || !!dica()?.data" role="tooltip" aria-hidden="true">
+      @if (dica(); as d) {
+        @if (d.data) {
+          <span class="dic-folha" aria-hidden="true"><span class="dic-mes">{{ d.data.mes }}</span><span class="dic-dia num">{{ d.data.dia }}</span></span>
+        }
+        <span class="dic-texto">
+          @if (d.corpo) { <strong>{{ d.titulo }}</strong><span>{{ d.corpo }}</span> } @else { {{ d.titulo }} }
+        </span>
+      }
+    </div>
+  `,
+  styles: `
+    .dic { position: fixed; z-index: 3000; top: 0; left: 0; max-width: 300px; display: flex; align-items: flex-start; gap: 10px; padding: 7px 11px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); font: 500 12.5px/1.5 var(--fonte); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(6px) scale(.97); transform-origin: var(--ax, 50%) 0; transition: opacity .16s ease, transform .22s cubic-bezier(.2, .9, .3, 1.2); }
+    .dic-acima { transform: translateY(-6px) scale(.97); transform-origin: var(--ax, 50%) 100%; }
+    .dic-visivel { opacity: 1; transform: none; }
+    .dic-rica { padding: 11px 13px; border-radius: 13px; }
+    .dic::after { content: ''; position: absolute; top: -6px; left: calc(var(--ax, 50%) - 6px); width: 10px; height: 10px; border-left: 1px solid var(--borda-forte); border-top: 1px solid var(--borda-forte); background: var(--superficie-elevada); transform: rotate(45deg); }
+    .dic-acima::after { top: auto; bottom: -6px; border: 0; border-right: 1px solid var(--borda-forte); border-bottom: 1px solid var(--borda-forte); }
+    .dic-texto { display: flex; flex-direction: column; gap: 2px; color: var(--tinta-2); }
+    .dic-texto strong { color: var(--tinta); font-size: 13px; font-weight: 600; }
+    .dic-folha { width: 40px; flex: none; overflow: hidden; border: 1px solid var(--borda-forte); border-radius: 8px; background: var(--superficie-solida); text-align: center; animation: dic-folha .45s cubic-bezier(.2, .9, .3, 1) .05s both; }
+    .dic-mes { display: block; padding: 1px 0; background: var(--primario); color: var(--primario-texto); font-size: 9.5px; font-weight: 700; letter-spacing: .06em; }
+    .dic-dia { display: block; padding: 2px 0 3px; color: var(--tinta); font-size: 17px; font-weight: 700; }
+    @keyframes dic-folha { from { transform: perspective(200px) rotateX(-70deg); opacity: 0; } to { transform: none; opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .dic, .dic-acima { transform: none; transition: opacity .12s; } .dic-folha { animation: none; } }
+  `,
+})
+export class Interacoes {
+  protected readonly dica = signal<Dica | null>(null);
+  protected readonly visivel = signal(false);
+  protected readonly acima = signal(false);
+  private readonly balao = viewChild.required<ElementRef<HTMLElement>>('balao');
+  private alvo: HTMLElement | null = null;
+  private espera?: ReturnType<typeof setTimeout>;
+
+  constructor() {
+    const destruir = inject(DestroyRef);
+    afterNextRender(() => {
+      const reduzido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const pressionar = (e: PointerEvent) => this.pressionar(e, reduzido());
+      const sobre = (e: PointerEvent) => this.sobre(e);
+      const esconder = () => this.esconder();
+      const atalho = (e: KeyboardEvent) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b' && !e.altKey && !e.shiftKey) {
+          const botao = document.querySelector<HTMLButtonElement>('.shl-recolher');
+          if (botao && getComputedStyle(botao).display !== 'none') {
+            e.preventDefault();
+            botao.click();
+          }
+        }
+      };
+      document.addEventListener('pointerdown', pressionar, { capture: true, passive: true });
+      document.addEventListener('pointerover', sobre, { passive: true });
+      document.addEventListener('pointerdown', esconder, { capture: true, passive: true });
+      document.addEventListener('scroll', esconder, { capture: true, passive: true });
+      document.addEventListener('keydown', atalho);
+      destruir.onDestroy(() => {
+        document.removeEventListener('pointerdown', pressionar, { capture: true });
+        document.removeEventListener('pointerover', sobre);
+        document.removeEventListener('pointerdown', esconder, { capture: true });
+        document.removeEventListener('scroll', esconder, { capture: true });
+        document.removeEventListener('keydown', atalho);
+      });
+    });
+  }
+
+  private pressionar(e: PointerEvent, reduzido: boolean): void {
+    if (e.button !== 0 || reduzido) return;
+    const el = (e.target as Element | null)?.closest<HTMLElement>(CLICAVEL);
+    if (!el || el.matches(':disabled, [aria-disabled="true"]')) return;
+    const caixa = el.getBoundingClientRect();
+    const escala = caixa.width > 260 || caixa.height > 72 ? 0.985 : 0.96;
+    const entrada = el.animate([{ scale: '1', filter: 'brightness(1)' }, { scale: String(escala), filter: 'brightness(.96)' }], {
+      duration: 110,
+      easing: 'cubic-bezier(.2, .8, .3, 1)',
+      fill: 'forwards',
+    });
+    const soltar = () => {
+      removeEventListener('pointerup', soltar);
+      removeEventListener('pointercancel', soltar);
+      entrada.cancel();
+      el.animate([{ scale: String(escala), filter: 'brightness(.96)' }, { scale: '1', filter: 'brightness(1)' }], {
+        duration: 220,
+        easing: 'cubic-bezier(.2, .9, .3, 1.25)',
+      });
+    };
+    addEventListener('pointerup', soltar);
+    addEventListener('pointercancel', soltar);
+  }
+
+  private sobre(e: PointerEvent): void {
+    if (e.pointerType === 'touch') return;
+    const el = (e.target as Element | null)?.closest<HTMLElement>(COM_DICA) ?? null;
+    if (el === this.alvo) return;
+    this.esconder();
+    if (!el || el.closest('.dic, input, textarea, select')) return;
+    const texto = el.getAttribute('data-dica') ?? el.getAttribute('title');
+    if (!texto?.trim()) return;
+    if (el.hasAttribute('title')) {
+      el.setAttribute('data-dica-titulo', el.getAttribute('title')!);
+      el.removeAttribute('title');
+    }
+    this.alvo = el;
+    this.espera = setTimeout(() => this.mostrar(el), 250);
+  }
+
+  private mostrar(el: HTMLElement): void {
+    if (!el.isConnected || this.alvo !== el) return;
+    const texto = (el.getAttribute('data-dica') ?? el.getAttribute('data-dica-titulo') ?? '').trim();
+    const [titulo, ...resto] = texto.split('\n');
+    const data = /^(\d{4})-(\d{2})-(\d{2})/.exec(el.getAttribute('data-dica-data') ?? '');
+    this.dica.set({ titulo, corpo: resto.join('\n').trim(), data: data ? { mes: MESES[+data[2] - 1], dia: data[3] } : null });
+    requestAnimationFrame(() => {
+      if (this.alvo !== el) return;
+      const balao = this.balao().nativeElement;
+      const caixa = el.getBoundingClientRect();
+      const largura = balao.offsetWidth;
+      const altura = balao.offsetHeight;
+      const acima = caixa.bottom + 10 + altura > innerHeight - 8;
+      const esquerda = Math.min(Math.max(8, caixa.left + caixa.width / 2 - largura / 2), innerWidth - largura - 8);
+      const topo = acima ? caixa.top - altura - 10 : caixa.bottom + 10;
+      const seta = Math.min(Math.max(14, caixa.left + caixa.width / 2 - esquerda), largura - 14);
+      balao.style.left = `${esquerda}px`;
+      balao.style.top = `${topo}px`;
+      balao.style.setProperty('--ax', `${seta}px`);
+      this.acima.set(acima);
+      this.visivel.set(true);
+    });
+  }
+
+  private esconder(): void {
+    clearTimeout(this.espera);
+    if (this.alvo?.hasAttribute('data-dica-titulo')) {
+      this.alvo.setAttribute('title', this.alvo.getAttribute('data-dica-titulo')!);
+      this.alvo.removeAttribute('data-dica-titulo');
+    }
+    this.alvo = null;
+    this.visivel.set(false);
+  }
+}

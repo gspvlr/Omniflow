@@ -1,0 +1,71 @@
+.cfg { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+.cfg-corpo { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 14px; }
+.cfg-nav { display: flex; flex-direction: column; gap: 4px; padding: 8px; align-self: start; }
+.cfg-secao { display: flex; align-items: center; gap: 11px; padding: 10px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--tinta); font: inherit; text-align: left; cursor: pointer; transition: background .15s var(--curva), border-color .15s var(--curva); }
+.cfg-secao:hover { background: var(--hover); }
+.cfg-ativa, .cfg-ativa:hover { border-color: color-mix(in srgb, var(--acao) 35%, var(--borda)); background: var(--ciano-fundo); }
+.cfg-secao-icone { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 9px; background: var(--neutro-fundo); color: var(--tinta-2); font-size: 16px; }
+.cfg-ativa .cfg-secao-icone { background: var(--primario); color: var(--primario-texto); }
+.cfg-secao-texto { display: flex; flex-direction: column; line-height: 1.3; }
+.cfg-secao-texto strong { font-size: 13.5px; font-weight: 600; }
+.cfg-secao-texto small { font-size: 11.5px; color: var(--tinta-2); }
+.cfg-conteudo { min-height: 0; overflow-y: auto; padding: 22px; scrollbar-width: thin; animation: cfg-entrar .22s var(--curva); }
+@keyframes cfg-entrar { from { opacity: 0; transform: translateY(4px); } }
+.cfg-perfil { display: flex; align-items: center; gap: 18px; margin-bottom: 18px; }
+.cfg-foto { position: relative; width: 92px; height: 92px; flex: none; padding: 0; border: 1px solid var(--borda); border-radius: 50%; overflow: hidden; background: var(--ciano-fundo); color: var(--acao); font: inherit; font-size: 30px; font-weight: 600; cursor: pointer; }
+.cfg-foto img { width: 100%; height: 100%; object-fit: cover; }
+.cfg-foto-acao { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 6px 0 8px; background: rgba(14, 20, 24, .55); color: #fff; font-size: 11px; font-weight: 600; opacity: 0; transition: opacity .15s var(--curva); }
+.cfg-foto:hover .cfg-foto-acao, .cfg-foto:focus-visible .cfg-foto-acao { opacity: 1; }
+.cfg-perfil-texto { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.cfg-perfil-texto h2 { font-size: 20px; font-weight: 650; }
+.cfg-perfil-texto p { color: var(--tinta-2); }
+.cfg-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.cfg-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1px solid var(--borda); border-radius: 999px; font-size: 12px; color: var(--tinta-2); }
+.cfg-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; align-items: start; }
+.cfg-cartao { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--borda); border-radius: 12px; background: var(--superficie-solida); }
+.cfg-cartao h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 650; }
+.cfg-cartao h3 of-icone { color: var(--acao); font-size: 16px; }
+.cfg-fixo { display: flex; flex-direction: column; gap: 4px; }
+.cfg-fixo > span { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--tinta-2); }
+.cfg-fixo div { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 38px; padding: 0 6px 0 12px; border: 1px dashed var(--borda-forte); border-radius: 10px; }
+.cfg-fixo b { font-weight: 500; overflow-wrap: anywhere; }
+.cfg-copiar { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border: 0; border-radius: 7px; background: transparent; color: var(--tinta-2); cursor: pointer; transition: background .15s var(--curva), color .15s var(--curva); }
+.cfg-copiar:hover { background: var(--hover); color: var(--acao); }
+.cfg-dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cfg-acoes { display: flex; justify-content: flex-end; gap: 8px; }
+.cfg-dados { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; margin: 0; }
+.cfg-dados dt { font-size: 11.5px; color: var(--tinta-2); }
+.cfg-dados dd { margin: 2px 0 0; font-weight: 500; }
+.cfg-dados small { display: block; font-size: 11.5px; color: var(--tinta-2); }
+.cfg-texto { font-size: 13px; color: var(--tinta-2); }
+.cfg-texto kbd { padding: 1px 6px; border: 1px solid var(--borda-forte); border-bottom-width: 2px; border-radius: 5px; font-family: var(--fonte-mono); font-size: 11px; color: var(--tinta); }
+.cfg-nota { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 12.5px; color: var(--tinta-2); }
+.cfg-carregando { padding: 30px; text-align: center; color: var(--tinta-2); }
+.cfg-opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cfg-opcao { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px; border: 1px solid var(--borda); border-radius: 12px; background: transparent; color: var(--tinta); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s var(--curva), box-shadow .15s var(--curva); }
+.cfg-opcao:hover { border-color: var(--borda-forte); }
+.cfg-opcao[aria-checked="true"] { border-color: var(--acao); box-shadow: 0 0 0 3px var(--ciano-fundo); }
+.cfg-opcao b { font-weight: 600; font-size: 13.5px; }
+.cfg-opcao small { font-size: 11.5px; color: var(--tinta-2); }
+.cfg-amostra { position: relative; width: 100%; height: 54px; margin-bottom: 8px; display: grid; grid-template-columns: 26% 1fr; grid-template-rows: 1fr 1fr; gap: 5px; padding: 6px; border-radius: 8px; border: 1px solid var(--borda); }
+.cfg-amostra i { border-radius: 4px; }
+.cfg-amostra i:first-child { grid-row: 1 / -1; }
+.cfg-amostra-clara { background: #F6F9FB; }
+.cfg-amostra-clara i { background: #FFFFFF; border: 1px solid rgba(34, 39, 43, .1); }
+.cfg-amostra-escura { background: #161C21; }
+.cfg-amostra-escura i { background: #1C2329; border: 1px solid rgba(255, 255, 255, .1); }
+.cfg-amostra-menu { display: block; background: var(--fundo); }
+.cfg-amostra-menu i { position: absolute; top: 6px; bottom: 6px; left: 6px; width: 14px; background: var(--superficie-solida); border: 1px solid var(--borda); border-radius: 4px; transition: width .2s var(--curva); }
+.cfg-amostra-fixo i { width: 40%; }
+
+@media (max-width: 900px) {
+  .cfg-corpo { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .cfg-nav { flex-direction: row; overflow-x: auto; }
+  .cfg-secao { flex: none; }
+  .cfg-secao-texto small { display: none; }
+  .cfg-conteudo { padding: 16px; }
+  .cfg-perfil { flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 520px) {
+  .cfg-dupla, .cfg-dados, .cfg-opcoes { grid-template-columns: 1fr; }
+}

@@ -3,7 +3,7 @@ import { Aviso, AvisosService, ModeloAviso } from '../../core/avisos';
 import { AvisoItem } from '../../shared/avisos-ilha';
 
 const modelos: { id: ModeloAviso; nome: string; descricao: string }[] = [
-  { id: 'cartao', nome: 'Cartão', descricao: 'Canto superior direito, com título, texto e ícone em fundo suave.' },
+  { id: 'cartao', nome: 'Cartão', descricao: 'Canto superior direito, com título, texto e ícone sólido.' },
   { id: 'faixa', nome: 'Faixa', descricao: 'Canto inferior direito, uma linha escura e discreta, estilo mensagem do sistema.' },
   { id: 'ilha', nome: 'Pílula', descricao: 'Canto superior direito, cápsula clara de uma linha.' },
 ];

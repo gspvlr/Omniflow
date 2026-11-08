@@ -3,13 +3,15 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterOutlet } from '@angular/router';
 import { AvisosIlha } from './shared/avisos-ilha';
 import { Carregando } from './shared/carregando';
+import { Interacoes } from './shared/interacoes';
 
 @Component({
-  imports: [RouterOutlet, AvisosIlha, Carregando],
+  imports: [RouterOutlet, AvisosIlha, Carregando, Interacoes],
   selector: 'app-root',
   template: `
     <router-outlet />
     <of-avisos-ilha />
+    <of-interacoes />
     @if (navegando()) {
       <of-carregando [telaCheia]="true" />
     }

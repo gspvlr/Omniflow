@@ -23,6 +23,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withComponentInputBinding(), withViewTransitions({
       skipInitialTransition: true,
       onViewTransitionCreated: ({ transition, from, to }) => {
+        transition.ready.catch(() => {});
         if (!ehAcesso(from) && !ehAcesso(to)) transition.skipTransition();
       },
     })),

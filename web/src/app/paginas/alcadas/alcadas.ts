@@ -1,68 +1,192 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AvisosService, errosPorCampo } from '../../core/avisos';
-import { Alcada, ApoioAlcadas } from '../../core/modelos';
+import { AvisosService } from '../../core/avisos';
+import { Alcada, ApoioAlcadas, PessoaOpcao } from '../../core/modelos';
+import { PessoasService } from '../../core/pessoas';
+import { BuscaPessoa, Pessoa } from '../../shared/busca-pessoa';
+import { Cabecalho } from '../../shared/cabecalho';
 import { Dialogo } from '../../shared/dialogo';
-import { contem, FiltroBusca, FiltroChip, FiltroOpcoes, OpcaoFiltro, resumoOpcoes } from '../../shared/filtros/filtros';
-import { iniciais } from '../../shared/formatos';
+import { Exportacao, Exportar } from '../../shared/exportar';
+import { formatarDecimal, formatarMoeda, iniciais, lerDecimal } from '../../shared/formatos';
+import { Icone } from '../../shared/icone';
+import { Aba, Abas, LinhasQueCabem, pagina, Paginacao, tamanhoPagina } from '../../shared/lista';
+import { BarraFiltros, contem, FiltroBusca, FiltroChip, FiltroOpcoes, resumoOpcoes } from '../../shared/filtros/filtros';
 import { AlcadasService } from './alcadas.service';
+
+interface Aprovador {
+  idUsuario: number;
+  nome: string;
+  login: string | null;
+  cargo: string | null;
+  regras: Alcada[];
+  ativas: number;
+  teto: number;
+  piso: number;
+  departamentos: number;
+  filiais: number;
+}
+
+interface Combinacao {
+  idDepartamento: number;
+  departamento: string;
+  idFilial: number;
+  filial: string;
+  atual: Alcada | null;
+}
+
+const RAPIDOS = [5000, 15000, 50000, 100000];
+const REVISAR_A_PARTIR = 50;
+
+function agrupar(regras: Alcada[], extras: Map<number, PessoaOpcao>): Aprovador[] {
+  const grupos = new Map<number, Alcada[]>();
+  for (const r of regras) grupos.set(r.idUsuario, [...(grupos.get(r.idUsuario) ?? []), r]);
+  return [...grupos.entries()]
+    .map(([idUsuario, lista]) => {
+      const valores = lista.map(r => r.valor);
+      const extra = extras.get(idUsuario);
+      return {
+        idUsuario,
+        nome: lista[0].usuario,
+        login: lista[0].login ?? extra?.login ?? null,
+        cargo: lista[0].cargo ?? extra?.cargo ?? null,
+        regras: [...lista].sort((a, b) => a.departamento.localeCompare(b.departamento, 'pt-BR') || a.filial.localeCompare(b.filial, 'pt-BR')),
+        ativas: lista.filter(r => r.ativo).length,
+        teto: Math.max(...valores),
+        piso: Math.min(...valores),
+        departamentos: new Set(lista.map(r => r.idDepartamento)).size,
+        filiais: new Set(lista.map(r => r.idFilial)).size,
+      };
+    })
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+}
 
 @Component({
   selector: 'of-alcadas',
-  imports: [ReactiveFormsModule, CurrencyPipe, DatePipe, Dialogo, FiltroBusca, FiltroChip, FiltroOpcoes],
+  imports: [DatePipe, Dialogo, FiltroBusca, FiltroChip, FiltroOpcoes, BarraFiltros, Cabecalho, Exportar, Icone, LinhasQueCabem, Paginacao, Abas, BuscaPessoa],
   templateUrl: './alcadas.html',
   styleUrl: './alcadas.css',
 })
 export class Alcadas implements OnInit {
   private readonly servico = inject(AlcadasService);
+  private readonly pessoasServico = inject(PessoasService);
   private readonly avisos = inject(AvisosService);
-  private readonly fb = inject(FormBuilder).nonNullable;
 
   protected readonly iniciais = iniciais;
   protected readonly resumo = resumoOpcoes;
+  protected readonly moeda = formatarMoeda;
+  protected readonly rapidos = RAPIDOS;
 
   protected readonly lista = signal<Alcada[]>([]);
   protected readonly carregando = signal(true);
   protected readonly apoio = signal<ApoioAlcadas>({ usuarios: [], departamentos: [], filiais: [] });
+  private readonly extras = signal(new Map<number, PessoaOpcao>());
 
   protected readonly busca = signal('');
-  protected readonly situacoes = signal<string[]>(['ativo']);
+  protected readonly aba = signal('ativas');
   protected readonly filiais = signal<string[]>([]);
   protected readonly departamentos = signal<string[]>([]);
-
-  protected readonly opcoesSituacao: OpcaoFiltro[] = [{ id: 'ativo', texto: 'Ativas' }, { id: 'inativo', texto: 'Inativas' }];
   protected readonly opcoesFilial = computed(() => this.apoio().filiais.map(f => ({ id: String(f.id), texto: f.nome })));
   protected readonly opcoesDepartamento = computed(() => this.apoio().departamentos.map(d => ({ id: String(d.id), texto: d.nome })));
+  protected readonly temFiltro = computed(() => !!this.busca().trim() || this.filiais().length > 0 || this.departamentos().length > 0);
 
-  protected readonly temFiltro = computed(() =>
-    !!this.busca() || this.situacoes().length !== 1 || this.situacoes()[0] !== 'ativo' ||
-    this.filiais().length > 0 || this.departamentos().length > 0);
-
-  protected readonly filtrada = computed(() => {
+  private readonly regrasDaBusca = computed(() => {
     const busca = this.busca().trim();
-    return this.lista().filter(a =>
-      (!busca || contem(a.usuario, busca) || contem(a.departamento, busca) || contem(a.filial, busca)) &&
-      (this.situacoes().length === 0 || this.situacoes().includes(a.ativo ? 'ativo' : 'inativo')) &&
-      (this.filiais().length === 0 || this.filiais().includes(String(a.idFilial))) &&
-      (this.departamentos().length === 0 || this.departamentos().includes(String(a.idDepartamento))));
+    const extras = this.extras();
+    return this.lista().filter(r =>
+      (!busca || [r.usuario, r.login ?? extras.get(r.idUsuario)?.login, r.departamento, r.filial].some(t => contem(t, busca))) &&
+      (this.filiais().length === 0 || this.filiais().includes(String(r.idFilial))) &&
+      (this.departamentos().length === 0 || this.departamentos().includes(String(r.idDepartamento))));
+  });
+  protected readonly abas = computed<Aba[]>(() => {
+    const regras = this.regrasDaBusca();
+    const pessoas = (lista: Alcada[]) => new Set(lista.map(r => r.idUsuario)).size;
+    return [
+      { id: 'ativas', rotulo: 'Com alçada ativa', quantidade: pessoas(regras.filter(r => r.ativo)) },
+      { id: 'inativas', rotulo: 'Com alçada inativa', quantidade: pessoas(regras.filter(r => !r.ativo)) },
+      { id: 'todas', rotulo: 'Todos os aprovadores', quantidade: pessoas(regras) },
+    ];
+  });
+  protected readonly aprovadores = computed(() => {
+    const aba = this.aba();
+    const regras = this.regrasDaBusca().filter(r => aba === 'todas' || r.ativo === (aba === 'ativas'));
+    const ids = new Set(regras.map(r => r.idUsuario));
+    return agrupar(this.lista().filter(r => ids.has(r.idUsuario)), this.extras());
+  });
+  protected readonly pagina = signal(1);
+  protected readonly porPagina = signal(0);
+  protected readonly linhasAuto = signal(0);
+  protected readonly paginaAtual = computed(() => pagina(this.aprovadores(), this.pagina(), tamanhoPagina(this.porPagina(), this.linhasAuto())));
+  protected readonly dadosExportacao = (): Exportacao => ({
+    nome: 'alcadas',
+    titulo: 'Alçadas de aprovação',
+    cabecalhos: ['Aprovador', 'Login', 'Departamento', 'Filial', 'Aprova até (R$)', 'Situação'],
+    linhas: this.aprovadores().flatMap(a => a.regras.map(r => [a.nome, a.login, r.departamento, r.filial, r.valor, r.ativo ? 'Ativa' : 'Inativa'])),
   });
 
-  protected readonly dialogoAberto = signal(false);
-  protected readonly editando = signal<Alcada | null>(null);
-  protected readonly salvando = signal(false);
-  protected readonly erros = signal<Record<string, string>>({});
+  protected readonly idAberto = signal<number | null>(null);
+  protected readonly aberto = computed(() => {
+    const id = this.idAberto();
+    return id === null ? null : agrupar(this.lista().filter(r => r.idUsuario === id), this.extras())[0] ?? null;
+  });
+  protected readonly editandoRegra = signal<number | null>(null);
+  protected readonly valorRegra = signal('');
+  protected readonly salvandoRegra = signal(false);
 
-  protected readonly form = this.fb.group({
-    idUsuario: [0, Validators.min(1)],
-    idDepartamento: [0, Validators.min(1)],
-    idFilial: [0, Validators.min(1)],
-    valor: this.fb.control<number | null>(null, [Validators.required, Validators.min(0.01), Validators.max(9999999999999.99)]),
+  protected readonly criando = signal(false);
+  protected readonly novoAprovador = signal<number | null>(null);
+  protected readonly novosDepartamentos = signal<string[]>([]);
+  protected readonly novasFiliais = signal<string[]>([]);
+  protected readonly novoValor = signal('');
+  protected readonly novaAtiva = signal(true);
+  protected readonly substituir = signal(true);
+  protected readonly revisado = signal(false);
+  protected readonly enviando = signal(false);
+  protected readonly tentou = signal(false);
+
+  protected readonly pessoas = computed<Pessoa[]>(() => {
+    const extras = this.extras();
+    return this.apoio().usuarios.map(u => {
+      const regras = this.lista().filter(r => r.idUsuario === u.id && r.ativo);
+      const extra = extras.get(u.id);
+      const alcadas = regras.length ? `${regras.length} ${regras.length === 1 ? 'alçada' : 'alçadas'} · teto ${formatarMoeda(Math.max(...regras.map(r => r.valor)))}` : 'Sem alçadas';
+      return { id: u.id, nome: u.nome, detalhe: [extra?.login, extra?.cargo, alcadas].filter(Boolean).join(' · ') };
+    });
+  });
+  protected readonly valorNovo = computed(() => lerDecimal(this.novoValor()));
+  protected readonly combinacoes = computed<Combinacao[]>(() => {
+    const id = this.novoAprovador();
+    const deps = this.apoio().departamentos.filter(d => this.novosDepartamentos().includes(String(d.id)));
+    const fils = this.apoio().filiais.filter(f => this.novasFiliais().includes(String(f.id)));
+    return deps.flatMap(d => fils.map(f => ({
+      idDepartamento: d.id, departamento: d.nome, idFilial: f.id, filial: f.nome,
+      atual: this.lista().find(r => r.idUsuario === id && r.idDepartamento === d.id && r.idFilial === f.id) ?? null,
+    })));
+  });
+  protected readonly conflitos = computed(() => this.combinacoes().filter(c => c.atual).length);
+  protected readonly precisaRevisar = computed(() => this.combinacoes().length >= REVISAR_A_PARTIR);
+  protected readonly faltando = computed(() => {
+    const faltas: string[] = [];
+    if (!this.novoAprovador()) faltas.push('o aprovador');
+    if (!this.novosDepartamentos().length) faltas.push('ao menos um departamento');
+    if (!this.novasFiliais().length) faltas.push('ao menos uma filial');
+    const valor = this.valorNovo();
+    if (valor === null || Number.isNaN(valor) || valor <= 0) faltas.push('o valor máximo');
+    if (this.precisaRevisar() && !this.revisado()) faltas.push('a confirmação do escopo');
+    return faltas;
+  });
+  protected readonly acaoCriar = computed(() => {
+    const novas = this.combinacoes().length - this.conflitos();
+    const atualiza = this.substituir() ? this.conflitos() : 0;
+    if (!novas && atualiza) return `Atualizar ${atualiza} ${atualiza === 1 ? 'alçada' : 'alçadas'}`;
+    return `Criar ${novas} ${novas === 1 ? 'alçada' : 'alçadas'}${atualiza ? ` e atualizar ${atualiza}` : ''}`;
   });
 
   async ngOnInit(): Promise<void> {
+    this.pessoasServico.listar().then(lista => this.extras.set(new Map(lista.map(p => [p.id, p])))).catch(() => {});
     try {
-      await this.recarregar();
+      const [lista, apoio] = await Promise.all([this.servico.listar(), this.servico.apoio()]);
+      this.lista.set(lista);
+      this.apoio.set(apoio);
     } catch (erro) {
       this.avisos.erro(erro);
     } finally {
@@ -70,88 +194,112 @@ export class Alcadas implements OnInit {
     }
   }
 
+  protected trocarAba(aba: string): void {
+    this.aba.set(aba);
+    this.pagina.set(1);
+  }
+
   protected limparFiltros(): void {
     this.busca.set('');
-    this.situacoes.set(['ativo']);
     this.filiais.set([]);
     this.departamentos.set([]);
   }
 
-  protected novo(): void {
-    this.editando.set(null);
-    this.erros.set({});
-    this.form.reset({ idUsuario: 0, idDepartamento: 0, idFilial: this.apoio().filiais[0]?.id ?? 0, valor: null });
-    this.liberarEscopo(true);
-    this.dialogoAberto.set(true);
+  protected abrir(a: Aprovador): void {
+    this.editandoRegra.set(null);
+    this.idAberto.set(a.idUsuario);
   }
 
-  protected abrir(a: Alcada): void {
-    this.editando.set(a);
-    this.erros.set({});
-    this.form.reset({ idUsuario: a.idUsuario, idDepartamento: a.idDepartamento, idFilial: a.idFilial, valor: a.valor });
-    this.liberarEscopo(false);
-    this.dialogoAberto.set(true);
+  protected editarRegra(r: Alcada): void {
+    this.editandoRegra.set(r.id);
+    this.valorRegra.set(formatarDecimal(r.valor));
   }
 
-  protected async salvar(): Promise<void> {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      this.avisos.info('Confira os campos obrigatórios.');
+  protected async salvarRegra(r: Alcada): Promise<void> {
+    const valor = lerDecimal(this.valorRegra());
+    if (valor === null || Number.isNaN(valor) || valor <= 0) {
+      this.avisos.info('Informe um valor maior que zero, como 15.000,00.');
       return;
     }
-    this.salvando.set(true);
-    this.erros.set({});
+    this.salvandoRegra.set(true);
     try {
-      const v = this.form.getRawValue();
-      const valor = v.valor ?? 0;
-      const atual = this.editando();
-      if (atual) {
-        await this.servico.editarValor(atual.id, valor);
-        this.avisos.sucesso('Alçada atualizada');
-      } else {
-        await this.servico.criar({ idUsuario: v.idUsuario, idDepartamento: v.idDepartamento, idFilial: v.idFilial, valor });
-        this.avisos.sucesso('Alçada criada');
-      }
-      this.dialogoAberto.set(false);
+      await this.servico.editarValor(r.id, valor);
+      this.avisos.sucesso('Valor da alçada atualizado');
+      this.editandoRegra.set(null);
       await this.recarregar();
     } catch (erro) {
-      this.erros.set(errosPorCampo(erro));
       this.avisos.erro(erro);
     } finally {
-      this.salvando.set(false);
+      this.salvandoRegra.set(false);
     }
   }
 
-  protected async alterarSituacao(a: Alcada): Promise<void> {
+  protected async alternarRegra(r: Alcada): Promise<void> {
     try {
-      await this.servico.alterarSituacao(a.id, !a.ativo);
-      this.avisos.sucesso(a.ativo ? 'Alçada inativada' : 'Alçada ativada');
-      this.dialogoAberto.set(false);
+      await this.servico.alterarSituacao(r.id, !r.ativo);
+      this.avisos.sucesso(r.ativo ? 'Alçada inativada' : 'Alçada ativada');
       await this.recarregar();
     } catch (erro) {
       this.avisos.erro(erro);
     }
   }
 
-  protected erro(campo: string): string | undefined {
-    return this.erros()[campo];
+  protected novaAlcada(idUsuario: number | null = null): void {
+    this.idAberto.set(null);
+    this.novoAprovador.set(idUsuario);
+    this.novosDepartamentos.set([]);
+    this.novasFiliais.set([]);
+    this.novoValor.set('');
+    this.novaAtiva.set(true);
+    this.substituir.set(true);
+    this.revisado.set(false);
+    this.tentou.set(false);
+    this.criando.set(true);
   }
 
-  protected invalido(campo: keyof typeof this.form.controls): boolean {
-    const controle = this.form.controls[campo];
-    return (controle.touched && controle.invalid) || !!this.erro(campo);
+  protected escolherRapido(valor: number): void {
+    this.novoValor.set(formatarDecimal(valor));
   }
 
-  private liberarEscopo(liberar: boolean): void {
-    for (const campo of ['idUsuario', 'idDepartamento', 'idFilial'] as const) {
-      if (liberar) this.form.controls[campo].enable();
-      else this.form.controls[campo].disable();
+  protected formatarNovoValor(): void {
+    const valor = this.valorNovo();
+    if (valor !== null && !Number.isNaN(valor)) this.novoValor.set(formatarDecimal(valor));
+  }
+
+  protected async criar(): Promise<void> {
+    this.tentou.set(true);
+    if (this.faltando().length) {
+      this.avisos.info(`Falta ${this.faltando().join(', ')}.`);
+      return;
     }
+    this.enviando.set(true);
+    try {
+      const idUsuario = this.novoAprovador()!;
+      const r = await this.servico.criarLote({
+        idUsuario,
+        departamentos: this.novosDepartamentos().map(Number),
+        filiais: this.novasFiliais().map(Number),
+        valor: this.valorNovo()!,
+        ativo: this.novaAtiva(),
+        substituir: this.substituir(),
+      });
+      const partes = [r.criadas ? `${r.criadas} ${r.criadas === 1 ? 'criada' : 'criadas'}` : '', r.atualizadas ? `${r.atualizadas} ${r.atualizadas === 1 ? 'atualizada' : 'atualizadas'}` : '', r.mantidas ? `${r.mantidas} ${r.mantidas === 1 ? 'mantida' : 'mantidas'}` : ''].filter(Boolean);
+      this.avisos.sucesso(`Alçadas: ${partes.join(', ')}.`);
+      this.criando.set(false);
+      await this.recarregar();
+      this.idAberto.set(idUsuario);
+    } catch (erro) {
+      this.avisos.erro(erro);
+    } finally {
+      this.enviando.set(false);
+    }
+  }
+
+  protected primeiroNome(nome: string): string {
+    return nome.trim().split(/\s+/)[0];
   }
 
   private async recarregar(): Promise<void> {
-    const [lista, apoio] = await Promise.all([this.servico.listar(), this.servico.apoio()]);
-    this.lista.set(lista);
-    this.apoio.set(apoio);
+    this.lista.set(await this.servico.listar());
   }
 }

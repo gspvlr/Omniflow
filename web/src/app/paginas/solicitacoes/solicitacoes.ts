@@ -1,17 +1,52 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth';
 import { AvisosService, errosPorCampo } from '../../core/avisos';
-import { Historico, Opcao, Prioridade, Solicitacao, SolicitacaoDados, SolicitacaoResumo } from '../../core/modelos';
+import { Cotacao, Historico, Opcao, Prioridade, Solicitacao, SolicitacaoDados, SolicitacaoResumo } from '../../core/modelos';
+import { Cabecalho } from '../../shared/cabecalho';
+import { CampoData } from '../../shared/campo-data';
 import { Dialogo } from '../../shared/dialogo';
+import { Icone } from '../../shared/icone';
+import { Exportacao, Exportar } from '../../shared/exportar';
+import { Aba, Abas, LinhasQueCabem, pagina, Paginacao, tamanhoPagina } from '../../shared/lista';
 import { contem, FiltroBusca, FiltroChip, FiltroOpcoes, FiltroPeriodo, noPeriodo, OpcaoFiltro, Periodo, resumoOpcoes } from '../../shared/filtros/filtros';
 import { CompararPropostas } from './comparar-propostas';
+import { prazoDe } from './apresentacao';
+import { AbaDetalhe, AcaoDetalhe, DetalheSolicitacao } from './detalhe-solicitacao';
+import { Previa, PreviaSolicitacao } from './previa-solicitacao';
+import { QuadroSolicitacoes } from './quadro-solicitacoes';
+import { Painel } from '../../shared/painel';
 import { numeroSc, SeloSituacao, situacoesSolicitacao } from '../../shared/situacoes';
+
+const visoes: { id: string; rotulo: string; situacoes: string[] | null; destaque?: boolean }[] = [
+  { id: 'decidir', rotulo: 'Para você decidir', situacoes: ['S'], destaque: true },
+  { id: 'andamento', rotulo: 'Em andamento', situacoes: ['C', 'Q', 'E', 'A'] },
+  { id: 'rascunhos', rotulo: 'Rascunhos', situacoes: ['R'] },
+  { id: 'encerradas', rotulo: 'Encerradas', situacoes: ['O', 'X', 'K'] },
+  { id: 'todas', rotulo: 'Todas', situacoes: null },
+];
+const CHAVE_MODO = 'omniflow.solicitacoes.modo';
+const colunasQuadro = [
+  { id: 'rascunho', rotulo: 'Rascunho', situacoes: ['R'], cor: '--tinta-2' },
+  { id: 'cotacao', rotulo: 'Cotação', situacoes: ['C', 'Q'], cor: '--acao' },
+  { id: 'escolha', rotulo: 'Escolha', situacoes: ['S'], cor: '--acao' },
+  { id: 'aprovacao', rotulo: 'Aprovação', situacoes: ['E', 'X'], cor: '--lavanda-forte' },
+  { id: 'ordem', rotulo: 'Ordem de compra', situacoes: ['A', 'O'], cor: '--sucesso' },
+  { id: 'canceladas', rotulo: 'Canceladas', situacoes: ['K'], cor: '--erro' },
+];
+
+function lerModo(): 'lista' | 'quadro' {
+  try {
+    return localStorage.getItem(CHAVE_MODO) === 'quadro' ? 'quadro' : 'lista';
+  } catch {
+    return 'lista';
+  }
+}
 import { SolicitacoesService } from './solicitacoes.service';
 
 const MODULO_SOLICITACOES = 1;
-const CANCELAVEIS = ['R', 'C', 'Q', 'S', 'X'];
 
 export const prioridades: Record<Prioridade, string> = { BAIXA: 'Baixa', NORMAL: 'Normal', ALTA: 'Alta', URGENTE: 'Urgente' };
 
@@ -39,7 +74,7 @@ const acoesComDetalhe = ['DEVOLVIDA_FILA', 'MAIS_COTACOES', 'APROVACAO', 'REPROV
 
 @Component({
   selector: 'of-solicitacoes',
-  imports: [ReactiveFormsModule, DatePipe, DecimalPipe, Dialogo, SeloSituacao, CompararPropostas, FiltroBusca, FiltroChip, FiltroOpcoes, FiltroPeriodo],
+  imports: [ReactiveFormsModule, DatePipe, Dialogo, SeloSituacao, CompararPropostas, FiltroBusca, FiltroChip, FiltroOpcoes, FiltroPeriodo, Cabecalho, Icone, Abas, Paginacao, DetalheSolicitacao, Exportar, CampoData, Painel, LinhasQueCabem, QuadroSolicitacoes, PreviaSolicitacao],
   templateUrl: './solicitacoes.html',
   styleUrl: './solicitacoes.css',
 })
@@ -52,30 +87,59 @@ export class Solicitacoes implements OnInit {
   protected readonly numeroSc = numeroSc;
   protected readonly prioridades = prioridades;
   protected readonly resumo = resumoOpcoes;
-  protected readonly opcoesSituacao: OpcaoFiltro[] = Object.entries(situacoesSolicitacao).map(([id, s]) => ({ id, texto: s.rotulo }));
   protected readonly opcoesPrioridade: OpcaoFiltro[] = Object.entries(prioridades).map(([id, texto]) => ({ id, texto }));
 
   protected readonly lista = signal<SolicitacaoResumo[]>([]);
   protected readonly carregando = signal(true);
   protected readonly busca = signal('');
-  protected readonly filtroSituacoes = signal<string[]>([]);
+  protected readonly filtroDepartamentos = signal<string[]>([]);
   protected readonly filtroPrioridades = signal<string[]>([]);
   protected readonly periodo = signal<Periodo | null>(null);
+  readonly visao = input<string>();
+  readonly sc = input<string>();
+  protected readonly naoLidas = signal(new Map<number, number>());
+  protected readonly modo = signal(lerModo());
+  protected readonly abaDetalhe = signal<AbaDetalhe>('resumo');
+  protected readonly linhasAuto = signal(0);
+  protected readonly previa = signal<Previa | null>(null);
+  protected readonly prazo = prazoDe;
+  private esperaPrevia?: ReturnType<typeof setTimeout>;
+  protected readonly quadro = computed(() =>
+    colunasQuadro.map(c => ({ ...c, itens: this.base().filter(s => c.situacoes.includes(s.situacao)) })));
+  protected readonly escolhida = signal<string | null>(null);
+  protected readonly pagina = signal(1);
+  protected readonly porPagina = signal(0);
   protected readonly temFiltro = computed(() =>
-    !!this.busca() || this.filtroSituacoes().length > 0 || this.filtroPrioridades().length > 0 || !!this.periodo());
-  protected readonly filtrada = computed(() => {
+    !!this.busca() || this.filtroDepartamentos().length > 0 || this.filtroPrioridades().length > 0 || !!this.periodo());
+  protected readonly opcoesDepartamento = computed(() =>
+    [...new Map(this.lista().map(s => [String(s.idDepartamento), s.departamento])).entries()]
+      .map(([id, texto]) => ({ id, texto }))
+      .sort((a, b) => a.texto.localeCompare(b.texto, 'pt-BR')));
+  protected readonly base = computed(() => {
     const busca = this.busca().trim();
     return this.lista().filter(s =>
       (!busca || numeroSc(s.numero).includes(busca.toUpperCase()) || String(s.numero) === busca || contem(s.titulo, busca) || contem(s.departamento, busca)) &&
-      (this.filtroSituacoes().length === 0 || this.filtroSituacoes().includes(s.situacao)) &&
+      (this.filtroDepartamentos().length === 0 || this.filtroDepartamentos().includes(String(s.idDepartamento))) &&
       (this.filtroPrioridades().length === 0 || this.filtroPrioridades().includes(s.prioridade)) &&
       noPeriodo(s.dataCriacao, this.periodo()));
   });
+  protected readonly abas = computed<Aba[]>(() =>
+    visoes.map(v => ({ id: v.id, rotulo: v.rotulo, destaque: v.destaque, quantidade: this.base().filter(s => !v.situacoes || v.situacoes.includes(s.situacao)).length })));
+  protected readonly aba = computed(() =>
+    this.escolhida() ?? this.visao() ?? (this.lista().some(s => s.situacao === 'S') ? 'decidir' : 'todas'));
+  protected readonly filtrada = computed(() => {
+    const situacoes = visoes.find(v => v.id === this.aba())?.situacoes;
+    return this.base().filter(s => !situacoes || situacoes.includes(s.situacao));
+  });
+  protected readonly paginaAtual = computed(() => pagina(this.filtrada(), this.pagina(), tamanhoPagina(this.porPagina(), this.linhasAuto())));
   protected readonly departamentos = signal<Opcao[]>([]);
   protected readonly filiais = computed(() => this.auth.filiaisDoModulo(MODULO_SOLICITACOES));
 
   protected readonly detalhe = signal<Solicitacao | null>(null);
   protected readonly historico = signal<Historico[]>([]);
+  protected readonly propostasDetalhe = signal<Cotacao[]>([]);
+  protected readonly rotuloAcaoFn = (acao: string) => this.rotuloAcao(acao);
+  protected readonly mostraDetalheFn = (acao: string) => this.mostraDetalhe(acao);
   protected readonly acaoMotivo = signal<'cancelar' | 'pedir' | null>(null);
   protected readonly motivo = signal('');
   protected readonly comparando = signal<Solicitacao | null>(null);
@@ -83,6 +147,19 @@ export class Solicitacoes implements OnInit {
   protected readonly editandoId = signal<number | null>(null);
   protected readonly salvando = signal(false);
   protected readonly erros = signal<Record<string, string>>({});
+  protected readonly etapasForm = [
+    { n: 1, titulo: 'Identificação', descricao: 'O quê, para quando e onde' },
+    { n: 2, titulo: 'Itens', descricao: 'O que comprar e quanto' },
+    { n: 3, titulo: 'Revisão', descricao: 'Conferir e enviar' },
+  ];
+  protected readonly etapa = signal(1);
+  protected readonly etapaMaxima = signal(1);
+  protected readonly tentouEtapa = signal(false);
+  private readonly versaoForm = signal(0);
+  protected readonly pendencias = computed(() => {
+    this.versaoForm();
+    return this.pendenciasDa(this.etapa());
+  });
 
   protected readonly form = this.fb.group({
     titulo: ['', [Validators.required, Validators.maxLength(150)]],
@@ -99,15 +176,55 @@ export class Solicitacoes implements OnInit {
     return this.form.controls.itens;
   }
 
+  private readonly router = inject(Router);
+
+  constructor() {
+    const relogio = setInterval(() => this.carregarNaoLidas(), 30000);
+    inject(DestroyRef).onDestroy(() => clearInterval(relogio));
+  }
+
   async ngOnInit(): Promise<void> {
     this.departamentos.set(await this.servico.departamentos().catch(() => []));
     await this.carregar();
+    const sc = Number(this.sc());
+    if (sc) await this.abrir(sc);
+  }
+
+  protected linkDe(id: number): string {
+    return `${location.origin}/solicitacoes?sc=${id}`;
+  }
+
+  protected fecharDetalhe(): void {
+    this.detalhe.set(null);
+    this.router.navigate([], { queryParams: { sc: null }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
+  protected acaoDetalhe(s: Solicitacao, acao: AcaoDetalhe): void {
+    if (acao === 'enviar') this.enviar(s);
+    else if (acao === 'editar') this.editar(s);
+    else if (acao === 'comparar') this.comparando.set(s);
+    else if (acao === 'cancelar' || acao === 'pedir') {
+      this.motivo.set('');
+      this.acaoMotivo.set(acao);
+    } else this.executarSimples(s, acao);
+  }
+
+  protected atualizarNaoLidas(id: number, quantidade: number): void {
+    this.naoLidas.update(mapa => new Map(mapa).set(id, quantidade));
+  }
+
+  private async carregarNaoLidas(): Promise<void> {
+    try {
+      const lista = await this.servico.naoLidas();
+      this.naoLidas.set(new Map(lista.map(n => [n.idSolicitacao, n.quantidade])));
+    } catch {}
   }
 
   protected async carregar(): Promise<void> {
     this.carregando.set(true);
     try {
       this.lista.set(await this.servico.listar(''));
+      this.carregarNaoLidas();
     } catch (erro) {
       this.avisos.erro(erro);
     } finally {
@@ -115,20 +232,67 @@ export class Solicitacoes implements OnInit {
     }
   }
 
+  protected trocarModo(modo: 'lista' | 'quadro'): void {
+    this.modo.set(modo);
+    this.esconderPrevia();
+    try {
+      localStorage.setItem(CHAVE_MODO, modo);
+    } catch {}
+  }
+
+  protected mostrarPrevia(evento: MouseEvent, s: SolicitacaoResumo): void {
+    clearTimeout(this.esperaPrevia);
+    const linha = evento.currentTarget as HTMLElement;
+    this.esperaPrevia = setTimeout(() => {
+      if (!linha.matches(':hover')) return;
+      const celula = (linha.querySelector('.sol-c-titulo') as HTMLElement | null) ?? linha;
+      const caixa = celula.getBoundingClientRect();
+      const acima = caixa.bottom + 250 > innerHeight;
+      this.previa.set({
+        s,
+        x: Math.min(caixa.left + 12, innerWidth - 336),
+        y: acima ? innerHeight - caixa.top + 6 : caixa.bottom + 6,
+        acima,
+      });
+    }, 650);
+  }
+
+  protected esconderPrevia(): void {
+    clearTimeout(this.esperaPrevia);
+    if (this.previa()) this.previa.set(null);
+  }
+
+  protected trocarAba(id: string): void {
+    this.escolhida.set(id);
+    this.pagina.set(1);
+  }
+
+  protected readonly dadosExportacao = (): Exportacao => ({
+    nome: `solicitacoes-${this.aba()}`,
+    titulo: `Minhas solicitações · ${this.abas().find(a => a.id === this.aba())?.rotulo ?? ''}`,
+    cabecalhos: ['Número', 'Título', 'Departamento', 'Filial', 'Prioridade', 'Necessidade', 'Criada em', 'Situação'],
+    linhas: (this.modo() === 'quadro' ? this.base() : this.filtrada()).map(s => [numeroSc(s.numero), s.titulo, s.departamento, s.filial, prioridades[s.prioridade],
+      s.dataNecessidade?.slice(0, 10).split('-').reverse().join('/'), s.dataCriacao.slice(0, 10).split('-').reverse().join('/'), situacoesSolicitacao[s.situacao]?.rotulo ?? s.situacao]),
+  });
+
   protected limparFiltros(): void {
     this.busca.set('');
-    this.filtroSituacoes.set([]);
+    this.filtroDepartamentos.set([]);
     this.filtroPrioridades.set([]);
     this.periodo.set(null);
   }
 
-  protected async abrir(id: number): Promise<void> {
+  protected async abrir(id: number, aba: AbaDetalhe = 'resumo'): Promise<void> {
+    this.esconderPrevia();
     try {
+      this.abaDetalhe.set(aba);
       this.acaoMotivo.set(null);
       this.motivo.set('');
       const [solicitacao, historico] = await Promise.all([this.servico.obter(id), this.servico.historico(id)]);
       this.historico.set(historico);
+      this.propostasDetalhe.set(['S', 'E', 'A', 'O', 'X'].includes(solicitacao.situacao) ? await this.servico.propostas(id).catch(() => []) : []);
       this.detalhe.set(solicitacao);
+      this.router.navigate([], { queryParams: { sc: id }, queryParamsHandling: 'merge', replaceUrl: true });
     } catch (erro) {
       this.avisos.erro(erro);
     }
@@ -143,9 +307,10 @@ export class Solicitacoes implements OnInit {
   }
 
   protected async aposEscolha(): Promise<void> {
+    const id = this.comparando()?.id;
     this.comparando.set(null);
-    this.detalhe.set(null);
     await this.carregar();
+    if (id && this.detalhe()) await this.abrir(id);
   }
 
   protected async executarSimples(s: Solicitacao, acao: 'puxar' | 'reabrir'): Promise<void> {
@@ -154,10 +319,6 @@ export class Solicitacoes implements OnInit {
     } else {
       await this.executar(() => this.servico.reabrir(s.id), 'Escolha reaberta');
     }
-  }
-
-  protected podeCancelar(s: Solicitacao): boolean {
-    return CANCELAVEIS.includes(s.situacao);
   }
 
   protected novo(): void {
@@ -182,6 +343,55 @@ export class Solicitacoes implements OnInit {
     this.prepararForm({ ...s, dataNecessidade: s.dataNecessidade.slice(0, 10) });
   }
 
+  protected continuar(): void {
+    this.versaoForm.update(v => v + 1);
+    if (this.pendenciasDa(this.etapa()).length) {
+      this.tentouEtapa.set(true);
+      return;
+    }
+    this.tentouEtapa.set(false);
+    this.etapa.update(e => Math.min(e + 1, 3));
+    this.etapaMaxima.update(m => Math.max(m, this.etapa()));
+  }
+
+  protected voltar(): void {
+    this.tentouEtapa.set(false);
+    this.etapa.update(e => Math.max(e - 1, 1));
+  }
+
+  protected irPara(n: number): void {
+    if (n > this.etapaMaxima()) return;
+    this.tentouEtapa.set(false);
+    this.etapa.set(n);
+  }
+
+  protected nomeDepartamento(id: number): string {
+    return this.departamentos().find(d => d.id === id)?.nome ?? '—';
+  }
+
+  protected nomeFilial(id: number): string {
+    return this.filiais().find(f => f.id === id)?.nome ?? '—';
+  }
+
+  private pendenciasDa(etapa: number): string[] {
+    const c = this.form.controls;
+    if (etapa === 1) {
+      return [
+        !c.titulo.value.trim() ? 'Título' : '',
+        !c.dataNecessidade.value ? 'Data de necessidade' : '',
+        !c.idDepartamento.value ? 'Departamento' : '',
+        !c.idFilial.value ? 'Filial' : '',
+      ].filter(Boolean);
+    }
+    if (etapa === 2) {
+      return this.itens.controls.flatMap((item, i) => [
+        !String(item.get('descricao')?.value ?? '').trim() ? `Descrição do item ${i + 1}` : '',
+        !(Number(item.get('quantidade')?.value) > 0) ? `Quantidade do item ${i + 1}` : '',
+      ]).filter(Boolean);
+    }
+    return [];
+  }
+
   protected adicionarItem(): void {
     this.itens.push(this.novoItem());
   }
@@ -191,8 +401,11 @@ export class Solicitacoes implements OnInit {
   }
 
   protected async salvar(enviarDepois: boolean): Promise<void> {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
+    const etapaComFalta = [1, 2].find(e => this.pendenciasDa(e).length);
+    if (etapaComFalta) {
+      this.etapa.set(etapaComFalta);
+      this.tentouEtapa.set(true);
+      this.versaoForm.update(v => v + 1);
       return;
     }
     this.salvando.set(true);
@@ -210,7 +423,11 @@ export class Solicitacoes implements OnInit {
       this.formAberto.set(false);
       await this.carregar();
     } catch (erro) {
-      this.erros.set(errosPorCampo(erro));
+      const erros = errosPorCampo(erro);
+      this.erros.set(erros);
+      const chaves = Object.keys(erros);
+      if (chaves.some(c => !c.startsWith('itens'))) this.etapa.set(1);
+      else if (chaves.length) this.etapa.set(2);
       this.avisos.erro(erro);
     } finally {
       this.salvando.set(false);
@@ -242,14 +459,19 @@ export class Solicitacoes implements OnInit {
     try {
       await acao();
       this.avisos.sucesso(mensagem);
-      this.detalhe.set(null);
+      this.acaoMotivo.set(null);
+      const aberto = this.detalhe()?.id;
       await this.carregar();
+      if (aberto) await this.abrir(aberto);
     } catch (erro) {
       this.avisos.erro(erro);
     }
   }
 
   private prepararForm(dados: SolicitacaoDados): void {
+    this.etapa.set(1);
+    this.etapaMaxima.set(this.editandoId() ? 3 : 1);
+    this.tentouEtapa.set(false);
     this.erros.set({});
     this.itens.clear();
     dados.itens.forEach(() => this.itens.push(this.novoItem()));

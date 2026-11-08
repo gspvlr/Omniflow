@@ -1,40 +1,80 @@
-<div class="shl" [class.shl-menu-aberto]="menuAberto()">
-  <aside class="shl-lateral vidro" aria-label="Menu principal">
+<div class="shl" [class.shl-menu-aberto]="menuAberto()" [class.shl-fixo]="fixo()" [class.shl-compacto]="compacto()">
+  <div class="shl-vaga">
+  <aside class="shl-lateral vidro" [class.shl-flutuando]="expandido() && !fixo()" aria-label="Menu principal"
+    (pointerenter)="passar(true)" (pointerleave)="passar(false)" (focusin)="passar(true)" (focusout)="sairFoco($event)">
     <div class="shl-marca">
-      <of-marca [altura]="26" />
+      <of-marca [altura]="26" [soSimbolo]="compacto()" />
     </div>
     <nav class="shl-nav">
+      <a class="shl-item" routerLink="/" routerLinkActive="shl-ativo" [routerLinkActiveOptions]="{ exact: true }" (click)="menuAberto.set(false)">
+        <span class="shl-icone"><of-icone nome="casa" /></span><span class="shl-rotulo">Início</span>
+      </a>
       @for (grupo of auth.menu(); track grupo.grupo) {
-        <p class="shl-grupo">{{ grupo.grupo }}</p>
-        @for (item of grupo.itens; track item.idModulo) {
-          <a class="shl-item" [routerLink]="item.url" routerLinkActive="shl-ativo" (click)="menuAberto.set(false)">{{ item.modulo }}</a>
-        }
+        @let aberto = grupoAberto(grupo);
+        <button type="button" class="shl-grupo" [attr.aria-expanded]="aberto" [attr.tabindex]="compacto() ? -1 : null" (click)="alternarGrupo(grupo.grupo)">
+          <span class="shl-rotulo">{{ grupo.grupo }}</span>
+          <of-icone class="shl-grupo-seta" nome="direita" />
+        </button>
+        <div class="shl-sub" [class.shl-sub-fechado]="!aberto && !compacto()" [attr.inert]="!aberto && !compacto() ? '' : null">
+          <div class="shl-sub-itens">
+            @for (item of grupo.itens; track item.idModulo) {
+              <a class="shl-item" [routerLink]="item.url" routerLinkActive="shl-ativo" (click)="menuAberto.set(false)">
+                <span class="shl-icone"><of-icone [nome]="icone(item.icone)" /></span><span class="shl-rotulo">{{ item.modulo }}</span>
+              </a>
+            }
+          </div>
+        </div>
       }
     </nav>
+    <button type="button" class="shl-recolher" [attr.aria-pressed]="fixo()" (click)="alternarFixo()"
+      [attr.data-dica]="fixo() ? 'Recolher menu\nVolta a abrir só ao passar o mouse (Ctrl+B)' : 'Fixar menu aberto\nO menu fica aberto ao lado da tela (Ctrl+B)'">
+      <span class="shl-icone"><of-icone [nome]="fixo() ? 'recolher' : 'pino'" /></span><span class="shl-rotulo">{{ fixo() ? 'Recolher menu' : 'Fixar menu aberto' }}</span>
+    </button>
   </aside>
+  </div>
   <div class="shl-veu" (click)="menuAberto.set(false)" aria-hidden="true"></div>
 
   <div class="shl-principal">
     <header class="shl-topo">
       <button type="button" class="btn btn-icone shl-abrir" aria-label="Abrir menu" (click)="menuAberto.set(true)">☰</button>
       <span class="shl-espaco"></span>
-      <button type="button" class="btn btn-icone" [attr.aria-label]="tema.tema() === 'claro' ? 'Usar tema escuro' : 'Usar tema claro'" (click)="tema.alternar()">
-        {{ tema.tema() === 'claro' ? '☾' : '☀' }}
+      <button type="button" class="btn btn-icone" [attr.aria-label]="tema.tema() === 'claro' ? 'Usar tema escuro' : 'Usar tema claro'"
+        [attr.data-dica]="tema.tema() === 'claro' ? 'Tema escuro' : 'Tema claro'" (click)="tema.alternar()">
+        <of-icone [nome]="tema.tema() === 'claro' ? 'lua' : 'sol'" />
       </button>
       @if (auth.usuario(); as usuario) {
         <span class="shl-conta">
-          <button type="button" class="shl-usuario" [attr.aria-expanded]="contaAberta()" aria-haspopup="menu" (click)="contaAberta.set(!contaAberta())">
-            <span class="shl-avatar" aria-hidden="true">{{ iniciais(usuario.nome) }}</span>
+          <button type="button" class="shl-usuario" [attr.aria-expanded]="contaAberta()" aria-haspopup="menu" (click)="abrirConta()">
+            <span class="shl-avatar" aria-hidden="true">
+              @if (usuario.foto) { <img [src]="usuario.foto" alt="" /> } @else { {{ iniciais(usuario.nome) }} }
+            </span>
             <span class="shl-nome">{{ usuario.nome }}</span>
-            <span class="shl-seta" aria-hidden="true">▾</span>
+            <of-icone class="shl-seta" nome="direita" />
           </button>
           @if (contaAberta()) {
+            @let p = perfil.perfil();
             <span class="shl-fora" (click)="contaAberta.set(false)" aria-hidden="true"></span>
-            <span class="shl-menu-conta surgir" role="menu">
-              <span class="shl-menu-email">{{ usuario.email }}</span>
-              <button type="button" role="menuitem" (click)="contaAberta.set(false); senhaAberta.set(true)">Alterar senha</button>
-              <button type="button" role="menuitem" class="shl-sair" (click)="auth.sair()">Sair</button>
-            </span>
+            <div class="shl-menu-conta pop-entrar" role="menu" aria-label="Sua conta" (keydown.escape)="contaAberta.set(false)">
+              <div class="shl-cartao">
+                <button type="button" class="shl-cartao-foto" aria-label="Alterar foto" data-dica="Alterar foto" (click)="contaAberta.set(false); fotoAberta.set(true)">
+                  @if (usuario.foto) { <img [src]="usuario.foto" alt="" /> } @else { <span>{{ iniciais(usuario.nome) }}</span> }
+                  <span class="shl-cartao-camera"><of-icone nome="camera" /></span>
+                </button>
+                <div class="shl-cartao-texto">
+                  <strong>{{ usuario.nome }}</strong>
+                  <span>{{ p?.cargo || 'Cargo não informado' }}</span>
+                  @if (ondeTrabalha()) { <small>{{ ondeTrabalha() }}</small> }
+                </div>
+              </div>
+              <dl class="shl-dados">
+                <div><dt aria-label="E-mail"><of-icone nome="email" /></dt><dd>{{ usuario.email }}</dd></div>
+                <div><dt aria-label="Telefone"><of-icone nome="telefone" /></dt>
+                  <dd>{{ p?.celular ? telefone(p?.celular) : p?.telefone ? telefone(p?.telefone) : 'Sem telefone cadastrado' }}</dd></div>
+              </dl>
+              <a role="menuitem" class="shl-opcao" routerLink="/configuracoes" (click)="contaAberta.set(false)"><of-icone nome="usuario" /> Meu perfil</a>
+              <a role="menuitem" class="shl-opcao" routerLink="/configuracoes" [queryParams]="{ secao: 'preferencias' }" (click)="contaAberta.set(false)"><of-icone nome="engrenagem" /> Configurações</a>
+              <button type="button" role="menuitem" class="shl-opcao shl-sair" (click)="auth.sair()"><of-icone nome="sair" /> Sair</button>
+            </div>
           }
         </span>
       }
@@ -46,3 +86,4 @@
 </div>
 
 <of-alterar-senha [aberto]="senhaAberta() || !!auth.usuario()?.trocarSenha" [obrigatoria]="!!auth.usuario()?.trocarSenha" (fechado)="senhaAberta.set(false)" />
+<of-foto-perfil [aberto]="fotoAberta()" (fechado)="fotoAberta.set(false)" />

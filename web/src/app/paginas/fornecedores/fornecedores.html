@@ -1,109 +1,207 @@
 <section class="frn surgir">
-  <header class="frn-topo">
-    <h1 class="titulo-pagina">Fornecedores</h1>
-    <button type="button" class="btn btn-primario" (click)="novo()">Novo fornecedor</button>
-  </header>
+  <of-cabecalho eyebrow="Cadastros" titulo="Fornecedores" [modulo]="13">
+    <of-exportar [dados]="dadosExportacao" [desabilitado]="filtrada().length === 0" />
+    <button type="button" class="btn btn-primario" (click)="novo()"><of-icone nome="mais" /> Novo fornecedor</button>
+  </of-cabecalho>
 
-  <div class="frn-filtros">
-    <of-filtro-busca placeholder="Buscar razão social, fantasia, contato ou CPF/CNPJ" [(valor)]="busca" />
-    <of-filtro-chip rotulo="Situação" [resumo]="resumo(opcoesSituacao, situacoes())" (limpar)="situacoes.set([])">
-      <of-filtro-opcoes [opcoes]="opcoesSituacao" [(marcados)]="situacoes" />
-    </of-filtro-chip>
-    <of-filtro-chip rotulo="Tipo" [resumo]="resumo(opcoesTipo, tipos())" (limpar)="tipos.set([])">
-      <of-filtro-opcoes [opcoes]="opcoesTipo" [(marcados)]="tipos" />
-    </of-filtro-chip>
-    @if (temFiltro()) {
-      <button type="button" class="btn btn-fantasma frn-limpar" (click)="limparFiltros()">× Limpar</button>
-    }
-  </div>
+  <div class="frn-painel vidro">
+    <div class="frn-visoes">
+      <of-abas rotulo="Situação dos fornecedores" [abas]="abas()" [ativa]="aba()" (ativaChange)="trocarAba($event)" />
+    </div>
+    <div class="frn-filtros">
+      <of-filtro-busca placeholder="Buscar razão social, fantasia, contato, categoria ou CPF/CNPJ" [(valor)]="busca" />
+      <span class="frn-chips">
+        <of-barra-filtros chave="cadastros.fornecedores" [podeLimpar]="temFiltro()" (limpar)="limparFiltros()">
+          <of-filtro-chip chave="categoria" rotulo="Categoria" [resumo]="resumo(opcoesCategoria(), categorias())" (limpar)="categorias.set([])">
+            <of-filtro-opcoes [opcoes]="opcoesCategoria()" [(marcados)]="categorias" />
+          </of-filtro-chip>
+          <of-filtro-chip chave="tipo" rotulo="Tipo" [resumo]="resumo(opcoesTipo, tipos())" (limpar)="tipos.set([])">
+            <of-filtro-opcoes [opcoes]="opcoesTipo" [(marcados)]="tipos" />
+          </of-filtro-chip>
+          <of-filtro-chip chave="uf" rotulo="UF" [padrao]="false" [resumo]="resumo(opcoesUf(), ufs())" (limpar)="ufs.set([])">
+            <of-filtro-opcoes [opcoes]="opcoesUf()" [(marcados)]="ufs" />
+          </of-filtro-chip>
+          <of-filtro-chip chave="condicao" rotulo="Condição de pagamento" [padrao]="false" [resumo]="resumo(opcoesCondicao(), condicoes())" (limpar)="condicoes.set([])">
+            <of-filtro-opcoes [opcoes]="opcoesCondicao()" [(marcados)]="condicoes" />
+          </of-filtro-chip>
+        </of-barra-filtros>
+      </span>
+    </div>
 
-  <div class="frn-lista vidro">
-    @if (carregando()) {
-      <p class="frn-vazio">Carregando…</p>
-    } @else if (filtrada().length === 0) {
-      <p class="frn-vazio">Nenhum fornecedor com esses filtros.</p>
-    } @else {
-      <table class="frn-tabela">
-        <thead>
-          <tr>
-            <th>Fornecedor</th>
-            <th class="frn-opcional">CPF/CNPJ</th>
-            <th class="frn-opcional">Contato</th>
-            <th>Situação</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (f of filtrada(); track f.id) {
-            <tr tabindex="0" [class.frn-inativo]="!f.ativo" (click)="abrir(f)" (keydown.enter)="abrir(f)">
-              <td class="frn-c-fornecedor">
-                <span class="frn-nome">{{ f.nomeFantasia || f.razaoSocial }}</span>
-                @if (f.nomeFantasia) { <span class="frn-sub">{{ f.razaoSocial }}</span> }
-                <span class="frn-sub mono frn-so-celular">{{ formatarDocumento(f.documento) }}</span>
-              </td>
-              <td class="mono frn-opcional frn-nowrap">{{ formatarDocumento(f.documento) }}</td>
-              <td class="frn-opcional">
-                <span>{{ f.contato || '—' }}</span>
-                @if (f.email || f.telefone) {
-                  <span class="frn-sub">{{ f.email }}@if (f.email && f.telefone) { · }{{ formatarTelefone(f.telefone) }}</span>
-                }
-              </td>
-              <td class="frn-c-situacao">
-                <span [class]="f.ativo ? 'selo selo-sucesso' : 'selo selo-neutro'">{{ f.ativo ? 'Ativo' : 'Inativo' }}</span>
-              </td>
+    <div class="frn-lista" (ofLinhasQueCabem)="linhasAuto.set($event)">
+      @if (carregando()) {
+        <p class="frn-vazio">Carregando…</p>
+      } @else if (filtrada().length === 0) {
+        <div class="frn-vazio">
+          <of-icone nome="caminhao" />
+          <strong>Nenhum fornecedor nesta visão</strong>
+          <span>Troque a aba ou ajuste a busca e os filtros.</span>
+        </div>
+      } @else {
+        <table class="frn-tabela">
+          <thead>
+            <tr>
+              <th>Fornecedor</th>
+              <th>Categoria</th>
+              <th class="frn-opcional">CPF/CNPJ</th>
+              <th class="frn-opcional">Contato</th>
+              <th class="frn-opcional frn-direita">Entrega</th>
+              <th>Situação</th>
             </tr>
-          }
-        </tbody>
-      </table>
-    }
+          </thead>
+          <tbody>
+            @for (f of paginaAtual(); track f.id) {
+              <tr tabindex="0" [class.frn-inativo]="!f.ativo" (click)="abrir(f)" (keydown.enter)="abrir(f)">
+                <td>
+                  <span class="frn-nome">{{ f.nomeFantasia || f.razaoSocial }}</span>
+                  <span class="frn-sub">{{ f.nomeFantasia ? f.razaoSocial : '' }}{{ f.nomeFantasia && f.cidade ? ' · ' : '' }}{{ f.cidade ? f.cidade + (f.uf ? '/' + f.uf : '') : '' }}</span>
+                </td>
+                <td>
+                  @if (f.categoria) { <span class="frn-categoria"><of-icone nome="etiqueta" /> {{ f.categoria }}</span> } @else { <span class="frn-sub">—</span> }
+                </td>
+                <td class="mono frn-opcional frn-nowrap">{{ formatarDocumento(f.documento) }}</td>
+                <td class="frn-opcional">
+                  <span class="frn-nome">{{ f.contato || '—' }}</span>
+                  <span class="frn-sub num">{{ f.telefone ? formatarTelefone(f.telefone) : f.email || '' }}</span>
+                </td>
+                <td class="frn-opcional frn-direita frn-nowrap">
+                  <span class="frn-nome num">{{ f.prazoEntregaDias !== null ? f.prazoEntregaDias + (f.prazoEntregaDias === 1 ? ' dia' : ' dias') : '—' }}</span>
+                  @if (f.condicaoPagamento) { <span class="frn-sub">{{ f.condicaoPagamento }}</span> }
+                </td>
+                <td class="frn-c-situacao">
+                  <span [class]="f.ativo ? 'selo selo-sucesso' : 'selo selo-neutro'">{{ f.ativo ? 'Ativo' : 'Inativo' }}</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+    <of-paginacao [total]="filtrada().length" [(pagina)]="pagina" [(porPagina)]="porPagina" [auto]="linhasAuto()" />
   </div>
 </section>
 
-<of-dialogo [titulo]="editando() ? (editando()!.nomeFantasia || editando()!.razaoSocial) : 'Novo fornecedor'" [aberto]="dialogoAberto()" (fechado)="dialogoAberto.set(false)">
-  <form class="frn-form" [formGroup]="form" (ngSubmit)="salvar()">
-    <div class="frn-grade">
-      <label class="campo frn-largo" [class.invalido]="invalido('razaoSocial')">
-        <span>Razão social</span>
-        <input formControlName="razaoSocial" maxlength="150" autocomplete="off" />
-        @if (erro('razaoSocial')) { <small class="erro-campo">{{ erro('razaoSocial') }}</small> }
-      </label>
-      <label class="campo" [class.invalido]="invalido('nomeFantasia')">
-        <span>Nome fantasia</span>
-        <input formControlName="nomeFantasia" maxlength="150" autocomplete="off" />
-        @if (erro('nomeFantasia')) { <small class="erro-campo">{{ erro('nomeFantasia') }}</small> }
-      </label>
-      <label class="campo" [class.invalido]="invalido('documento')">
-        <span>CPF ou CNPJ</span>
-        <input formControlName="documento" inputmode="numeric" placeholder="Só os números" (input)="mascarar('documento', $event)" />
-        @if (erro('documento')) { <small class="erro-campo">{{ erro('documento') }}</small> }
-      </label>
-      <label class="campo" [class.invalido]="invalido('contato')">
-        <span>Contato</span>
-        <input formControlName="contato" maxlength="100" autocomplete="off" />
-        @if (erro('contato')) { <small class="erro-campo">{{ erro('contato') }}</small> }
-      </label>
-      <label class="campo" [class.invalido]="invalido('telefone')">
-        <span>Telefone</span>
-        <input formControlName="telefone" inputmode="tel" placeholder="(41) 3333-0000" (input)="mascarar('telefone', $event)" />
-        @if (erro('telefone')) { <small class="erro-campo">{{ erro('telefone') }}</small> }
-      </label>
-      <label class="campo frn-largo" [class.invalido]="invalido('email')">
-        <span>E-mail</span>
-        <input type="email" formControlName="email" maxlength="150" autocomplete="off" />
-        @if (erro('email')) { <small class="erro-campo">{{ erro('email') }}</small> }
-      </label>
-    </div>
-    @if (editando(); as f) {
-      <p class="frn-rodape-info">Criado em {{ f.dataCriacao | date: 'dd/MM/yyyy' }}. Inativo, sai da busca de cotação; propostas e OCs antigas continuam valendo.</p>
-    } @else {
-      <p class="frn-rodape-info">O e-mail e o contato vão para a ordem de compra e recebem o link de confirmação.</p>
-    }
-  </form>
+<datalist id="frn-categorias">@for (c of sugestoesCategoria(); track c) { <option [value]="c"></option> }</datalist>
+<datalist id="frn-condicoes">@for (c of sugestoesCondicao; track c) { <option [value]="c"></option> }</datalist>
+
+<of-dialogo [titulo]="editando() ? 'Editar fornecedor' : 'Novo fornecedor'" [subtitulo]="editando() ? editando()!.razaoSocial : 'Quem recebe pedidos de cotação e ordens de compra'"
+  [selo]="editando() ? formatarDocumento(editando()!.documento) : null" [modo]="editando() ? 'Edição' : 'Cadastro'" [obrigatorios]="true"
+  [largo]="true" [aberto]="dialogoAberto()" (fechado)="dialogoAberto.set(false)">
+  <div class="frn-dialogo">
+    <form class="frn-form" [formGroup]="form" (submit)="$event.preventDefault(); salvar()">
+      <section class="form-secao">
+        <h3 class="form-titulo"><span class="form-indice">01</span> Identificação</h3>
+        <div class="form-grade">
+          <label class="campo obrigatorio fg-2" [class.invalido]="invalido('documento')">
+            <span>CPF ou CNPJ</span>
+            <input formControlName="documento" class="mono" inputmode="numeric" placeholder="Só os números" (input)="mascarar('documento', $event)" />
+            @if (erro('documento')) { <small class="erro-campo">{{ erro('documento') }}</small> }
+          </label>
+          <label class="campo obrigatorio fg-4" [class.invalido]="invalido('razaoSocial')">
+            <span>Razão social</span>
+            <input formControlName="razaoSocial" maxlength="150" autocomplete="off" />
+            @if (erro('razaoSocial')) { <small class="erro-campo">{{ erro('razaoSocial') }}</small> }
+          </label>
+          <label class="campo fg-4" [class.invalido]="invalido('nomeFantasia')">
+            <span>Nome fantasia</span>
+            <input formControlName="nomeFantasia" maxlength="150" autocomplete="off" placeholder="Como o fornecedor é conhecido" />
+          </label>
+          <label class="campo fg-2" [class.invalido]="invalido('inscricaoEstadual')">
+            <span>Inscrição estadual</span>
+            <input formControlName="inscricaoEstadual" class="mono" maxlength="20" autocomplete="off" placeholder="Ou ISENTO" />
+            @if (erro('inscricaoEstadual')) { <small class="erro-campo">{{ erro('inscricaoEstadual') }}</small> }
+          </label>
+        </div>
+      </section>
+
+      <section class="form-secao">
+        <h3 class="form-titulo"><span class="form-indice">02</span> Comercial</h3>
+        <div class="form-grade">
+          <label class="campo fg-2" [class.invalido]="invalido('categoria')">
+            <span>Categoria</span>
+            <input formControlName="categoria" list="frn-categorias" maxlength="60" autocomplete="off" placeholder="Ex.: Informática" />
+          </label>
+          <label class="campo fg-2" [class.invalido]="invalido('condicaoPagamento')">
+            <span>Condição de pagamento</span>
+            <input formControlName="condicaoPagamento" list="frn-condicoes" maxlength="60" autocomplete="off" placeholder="Ex.: 30/60 dias" />
+          </label>
+          <label class="campo fg-2" [class.invalido]="invalido('prazoEntregaDias')">
+            <span>Prazo médio de entrega</span>
+            <span class="frn-sufixo"><input formControlName="prazoEntregaDias" class="num" type="number" min="0" max="365" inputmode="numeric" placeholder="0" /><b>dias</b></span>
+            @if (erro('prazoEntregaDias')) { <small class="erro-campo">{{ erro('prazoEntregaDias') }}</small> }
+          </label>
+        </div>
+      </section>
+
+      <section class="form-secao">
+        <h3 class="form-titulo"><span class="form-indice">03</span> Contato</h3>
+        <div class="form-grade">
+          <label class="campo fg-2" [class.invalido]="invalido('contato')">
+            <span>Pessoa de contato</span>
+            <input formControlName="contato" maxlength="100" autocomplete="off" />
+          </label>
+          <label class="campo fg-2" [class.invalido]="invalido('email')">
+            <span>E-mail</span>
+            <input formControlName="email" type="email" maxlength="150" autocomplete="off" />
+            @if (erro('email')) { <small class="erro-campo">{{ erro('email') }}</small> }
+          </label>
+          <label class="campo fg-2" [class.invalido]="invalido('telefone')">
+            <span>Telefone</span>
+            <input formControlName="telefone" inputmode="numeric" placeholder="(41) 3333-0000" (input)="mascarar('telefone', $event)" />
+            @if (erro('telefone')) { <small class="erro-campo">{{ erro('telefone') }}</small> }
+          </label>
+          <p class="form-ajuda fg-6">O e-mail e o contato vão para a ordem de compra e recebem o link de confirmação.</p>
+        </div>
+      </section>
+
+      <section class="form-secao">
+        <h3 class="form-titulo"><span class="form-indice">04</span> Endereço <small>Digite o CEP para preencher sozinho</small></h3>
+        <of-campos-endereco [grupo]="endereco" />
+      </section>
+
+      <section class="form-secao">
+        <h3 class="form-titulo"><span class="form-indice">05</span> Observações</h3>
+        <label class="campo" [class.invalido]="invalido('observacoes')">
+          <span class="sr-only">Observações</span>
+          <textarea formControlName="observacoes" rows="3" maxlength="500" placeholder="Restrições, pedido mínimo, horários, combinados com o comprador…"></textarea>
+        </label>
+      </section>
+    </form>
+
+    <aside class="frn-previa" aria-label="Prévia do fornecedor">
+      @let p = previa();
+      <span class="frn-previa-rotulo"><of-icone nome="balanca" /> Como aparece nas cotações</span>
+      <div class="frn-previa-cartao">
+        <div class="frn-previa-topo">
+          <span class="frn-previa-avatar">{{ (p.nomeFantasia || p.razaoSocial || '?').charAt(0).toUpperCase() }}</span>
+          <div>
+            <strong>{{ p.nomeFantasia || p.razaoSocial || 'Nome do fornecedor' }}</strong>
+            <span class="mono">{{ p.documento ? formatarDocumento(p.documento) : 'CPF ou CNPJ' }}</span>
+          </div>
+        </div>
+        @if (p.categoria) { <span class="frn-categoria"><of-icone nome="etiqueta" /> {{ p.categoria }}</span> }
+        <dl>
+          <div><dt>Pagamento</dt><dd>{{ p.condicaoPagamento || '—' }}</dd></div>
+          <div><dt>Entrega</dt><dd class="num">{{ p.prazoEntregaDias !== null ? p.prazoEntregaDias + ' dias' : '—' }}</dd></div>
+          <div><dt>Contato</dt><dd>{{ p.contato || '—' }}</dd></div>
+          <div><dt>Cidade</dt><dd>{{ p.cidade ? p.cidade + (p.uf ? '/' + p.uf : '') : '—' }}</dd></div>
+        </dl>
+      </div>
+      @if (editando(); as f) {
+        <div class="frn-previa-meta">
+          <span><of-icone nome="calendario" /> Desde {{ f.dataCriacao | date: 'dd/MM/yyyy' }}</span>
+          <span [class]="f.ativo ? 'selo selo-sucesso' : 'selo selo-neutro'">{{ f.ativo ? 'Ativo' : 'Inativo' }}</span>
+        </div>
+      }
+    </aside>
+  </div>
   <ng-container rodape>
     @if (editando(); as f) {
       <button type="button" class="btn btn-fantasma" [class.frn-perigo]="f.ativo" (click)="alterarSituacao(f)">{{ f.ativo ? 'Inativar' : 'Ativar' }}</button>
     }
-    <span class="frn-espaco"></span>
     <button type="button" class="btn" (click)="dialogoAberto.set(false)">Cancelar</button>
-    <button type="button" class="btn btn-primario" [disabled]="salvando()" (click)="salvar()">{{ salvando() ? 'Salvando…' : 'Salvar' }}</button>
+    <button type="button" class="btn btn-primario" [disabled]="salvando()" (click)="salvar()">
+      <of-icone nome="check" /> {{ salvando() ? 'Salvando…' : editando() ? 'Salvar alterações' : 'Criar fornecedor' }}
+    </button>
   </ng-container>
 </of-dialogo>

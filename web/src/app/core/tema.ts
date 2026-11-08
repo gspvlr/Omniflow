@@ -13,7 +13,7 @@ export class TemaService {
       this.tema.set(novo);
       document.documentElement.classList.toggle('dark', novo === 'escuro');
     };
-    if ('startViewTransition' in document && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(aplicar);
+    if ('startViewTransition' in document && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(aplicar).ready.catch(() => {});
     else aplicar();
     try {
       localStorage.setItem(this.chave, novo);

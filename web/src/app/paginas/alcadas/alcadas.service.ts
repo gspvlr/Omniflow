@@ -20,6 +20,10 @@ export class AlcadasService {
     return firstValueFrom(this.http.post<{ id: number }>(`${API}/alcadas`, dados));
   }
 
+  criarLote(dados: { idUsuario: number; departamentos: number[]; filiais: number[]; valor: number; ativo: boolean; substituir: boolean }): Promise<{ criadas: number; atualizadas: number; mantidas: number }> {
+    return firstValueFrom(this.http.post<{ criadas: number; atualizadas: number; mantidas: number }>(`${API}/alcadas/lote`, dados));
+  }
+
   editarValor(id: number, valor: number): Promise<unknown> {
     return firstValueFrom(this.http.put(`${API}/alcadas/${id}`, { valor }));
   }
