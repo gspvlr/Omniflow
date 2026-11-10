@@ -1,0 +1,572 @@
+<div
+  class="relative h-full max-h-screen w-full overflow-hidden flex flex-col bg-[#F6F9FB] dark:bg-[#0E1418] bg-[radial-gradient(60rem_40rem_at_0%_0%,rgba(85,216,242,0.10),transparent_60%),radial-gradient(50rem_35rem_at_100%_10%,rgba(195,166,247,0.09),transparent_60%),radial-gradient(50rem_40rem_at_40%_100%,rgba(111,230,193,0.08),transparent_60%)] text-[#22272B] dark:text-[#E6EDF2] font-['Inter',system-ui,sans-serif] text-[14px] leading-normal antialiased rounded-[14px] px-4 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-6 isolate"
+>
+  @if (estadoResultado() !== 'formulario') {
+    <main
+      class="flex-1 min-h-0 w-full max-w-[480px] mx-auto px-6 py-8 flex flex-col items-center justify-center text-center motion-safe:animate-[surgir_200ms_cubic-bezier(0.22,1,0.36,1)_both]"
+    >
+      <div
+        [class]="
+          estadoResultado() === 'recusada'
+            ? 'w-[62px] h-[62px] mb-4 rounded-[20px] border border-[#C2374B]/20 bg-[#FBE9EC] dark:bg-[#3A1A20] text-[#C2374B] dark:text-[#FF7A8A] grid place-items-center'
+            : 'w-[62px] h-[62px] mb-4 rounded-[20px] border border-[#13805E]/20 bg-[#E3F5EE] dark:bg-[#12342A] text-[#13805E] dark:text-[#5EE3B4] grid place-items-center'
+        "
+      >
+        @if (estadoResultado() === 'recusada') {
+          <svg
+            aria-hidden="true"
+            fill="none"
+            height="28"
+            viewBox="0 0 24 24"
+            width="28"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="1.75"
+          >
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        } @else {
+          <svg
+            aria-hidden="true"
+            fill="none"
+            height="28"
+            viewBox="0 0 24 24"
+            width="28"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="1.75"
+          >
+            <path d="m5 12 4 4L19 6" />
+          </svg>
+        }
+      </div>
+
+      <span
+        class="font-['JetBrains_Mono',monospace] text-[13px] font-semibold tracking-[0.8px] uppercase text-[#5B6670] dark:text-[#9AA7B2]"
+      >
+        ORDEM {{ ordem().numeroOc }}
+      </span>
+      <h1
+        class="mt-2 font-['JetBrains_Mono',monospace] uppercase text-[24px] lg:text-[28px] font-semibold tracking-[-0.04em] text-[#0B7A99] dark:text-[#55D8F2]"
+      >
+        {{ estadoResultado() === 'recusada' ? 'PEDIDO RECUSADO' : 'RESPOSTA ENVIADA' }}
+      </h1>
+      <p class="mt-2.5 text-[14px] leading-relaxed text-[#5B6670] dark:text-[#9AA7B2]">
+        {{
+          estadoResultado() === 'recusada'
+            ? 'A empresa compradora recebeu o motivo da recusa e poderá entrar em contato.'
+            : 'Obrigado. A ' +
+              ordem().fornecedor +
+              ' confirmou os dados desta ordem de compra.'
+        }}
+      </p>
+      <div
+        class="mt-6 px-4 py-3 rounded-[10px] border border-[#22272B]/10 dark:border-white/10 bg-white/75 dark:bg-white/6 backdrop-blur-xl text-[#5B6670] dark:text-[#9AA7B2] text-[13px]"
+      >
+        Resposta registrada para a ordem {{ ordem().numeroOc }}.
+      </div>
+      <button
+        type="button"
+        (click)="voltarFormulario()"
+        class="mt-4 min-h-[40px] px-4 rounded-[9px] border border-[#22272B]/15 dark:border-white/15 bg-white/80 dark:bg-white/6 hover:bg-[#22272B]/5 dark:hover:bg-white/10 text-[#0B7A99] dark:text-[#55D8F2] text-[13px] font-semibold cursor-pointer motion-safe:transition-colors motion-safe:duration-200"
+      >
+        Revisar resposta
+      </button>
+    </main>
+  } @else {
+    <header class="shrink-0 flex flex-wrap items-end justify-between gap-4 mb-5">
+      <div>
+        <div
+          class="flex items-center gap-2 mb-2 text-[#5B6670] dark:text-[#9AA7B2] font-['JetBrains_Mono',monospace] text-[12px] lg:text-[13px] font-semibold tracking-[1.15px] uppercase"
+        >
+          <span class="w-[22px] h-px bg-[#55D8F2]" aria-hidden="true"></span>
+          <span>PORTAL DO FORNECEDOR</span>
+        </div>
+        <h1
+          id="titulo-portal"
+          class="font-['JetBrains_Mono',monospace] uppercase text-[#0B7A99] dark:text-[#55D8F2] text-[22px] sm:text-[26px] lg:text-[31px] font-semibold tracking-[-1.1px] leading-[1.15]"
+        >
+          RESPONDER ORDEM DE COMPRA
+        </h1>
+        <p class="mt-1.5 text-[#5B6670] dark:text-[#9AA7B2] text-[14px] leading-relaxed">
+          Confirme os itens, quantidades e prazos de entrega para a empresa compradora.
+        </p>
+      </div>
+
+      <div
+        class="w-full sm:w-auto flex items-center min-w-[274px] px-3.5 py-2.5 rounded-xl border border-[#22272B]/10 dark:border-white/10 bg-white/75 dark:bg-white/6 backdrop-blur-xl shadow-[0_8px_20px_rgba(34,39,43,0.045)]"
+      >
+        <div
+          class="w-9 h-9 mr-2.5 rounded-[10px] bg-[#55D8F2]/17 text-[#0B7A99] dark:text-[#55D8F2] grid place-items-center shrink-0"
+        >
+          <svg
+            aria-hidden="true"
+            fill="none"
+            height="19"
+            viewBox="0 0 24 24"
+            width="19"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="1.75"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+        </div>
+        <div class="flex flex-col mr-4">
+          <span
+            class="font-['JetBrains_Mono',monospace] text-[11px] tracking-[0.6px] uppercase text-[#5B6670] dark:text-[#9AA7B2]"
+          >
+            {{ ordem().numeroOc }}
+          </span>
+          <strong
+            class="font-['JetBrains_Mono',monospace] text-[18px] font-semibold leading-[1.15] text-[#0B7A99] dark:text-[#55D8F2]"
+          >
+            {{ ordem().valorTotalFormatado }}
+          </strong>
+        </div>
+        <div
+          class="flex flex-col ml-auto pl-4 border-l border-[#22272B]/10 dark:border-white/10 text-right"
+        >
+          <span class="text-[#13805E] dark:text-[#5EE3B4] text-[13px] font-semibold">
+            {{ ordem().validadeTitulo }}
+          </span>
+          <small class="mt-0.5 text-[#5B6670] dark:text-[#9AA7B2] text-[12px]">
+            {{ ordem().fornecedor }}
+          </small>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-0.5 pb-4">
+      <div
+        class="w-full max-w-[440px] mx-auto lg:max-w-none lg:grid lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)] gap-5 items-start space-y-5 lg:space-y-0"
+      >
+        <div class="space-y-4 lg:sticky lg:top-0">
+          <section
+            aria-label="Dados da filial compradora e validade do link"
+            class="p-4 sm:p-5 rounded-[15px] border border-[#22272B]/10 dark:border-white/10 bg-white/75 dark:bg-white/6 backdrop-blur-xl shadow-[0_8px_30px_rgba(34,39,43,0.06)]"
+          >
+            <div class="flex items-center gap-3">
+              <div
+                aria-hidden="true"
+                class="w-11 h-11 shrink-0 rounded-[11px] bg-[#E2F8FD] dark:bg-[#0F2E37] text-[#0B7A99] dark:text-[#55D8F2] font-['JetBrains_Mono',monospace] text-[14px] font-bold grid place-items-center"
+              >
+                OM
+              </div>
+              <div class="flex flex-col min-w-0">
+                <span
+                  class="font-['JetBrains_Mono',monospace] text-[11px] font-semibold tracking-[0.55px] uppercase text-[#5B6670] dark:text-[#9AA7B2]"
+                >
+                  EMPRESA COMPRADORA
+                </span>
+                <strong
+                  class="mt-0.5 text-[14px] font-semibold text-[#22272B] dark:text-[#E6EDF2] truncate"
+                >
+                  {{ ordem().empresaCompradora }}
+                </strong>
+                <small class="mt-0.5 text-[13px] text-[#5B6670] dark:text-[#9AA7B2] truncate">
+                  {{ ordem().filial }} · CNPJ {{ ordem().cnpjCompradora }}
+                </small>
+              </div>
+            </div>
+
+            <div
+              class="grid grid-cols-2 mt-4 py-3.5 border-y border-[#22272B]/10 dark:border-white/10"
+            >
+              <div class="flex flex-col pr-3">
+                <span
+                  class="font-['JetBrains_Mono',monospace] text-[11px] font-semibold tracking-[0.55px] uppercase text-[#5B6670] dark:text-[#9AA7B2]"
+                >
+                  ORDEM DE COMPRA
+                </span>
+                <strong
+                  class="mt-1 font-['JetBrains_Mono',monospace] text-[15px] font-semibold text-[#0B7A99] dark:text-[#55D8F2]"
+                >
+                  {{ ordem().numeroOc }}
+                </strong>
+              </div>
+              <div
+                class="flex flex-col pl-3.5 border-l border-[#22272B]/10 dark:border-white/10"
+              >
+                <span
+                  class="font-['JetBrains_Mono',monospace] text-[11px] font-semibold tracking-[0.55px] uppercase text-[#5B6670] dark:text-[#9AA7B2]"
+                >
+                  VALOR TOTAL
+                </span>
+                <strong
+                  class="mt-1 font-['JetBrains_Mono',monospace] text-[15px] font-semibold text-[#0B7A99] dark:text-[#55D8F2]"
+                >
+                  {{ ordem().valorTotalFormatado }}
+                </strong>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 lg:grid-cols-1 gap-3 pt-3.5">
+              <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between min-w-0">
+                <span
+                  class="font-['JetBrains_Mono',monospace] text-[11px] font-semibold tracking-[0.55px] uppercase text-[#5B6670] dark:text-[#9AA7B2]"
+                >
+                  FORNECEDOR
+                </span>
+                <strong
+                  class="mt-1 lg:mt-0 text-[13px] font-semibold leading-snug text-[#22272B] dark:text-[#E6EDF2] truncate"
+                >
+                  {{ ordem().fornecedor }}
+                </strong>
+              </div>
+              <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between min-w-0">
+                <span
+                  class="font-['JetBrains_Mono',monospace] text-[11px] font-semibold tracking-[0.55px] uppercase text-[#5B6670] dark:text-[#9AA7B2]"
+                >
+                  PAGAMENTO
+                </span>
+                <strong
+                  class="mt-1 lg:mt-0 text-[13px] font-semibold leading-snug text-[#22272B] dark:text-[#E6EDF2]"
+                >
+                  {{ ordem().condicaoPagamento }}
+                </strong>
+              </div>
+              <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between min-w-0">
+                <span
+                  class="font-['JetBrains_Mono',monospace] text-[11px] font-semibold tracking-[0.55px] uppercase text-[#5B6670] dark:text-[#9AA7B2]"
+                >
+                  PREVISÃO
+                </span>
+                <strong
+                  class="mt-1 lg:mt-0 font-['JetBrains_Mono',monospace] text-[13px] font-semibold leading-snug text-[#22272B] dark:text-[#E6EDF2]"
+                >
+                  {{ ordem().previsaoEntrega }}
+                </strong>
+              </div>
+              <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between min-w-0">
+                <span
+                  class="font-['JetBrains_Mono',monospace] text-[11px] font-semibold tracking-[0.55px] uppercase text-[#5B6670] dark:text-[#9AA7B2]"
+                >
+                  CONTATO COMPRADOR
+                </span>
+                <strong
+                  class="mt-1 lg:mt-0 text-[13px] font-semibold leading-snug text-[#22272B] dark:text-[#E6EDF2] truncate"
+                >
+                  {{ ordem().contatoComprador }}
+                </strong>
+              </div>
+            </div>
+
+            <div
+              class="flex items-center gap-2.5 mt-4 p-3 rounded-[10px] border border-[#0B7A99]/15 dark:border-[#55D8F2]/20 bg-[#E2F8FD]/60 dark:bg-[#0F2E37]/60 text-[#0B7A99] dark:text-[#55D8F2]"
+            >
+              <span
+                aria-hidden="true"
+                class="w-[32px] h-[32px] shrink-0 rounded-lg bg-[#0B7A99]/10 dark:bg-[#55D8F2]/15 grid place-items-center"
+              >
+                <svg
+                  aria-hidden="true"
+                  fill="none"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="1.75"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+              </span>
+              <div class="flex flex-col min-w-0">
+                <strong class="text-[13px] font-semibold leading-tight">
+                  {{ ordem().validadeTitulo }}
+                </strong>
+                <small class="mt-0.5 text-[12px] text-[#5B6670] dark:text-[#9AA7B2] truncate">
+                  {{ ordem().validadeDetalhe }}
+                </small>
+              </div>
+            </div>
+          </section>
+
+          <div
+            class="flex items-start gap-2.5 p-3.5 rounded-[12px] border border-[#22272B]/10 dark:border-white/10 bg-white/60 dark:bg-white/4 backdrop-blur-xl text-[13px] leading-snug text-[#5B6670] dark:text-[#9AA7B2]"
+          >
+            <svg
+              aria-hidden="true"
+              class="shrink-0 mt-0.5 text-[#13805E] dark:text-[#5EE3B4]"
+              fill="none"
+              height="16"
+              viewBox="0 0 24 24"
+              width="16"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.75"
+            >
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+            <span>
+              Seus dados estão protegidos. Este link é exclusivo para confirmação de pedido e não
+              deve ser compartilhado.
+            </span>
+          </div>
+        </div>
+
+        <section aria-label="Itens solicitados" class="space-y-3.5 min-w-0">
+          <div
+            class="flex items-center justify-between px-4 py-3 rounded-[13px] border border-[#22272B]/10 dark:border-white/10 bg-white/75 dark:bg-white/6 backdrop-blur-xl"
+          >
+            <div class="flex items-center gap-2.5">
+              <span
+                class="w-[28px] h-[28px] rounded-lg bg-[#E2F8FD] dark:bg-[#0F2E37] text-[#0B7A99] dark:text-[#55D8F2] font-['JetBrains_Mono',monospace] text-[13px] font-bold grid place-items-center"
+              >
+                02
+              </span>
+              <div class="flex flex-col">
+                <strong class="text-[14px] font-semibold text-[#22272B] dark:text-[#E6EDF2]">
+                  Itens solicitados
+                </strong>
+                <small class="text-[12px] text-[#5B6670] dark:text-[#9AA7B2]">
+                  Confirme quantidade, prazo e marca/modelo de cada item abaixo
+                </small>
+              </div>
+            </div>
+            <em
+              class="not-italic px-2.5 py-1 rounded-full bg-[#E2F8FD] dark:bg-[#0F2E37] font-['JetBrains_Mono',monospace] text-[12px] font-semibold uppercase text-[#0B7A99] dark:text-[#55D8F2]"
+            >
+              {{ itens().length }} {{ itens().length === 1 ? 'ITEM' : 'ITENS' }}
+            </em>
+          </div>
+
+          @for (item of itens(); track item.id) {
+            <article
+              class="overflow-hidden rounded-[15px] border border-[#22272B]/10 dark:border-white/10 bg-white/75 dark:bg-white/6 backdrop-blur-xl shadow-[0_8px_30px_rgba(34,39,43,0.06)]"
+            >
+              <header
+                class="grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 p-4 border-b border-[#22272B]/10 dark:border-white/10 bg-[#F6F9FB]/70 dark:bg-white/4"
+              >
+                <span
+                  class="w-[32px] h-[32px] rounded-lg bg-[#E2F8FD] dark:bg-[#0F2E37] text-[#0B7A99] dark:text-[#55D8F2] font-['JetBrains_Mono',monospace] text-[13px] font-bold grid place-items-center"
+                >
+                  {{ item.numero }}
+                </span>
+                <div class="flex flex-col min-w-0">
+                  <strong
+                    class="text-[15px] font-semibold text-[#22272B] dark:text-[#E6EDF2] truncate"
+                  >
+                    {{ item.nome }}
+                  </strong>
+                  <small class="mt-0.5 text-[13px] text-[#5B6670] dark:text-[#9AA7B2] truncate">
+                    {{ item.detalhe }}
+                  </small>
+                </div>
+                <em
+                  class="not-italic px-2.5 py-1 rounded-md bg-[#EEF1F4] dark:bg-[#1E272D] text-[#5B6670] dark:text-[#9AA7B2] font-['JetBrains_Mono',monospace] text-[12px] font-semibold"
+                >
+                  Solicitado: {{ item.quantidadeSolicitada }} {{ item.unidade }}
+                </em>
+              </header>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5 p-4">
+                <label class="flex flex-col min-w-0">
+                  <span class="mb-1.5 text-[13px] font-semibold text-[#5B6670] dark:text-[#9AA7B2]">
+                    Quantidade confirmada
+                  </span>
+                  <div
+                    class="flex items-center min-h-[44px] rounded-[9px] border border-[#22272B]/15 dark:border-white/15 bg-white/90 dark:bg-[#161E23] focus-within:border-[#0B7A99] dark:focus-within:border-[#55D8F2] focus-within:ring-3 focus-within:ring-[#E2F8FD] dark:focus-within:ring-[#0F2E37] motion-safe:transition-all motion-safe:duration-200 motion-reduce:transition-none"
+                  >
+                    <input
+                      type="number"
+                      inputmode="decimal"
+                      min="0"
+                      step="any"
+                      [value]="item.quantidadeConfirmada"
+                      (input)="atualizarQuantidade(item.id, $any($event.target).value)"
+                      class="flex-1 min-w-0 h-[42px] px-3 bg-transparent text-[#22272B] dark:text-[#E6EDF2] font-['JetBrains_Mono',monospace] text-[14px] focus:outline-none"
+                    />
+                    <em
+                      class="pr-3 not-italic text-[13px] text-[#5B6670] dark:text-[#9AA7B2] whitespace-nowrap"
+                    >
+                      un.
+                    </em>
+                  </div>
+                </label>
+
+                <label class="flex flex-col min-w-0">
+                  <span class="mb-1.5 text-[13px] font-semibold text-[#5B6670] dark:text-[#9AA7B2]">
+                    Prazo de entrega
+                  </span>
+                  <div
+                    class="flex items-center min-h-[44px] rounded-[9px] border border-[#22272B]/15 dark:border-white/15 bg-white/90 dark:bg-[#161E23] focus-within:border-[#0B7A99] dark:focus-within:border-[#55D8F2] focus-within:ring-3 focus-within:ring-[#E2F8FD] dark:focus-within:ring-[#0F2E37] motion-safe:transition-all motion-safe:duration-200 motion-reduce:transition-none"
+                  >
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      min="0"
+                      step="1"
+                      [value]="item.prazoEntregaDias"
+                      (input)="atualizarPrazo(item.id, $any($event.target).value)"
+                      class="flex-1 min-w-0 h-[42px] px-3 bg-transparent text-[#22272B] dark:text-[#E6EDF2] font-['JetBrains_Mono',monospace] text-[14px] focus:outline-none"
+                    />
+                    <em
+                      class="pr-3 not-italic text-[13px] text-[#5B6670] dark:text-[#9AA7B2] whitespace-nowrap"
+                    >
+                      dias úteis
+                    </em>
+                  </div>
+                </label>
+
+                <label class="sm:col-span-2 xl:col-span-1 flex flex-col min-w-0">
+                  <span class="mb-1.5 text-[13px] font-semibold text-[#5B6670] dark:text-[#9AA7B2]">
+                    Marca / modelo
+                  </span>
+                  <input
+                    type="text"
+                    maxlength="150"
+                    [value]="item.marcaModelo"
+                    (input)="atualizarMarcaModelo(item.id, $any($event.target).value)"
+                    placeholder="Informe a marca e o modelo ofertado"
+                    class="w-full min-h-[44px] px-3 rounded-[9px] border border-[#22272B]/15 dark:border-white/15 bg-white/90 dark:bg-[#161E23] text-[#22272B] dark:text-[#E6EDF2] text-[14px] focus:outline-none focus:border-[#0B7A99] dark:focus:border-[#55D8F2] focus:ring-3 focus:ring-[#E2F8FD] dark:focus:ring-[#0F2E37] motion-safe:transition-all motion-safe:duration-200 motion-reduce:transition-none"
+                  />
+                </label>
+
+                <label class="sm:col-span-2 xl:col-span-3 flex flex-col min-w-0">
+                  <span class="mb-1.5 text-[13px] font-semibold text-[#5B6670] dark:text-[#9AA7B2]">
+                    Observações
+                    <small class="font-normal text-[#5B6670]/80 dark:text-[#9AA7B2]/80">
+                      opcional
+                    </small>
+                  </span>
+                  <textarea
+                    rows="2"
+                    maxlength="1000"
+                    [value]="item.observacao"
+                    (input)="atualizarObservacao(item.id, $any($event.target).value)"
+                    placeholder="Informe detalhes relevantes sobre este item..."
+                    class="w-full min-h-[68px] p-3 rounded-[9px] border border-[#22272B]/15 dark:border-white/15 bg-white/90 dark:bg-[#161E23] text-[#22272B] dark:text-[#E6EDF2] text-[14px] leading-snug resize-y focus:outline-none focus:border-[#0B7A99] dark:focus:border-[#55D8F2] focus:ring-3 focus:ring-[#E2F8FD] dark:focus:ring-[#0F2E37] motion-safe:transition-all motion-safe:duration-200 motion-reduce:transition-none"
+                  ></textarea>
+                </label>
+              </div>
+            </article>
+          }
+        </section>
+      </div>
+    </main>
+
+    <footer
+      class="shrink-0 mt-3 px-4 py-3 rounded-[14px] border border-[#22272B]/10 dark:border-white/10 bg-white/88 dark:bg-[#161E23]/90 backdrop-blur-xl shadow-[0_-8px_24px_rgba(34,39,43,0.06)] flex flex-wrap items-center justify-between gap-3"
+    >
+      <div class="hidden sm:flex items-center gap-3 text-[13px] text-[#5B6670] dark:text-[#9AA7B2]">
+        <span
+          class="w-2 h-2 rounded-full bg-[#13805E] dark:bg-[#5EE3B4] shadow-[0_0_0_4px_rgba(19,128,94,0.12)]"
+          aria-hidden="true"
+        ></span>
+        <span>
+          Respondendo <strong class="text-[#22272B] dark:text-[#E6EDF2]">{{ ordem().numeroOc }}</strong> ·
+          {{ itens().length }} {{ itens().length === 1 ? 'item solicitado' : 'itens solicitados' }}
+        </span>
+      </div>
+
+      <div class="w-full sm:w-auto flex items-center justify-end gap-2.5 ml-auto">
+        <button
+          type="button"
+          [disabled]="enviando()"
+          (click)="abrirRecusa()"
+          class="w-[120px] sm:w-auto sm:px-5 min-h-[44px] rounded-[10px] border border-[#C2374B]/35 dark:border-[#FF7A8A]/40 bg-white/85 dark:bg-white/6 hover:bg-[#FBE9EC] dark:hover:bg-[#3A1A20] text-[#C2374B] dark:text-[#FF7A8A] text-[14px] font-bold motion-safe:transition-colors motion-safe:duration-200 motion-reduce:transition-none disabled:opacity-55 cursor-pointer"
+        >
+          Recusar
+        </button>
+        <button
+          type="button"
+          [disabled]="enviando()"
+          (click)="confirmarEnvio()"
+          class="flex-1 sm:flex-initial min-h-[44px] px-5 rounded-[10px] bg-[#13805E] hover:bg-[#0F6B4E] dark:bg-[#5EE3B4] dark:hover:bg-[#4CD4A4] text-white dark:text-[#22272B] text-[14px] font-bold shadow-[0_8px_18px_rgba(19,128,94,0.18)] inline-flex items-center justify-center gap-2 motion-safe:transition-colors motion-safe:duration-200 motion-reduce:transition-none disabled:opacity-55 cursor-pointer"
+        >
+          <svg
+            aria-hidden="true"
+            fill="none"
+            height="17"
+            viewBox="0 0 24 24"
+            width="17"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+          >
+            <path d="m5 12 4 4L19 6" />
+          </svg>
+          <span>{{ enviando() ? 'Enviando…' : 'Enviar Resposta' }}</span>
+        </button>
+      </div>
+    </footer>
+
+    @if (recusaAberta()) {
+      <div
+        aria-hidden="true"
+        (click)="fecharRecusa()"
+        class="fixed inset-0 z-40 bg-[#16252B]/35 backdrop-blur-[2px] motion-safe:animate-[aparecer_200ms_cubic-bezier(0.22,1,0.36,1)_both]"
+      ></div>
+
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-recusa"
+        class="fixed bottom-0 sm:bottom-auto sm:top-1/2 inset-x-0 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 z-50 w-full max-w-[440px] mx-auto px-5 pt-3 sm:pt-5 pb-5 rounded-t-[18px] sm:rounded-[18px] border border-[#22272B]/10 dark:border-white/10 bg-white/95 dark:bg-[#161E23]/95 backdrop-blur-xl shadow-[0_18px_50px_rgba(34,39,43,0.2)] motion-safe:animate-[surgir_200ms_cubic-bezier(0.22,1,0.36,1)_both]"
+      >
+        <div
+          aria-hidden="true"
+          class="sm:hidden w-[35px] h-1 mx-auto mb-3.5 rounded-full bg-[#22272B]/15 dark:bg-white/20"
+        ></div>
+        <span
+          class="font-['JetBrains_Mono',monospace] text-[12px] font-bold tracking-[0.8px] uppercase text-[#C2374B] dark:text-[#FF7A8A]"
+        >
+          RECUSAR PEDIDO
+        </span>
+        <h2
+          id="titulo-recusa"
+          class="mt-1 font-['JetBrains_Mono',monospace] text-[18px] font-semibold text-[#22272B] dark:text-[#E6EDF2]"
+        >
+          Conte o motivo da recusa
+        </h2>
+        <p class="mt-1 mb-3 text-[13px] text-[#5B6670] dark:text-[#9AA7B2]">
+          Essa informação será enviada diretamente ao comprador.
+        </p>
+
+        <textarea
+          rows="4"
+          maxlength="1000"
+          [value]="motivoRecusa()"
+          (input)="atualizarMotivoRecusa($any($event.target).value)"
+          placeholder="Ex.: Não temos disponibilidade dos itens no prazo solicitado."
+          class="w-full p-3 rounded-[10px] border border-[#22272B]/15 dark:border-white/15 bg-[#F6F9FB] dark:bg-[#0E1418] text-[#22272B] dark:text-[#E6EDF2] text-[14px] leading-relaxed resize-none focus:outline-none focus:border-[#C2374B] dark:focus:border-[#FF7A8A]"
+        ></textarea>
+
+        @if (erroRecusa()) {
+          <small class="block mt-1.5 text-[12px] text-[#C2374B] dark:text-[#FF7A8A]">
+            {{ erroRecusa() }}
+          </small>
+        }
+
+        <div class="grid grid-cols-[1fr_1.3fr] gap-2.5 mt-3.5">
+          <button
+            type="button"
+            (click)="fecharRecusa()"
+            class="min-h-[44px] rounded-[9px] bg-[#EEF1F4] dark:bg-[#1E272D] text-[#5B6670] dark:text-[#9AA7B2] text-[14px] font-bold cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            [disabled]="enviando()"
+            (click)="confirmarRecusa()"
+            class="min-h-[44px] rounded-[9px] bg-[#C2374B] hover:bg-[#A92E40] dark:bg-[#FF7A8A] dark:text-[#22272B] text-white text-[14px] font-bold disabled:opacity-55 cursor-pointer"
+          >
+            {{ enviando() ? 'Recusando…' : 'Confirmar recusa' }}
+          </button>
+        </div>
+      </section>
+    }
+  }
+</div>
