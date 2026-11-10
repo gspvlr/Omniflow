@@ -138,6 +138,15 @@ public class AlcadasRepository(NpgsqlDataSource dataSource) : IAlcadasRepository
         return true;
     }
 
+    public async Task ExcluirAsync(long id, long idUsuarioLogado)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        await using var transacao = await conexao.BeginTransactionAsync();
+        await conexao.ExecuteAsync("DELETE FROM cmp_alcada WHERE id = @id", new { id }, transacao);
+        await Auditoria.RegistrarAsync(conexao, transacao, Entidade, id, "EXCLUSAO", idUsuarioLogado);
+        await transacao.CommitAsync();
+    }
+
     public async Task<bool> AlterarSituacaoAsync(long id, bool ativo, long idUsuarioLogado)
     {
         await using var conexao = await dataSource.OpenConnectionAsync();

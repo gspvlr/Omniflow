@@ -93,7 +93,7 @@ public class SolicitacoesRepository(NpgsqlDataSource dataSource) : ISolicitacoes
             return null;
 
         solicitacao.Itens = (await conexao.QueryAsync<SolicitacaoItemDto>("""
-            SELECT id, sequencia, descricao, especificacao, quantidade, unidade
+            SELECT id, sequencia, descricao, especificacao, quantidade, unidade, link, imagem
               FROM cmp_solicitacao_item
              WHERE id_solicitacao = @id
              ORDER BY sequencia
@@ -232,8 +232,8 @@ public class SolicitacoesRepository(NpgsqlDataSource dataSource) : ISolicitacoes
 
     private static Task InserirItensAsync(IDbConnection conexao, IDbTransaction transacao, long idSolicitacao, List<SolicitacaoItemInput> itens) =>
         conexao.ExecuteAsync("""
-            INSERT INTO cmp_solicitacao_item (id_solicitacao, sequencia, descricao, especificacao, quantidade, unidade)
-            VALUES (@idSolicitacao, @sequencia, @descricao, @especificacao, @quantidade, @unidade)
+            INSERT INTO cmp_solicitacao_item (id_solicitacao, sequencia, descricao, especificacao, quantidade, unidade, link, imagem)
+            VALUES (@idSolicitacao, @sequencia, @descricao, @especificacao, @quantidade, @unidade, @link, @imagem)
             """, itens.Select((item, indice) => new
             {
                 idSolicitacao,
@@ -241,6 +241,8 @@ public class SolicitacoesRepository(NpgsqlDataSource dataSource) : ISolicitacoes
                 descricao = item.Descricao.Trim(),
                 especificacao = item.Especificacao,
                 quantidade = item.Quantidade,
-                unidade = item.Unidade.Trim().ToUpperInvariant()
+                unidade = item.Unidade.Trim().ToUpperInvariant(),
+                link = string.IsNullOrWhiteSpace(item.Link) ? null : item.Link.Trim(),
+                imagem = string.IsNullOrEmpty(item.Imagem) ? null : item.Imagem
             }), transacao);
 }

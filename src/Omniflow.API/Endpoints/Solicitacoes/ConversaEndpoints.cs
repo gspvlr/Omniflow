@@ -23,10 +23,17 @@ public class ConversaEndpoints : ICarterModule
 
         grupo.MapPost("/{id:long}/conversa", async (long id, MensagemInput corpo, ClaimsPrincipal usuario, ISender sender) =>
         {
-            var idMensagem = await sender.Send(new EnviarMensagemCommand(id, corpo.Texto ?? "") { IdUsuario = usuario.IdUsuario() });
+            var idMensagem = await sender.Send(new EnviarMensagemCommand(id, corpo.Texto ?? "") { IdUsuario = usuario.IdUsuario(), Mencionados = corpo.Mencionados ?? [] });
             return Results.Created($"/solicitacoes/{id}/conversa", new { id = idMensagem });
         })
             .WithSummary("Envia uma mensagem na conversa da solicitação");
+
+        grupo.MapPost("/{id:long}/conversa/{idMensagem:long}/reacao", async (long id, long idMensagem, ReacaoInput corpo, ClaimsPrincipal usuario, ISender sender) =>
+        {
+            await sender.Send(new ReagirMensagemCommand(id, idMensagem, usuario.IdUsuario(), corpo.Emoji ?? ""));
+            return Results.NoContent();
+        })
+            .WithSummary("Reage a uma mensagem; repetir a mesma reação remove");
 
         grupo.MapPost("/{id:long}/conversa/lidas", async (long id, LeituraInput corpo, ClaimsPrincipal usuario, ISender sender) =>
         {

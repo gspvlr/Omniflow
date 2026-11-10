@@ -50,5 +50,12 @@ public class AlcadasEndpoints : ICarterModule
             return Results.NoContent();
         })
             .WithSummary("Ativa ou inativa; inativa deixa de valer na hora");
+
+        grupo.MapDelete("/{id:long}", async (long id, ClaimsPrincipal usuario, ISender sender) =>
+        {
+            await sender.Send(new ExcluirAlcadaCommand(id, usuario.IdUsuario()));
+            return Results.NoContent();
+        })
+            .WithSummary("Exclui a alçada; aprovações já feitas mantêm o valor que estava valendo");
     }
 }

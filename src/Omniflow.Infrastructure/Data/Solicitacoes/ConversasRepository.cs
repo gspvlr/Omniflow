@@ -44,7 +44,52 @@ public class ConversasRepository(NpgsqlDataSource dataSource) : IConversasReposi
             """, new { idSolicitacao, depois });
     }
 
-    public async Task<long> EnviarAsync(long idSolicitacao, long idUsuario, string texto)
+    public async Task<IEnumerable<MencaoDto>> ListarMencoesAsync(long idSolicitacao, long depois)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        return await conexao.QueryAsync<MencaoDto>("""
+            SELECT c.id_mensagem, c.id_usuario
+              FROM cmp_mensagem_mencao c
+              JOIN cmp_solicitacao_mensagem m ON m.id = c.id_mensagem
+             WHERE m.id_solicitacao = @idSolicitacao AND m.id > @depois
+            """, new { idSolicitacao, depois });
+    }
+
+    public async Task<IEnumerable<ReacaoDto>> ListarReacoesAsync(long idSolicitacao)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        return await conexao.QueryAsync<ReacaoDto>("""
+            SELECT r.id_mensagem, r.id_usuario, u.nome AS usuario, r.emoji
+              FROM cmp_mensagem_reacao r
+              JOIN cmp_solicitacao_mensagem m ON m.id = r.id_mensagem
+              JOIN ger_usuario u ON u.id = r.id_usuario
+             WHERE m.id_solicitacao = @idSolicitacao
+             ORDER BY r.data_criacao
+            """, new { idSolicitacao });
+    }
+
+    public async Task<bool> ReagirAsync(long idSolicitacao, long idMensagem, long idUsuario, string emoji)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        await using var transacao = await conexao.BeginTransactionAsync();
+        var existe = await conexao.ExecuteScalarAsync<bool>(
+            "SELECT EXISTS (SELECT 1 FROM cmp_solicitacao_mensagem WHERE id = @idMensagem AND id_solicitacao = @idSolicitacao)",
+            new { idMensagem, idSolicitacao }, transacao);
+        if (!existe) return false;
+        var removidas = await conexao.ExecuteAsync(
+            "DELETE FROM cmp_mensagem_reacao WHERE id_mensagem = @idMensagem AND id_usuario = @idUsuario AND emoji = @emoji",
+            new { idMensagem, idUsuario, emoji }, transacao);
+        if (removidas == 0)
+            await conexao.ExecuteAsync("""
+                INSERT INTO cmp_mensagem_reacao (id_mensagem, id_usuario, emoji)
+                VALUES (@idMensagem, @idUsuario, @emoji)
+                ON CONFLICT (id_mensagem, id_usuario) DO UPDATE SET emoji = EXCLUDED.emoji, data_criacao = now()
+                """, new { idMensagem, idUsuario, emoji }, transacao);
+        await transacao.CommitAsync();
+        return true;
+    }
+
+    public async Task<long> EnviarAsync(long idSolicitacao, long idUsuario, string texto, IReadOnlyCollection<long> mencionados)
     {
         await using var conexao = await dataSource.OpenConnectionAsync();
         await using var transacao = await conexao.BeginTransactionAsync();
@@ -53,6 +98,14 @@ public class ConversasRepository(NpgsqlDataSource dataSource) : IConversasReposi
             VALUES (@idSolicitacao, @idUsuario, @texto)
             RETURNING id
             """, new { idSolicitacao, idUsuario, texto }, transacao);
+        if (mencionados.Count > 0)
+            await conexao.ExecuteAsync($"""
+                WITH {Envolvidos}
+                INSERT INTO cmp_mensagem_mencao (id_mensagem, id_usuario)
+                SELECT DISTINCT @id, e.id_usuario
+                  FROM envolvidos e
+                 WHERE e.id_solicitacao = @idSolicitacao AND e.id_usuario = ANY(@mencionados)
+                """, new { id, idSolicitacao, mencionados = mencionados.ToArray() }, transacao);
         await MarcarAsync(conexao, transacao, idSolicitacao, idUsuario, id);
         await transacao.CommitAsync();
         return id;

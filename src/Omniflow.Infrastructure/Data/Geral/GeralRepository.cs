@@ -78,4 +78,43 @@ public class GeralRepository(NpgsqlDataSource dataSource) : IGeralRepository
              LIMIT 30
             """, new { busca = string.IsNullOrWhiteSpace(busca) ? null : busca.Trim() });
     }
+
+    public async Task<FichaUsuarioDto?> FichaUsuarioAsync(long id)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        return await conexao.QuerySingleOrDefaultAsync<FichaUsuarioDto>("""
+            SELECT u.id, u.nome, u.cargo, u.email, u.telefone, u.celular, u.foto,
+                   u.id_departamento, d.nome AS departamento, u.id_filial, f.nome AS filial, u.id_gestor, g.nome AS gestor
+              FROM ger_usuario u
+              LEFT JOIN ger_departamento d ON d.id = u.id_departamento
+              LEFT JOIN ger_filial f ON f.id = u.id_filial
+              LEFT JOIN ger_usuario g ON g.id = u.id_gestor
+             WHERE u.id = @id
+            """, new { id });
+    }
+
+    public async Task<FichaDepartamentoDto?> FichaDepartamentoAsync(long id)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        var ficha = await conexao.QuerySingleOrDefaultAsync<FichaDepartamentoDto>("""
+            SELECT d.id, d.nome, d.sigla, d.centro_custo, d.id_responsavel, r.nome AS responsavel
+              FROM ger_departamento d
+              LEFT JOIN ger_usuario r ON r.id = d.id_responsavel
+             WHERE d.id = @id
+            """, new { id });
+        if (ficha is null) return null;
+        ficha.Equipe = await conexao.QueryAsync<UsuarioOpcaoDto>(
+            "SELECT id, nome, login, cargo FROM ger_usuario WHERE id_departamento = @id AND ativo ORDER BY nome", new { id });
+        return ficha;
+    }
+
+    public async Task<FichaFilialDto?> FichaFilialAsync(long id)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        return await conexao.QuerySingleOrDefaultAsync<FichaFilialDto>("""
+            SELECT id, nome, razao_social, cnpj, telefone, logradouro, numero, bairro, cidade, uf, instrucoes_entrega
+              FROM ger_filial
+             WHERE id = @id
+            """, new { id });
+    }
 }

@@ -13,6 +13,7 @@ public interface IAlcadasRepository
     Task<AlcadaLoteDto> CriarEmLoteAsync(AlcadaLoteInput dados, long idUsuarioLogado);
     Task<bool> EditarValorAsync(long id, decimal valor, long idUsuarioLogado);
     Task<bool> AlterarSituacaoAsync(long id, bool ativo, long idUsuarioLogado);
+    Task ExcluirAsync(long id, long idUsuarioLogado);
     Task<IEnumerable<OpcaoDto>> ListarUsuariosAtivosAsync();
     Task<IEnumerable<OpcaoDto>> ListarFiliaisAtivasAsync();
 }

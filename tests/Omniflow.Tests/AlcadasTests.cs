@@ -124,6 +124,22 @@ public class AlcadasTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Exclui_a_alcada_e_libera_o_mesmo_escopo()
+    {
+        var admin = await api.ClienteAsync("admin");
+        var usuario = await NovoUsuarioAsync(admin);
+        var id = await CriarAsync(admin, usuario, 3, Matriz, 2000);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/alcadas/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/alcadas/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync($"/alcadas/{id}")).StatusCode);
+        await CriarAsync(admin, usuario, 3, Matriz, 2500);
+
+        var ana = await api.ClienteAsync("ana");
+        Assert.Equal(HttpStatusCode.Forbidden, (await ana.DeleteAsync("/alcadas/1")).StatusCode);
+    }
+
+    [Fact]
     public async Task Valor_precisa_ser_positivo_e_caber_no_banco()
     {
         var admin = await api.ClienteAsync("admin");

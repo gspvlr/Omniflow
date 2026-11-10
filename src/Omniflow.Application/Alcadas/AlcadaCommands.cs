@@ -104,3 +104,16 @@ public class AlterarSituacaoAlcadaCommandHandler(AcessoCadastro acesso, IAlcadas
             throw new RegraNegocioException(request.Ativo ? "A alçada já está ativa." : "A alçada já está inativa.");
     }
 }
+
+public record ExcluirAlcadaCommand(long Id, long IdUsuario) : IRequest;
+
+public class ExcluirAlcadaCommandHandler(AcessoCadastro acesso, IAlcadasRepository repository)
+    : IRequestHandler<ExcluirAlcadaCommand>
+{
+    public async Task Handle(ExcluirAlcadaCommand request, CancellationToken cancellationToken)
+    {
+        await acesso.GarantirAsync(request.IdUsuario, Modulos.Alcadas, "alçadas");
+        _ = await repository.ObterAsync(request.Id) ?? throw new NaoEncontradoException("Alçada não encontrada.");
+        await repository.ExcluirAsync(request.Id, request.IdUsuario);
+    }
+}

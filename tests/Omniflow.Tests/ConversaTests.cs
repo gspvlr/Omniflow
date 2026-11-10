@@ -57,6 +57,38 @@ public class ConversaTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Reacao_alterna_e_mencao_fica_gravada_so_para_quem_participa()
+    {
+        var ana = await api.ClienteAsync("ana");
+        var bruno = await api.ClienteAsync("bruno");
+        var id = await Cenario.CriarEnviadaAsync(ana);
+        await EnviarAsync(bruno, id, "Estou cotando.");
+
+        var participantes = (await (await ana.GetAsync($"/solicitacoes/{id}/conversa")).JsonAsync()).GetProperty("participantes");
+        var idBruno = participantes.EnumerateArray().Single(p => p.GetProperty("nome").GetString()!.StartsWith("Bruno")).GetProperty("id").GetInt64();
+        var envio = await ana.PostAsJsonAsync($"/solicitacoes/{id}/conversa", new { texto = "@Bruno Lima consegue até sexta?", mencionados = new[] { idBruno, 999999L } });
+        var idMensagem = (await envio.JsonAsync()).GetProperty("id").GetInt64();
+        var rota = $"/solicitacoes/{id}/conversa/{idMensagem}/reacao";
+
+        Assert.Equal(HttpStatusCode.NoContent, (await bruno.PostAsJsonAsync(rota, new { emoji = "👍" })).StatusCode);
+        var conversa = await (await bruno.GetAsync($"/solicitacoes/{id}/conversa")).JsonAsync();
+        var mensagem = conversa.GetProperty("mensagens").EnumerateArray().Single(m => m.GetProperty("id").GetInt64() == idMensagem);
+        Assert.Equal(idBruno, mensagem.GetProperty("mencionados").EnumerateArray().Single().GetInt64());
+        Assert.Equal("👍", conversa.GetProperty("reacoes").EnumerateArray().Single().GetProperty("emoji").GetString());
+
+        await bruno.PostAsJsonAsync(rota, new { emoji = "❤️" });
+        conversa = await (await bruno.GetAsync($"/solicitacoes/{id}/conversa")).JsonAsync();
+        Assert.Equal("❤️", conversa.GetProperty("reacoes").EnumerateArray().Single().GetProperty("emoji").GetString());
+
+        await bruno.PostAsJsonAsync(rota, new { emoji = "❤️" });
+        conversa = await (await bruno.GetAsync($"/solicitacoes/{id}/conversa")).JsonAsync();
+        Assert.Empty(conversa.GetProperty("reacoes").EnumerateArray());
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await bruno.PostAsJsonAsync(rota, new { emoji = "abc" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await bruno.PostAsJsonAsync($"/solicitacoes/{id}/conversa/999999/reacao", new { emoji = "👍" })).StatusCode);
+    }
+
+    [Fact]
     public async Task Mensagem_vazia_e_recusada()
     {
         var ana = await api.ClienteAsync("ana");
