@@ -57,6 +57,33 @@ export interface SolicitacaoResumo {
   valorEscolhido: number | null;
 }
 
+export interface AprovacaoPendente extends SolicitacaoResumo {
+  idAprovacao: number;
+  valor: number;
+  fornecedor: string;
+  idAprovador: number;
+  aprovador: string;
+  comoSuperior: boolean;
+  dataEnvioAprovacao: string;
+}
+
+export interface EtapaAprovacao {
+  id: number;
+  idSolicitacao: number;
+  idCotacao: number;
+  nivel: number;
+  idAprovador: number;
+  aprovador: string;
+  idDecididoPor: number | null;
+  decididoPor: string | null;
+  valor: number;
+  valorAlcadaSnapshot: number;
+  situacao: 'P' | 'A' | 'R' | 'I';
+  justificativa: string | null;
+  dataEnvio: string;
+  dataDecisao: string | null;
+}
+
 export interface SolicitacaoItem {
   id?: number;
   descricao: string;

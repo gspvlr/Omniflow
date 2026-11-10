@@ -13,6 +13,8 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', loadComponent: () => import('./paginas/inicio/inicio').then(m => m.Inicio) },
       { path: 'solicitacoes', loadComponent: () => import('./paginas/solicitacoes/solicitacoes').then(m => m.Solicitacoes) },
+      { path: 'aprovacoes', loadComponent: () => import('./paginas/aprovacoes/aprovacoes').then(m => m.Aprovacoes) },
+      { path: 'aprovacoes/:sc', loadComponent: () => import('./paginas/aprovacoes/aprovacoes').then(m => m.Aprovacoes) },
       { path: 'cadastros/usuarios', loadComponent: () => import('./paginas/usuarios/usuarios').then(m => m.Usuarios) },
       { path: 'cadastros/filiais', loadComponent: () => import('./paginas/filiais/filiais').then(m => m.Filiais) },
       { path: 'cadastros/departamentos', loadComponent: () => import('./paginas/departamentos/departamentos').then(m => m.Departamentos) },

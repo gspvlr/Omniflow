@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth';
 import { AvisosService, errosPorCampo } from '../../core/avisos';
-import { Cotacao, Historico, Opcao, Prioridade, Solicitacao, SolicitacaoDados, SolicitacaoResumo } from '../../core/modelos';
+import { Cotacao, EtapaAprovacao, Historico, Opcao, Prioridade, Solicitacao, SolicitacaoDados, SolicitacaoResumo } from '../../core/modelos';
 import { Cabecalho } from '../../shared/cabecalho';
 import { CampoData } from '../../shared/campo-data';
 import { Dialogo } from '../../shared/dialogo';
@@ -13,7 +13,7 @@ import { Exportacao, Exportar } from '../../shared/exportar';
 import { Aba, Abas, LinhasQueCabem, pagina, Paginacao, tamanhoPagina } from '../../shared/lista';
 import { contem, FiltroBusca, FiltroChip, FiltroOpcoes, FiltroPeriodo, noPeriodo, OpcaoFiltro, Periodo, resumoOpcoes } from '../../shared/filtros/filtros';
 import { CompararPropostas } from './comparar-propostas';
-import { prazoDe } from './apresentacao';
+import { historicoComDetalhe, prazoDe, prioridades, rotuloHistorico } from './apresentacao';
 import { AbaDetalhe, AcaoDetalhe, DetalheSolicitacao } from './detalhe-solicitacao';
 import { Previa, PreviaSolicitacao } from './previa-solicitacao';
 import { QuadroSolicitacoes } from './quadro-solicitacoes';
@@ -48,29 +48,6 @@ import { SolicitacoesService } from './solicitacoes.service';
 
 const MODULO_SOLICITACOES = 1;
 
-export const prioridades: Record<Prioridade, string> = { BAIXA: 'Baixa', NORMAL: 'Normal', ALTA: 'Alta', URGENTE: 'Urgente' };
-
-const rotulosHistorico: Record<string, string> = {
-  CRIACAO: 'Criada',
-  ALTERACAO: 'Editada',
-  ENVIO: 'Enviada para cotação',
-  ASSUMIDA: 'Comprador assumiu a cotação',
-  DEVOLVIDA_FILA: 'Devolvida à fila de cotação',
-  PROPOSTA_INCLUIDA: 'Proposta incluída',
-  PROPOSTA_ALTERADA: 'Proposta alterada',
-  PROPOSTA_EXCLUIDA: 'Proposta excluída',
-  PROPOSTAS_ENVIADAS: 'Propostas enviadas para escolha',
-  MAIS_COTACOES: 'Pedido de mais cotações',
-  ENVIO_APROVACAO: 'Enviada para aprovação',
-  APROVACAO: 'Aprovada',
-  REPROVACAO: 'Reprovada',
-  PUXADA_DE_VOLTA: 'Retirada da aprovação',
-  REABERTA: 'Escolha reaberta',
-  OC_EMITIDA: 'Ordem de compra emitida',
-  CANCELAMENTO: 'Cancelada',
-};
-
-const acoesComDetalhe = ['DEVOLVIDA_FILA', 'MAIS_COTACOES', 'APROVACAO', 'REPROVACAO', 'OC_EMITIDA', 'CANCELAMENTO'];
 
 @Component({
   selector: 'of-solicitacoes',
@@ -138,6 +115,7 @@ export class Solicitacoes implements OnInit {
   protected readonly detalhe = signal<Solicitacao | null>(null);
   protected readonly historico = signal<Historico[]>([]);
   protected readonly propostasDetalhe = signal<Cotacao[]>([]);
+  protected readonly rotaDetalhe = signal<EtapaAprovacao[]>([]);
   protected readonly rotuloAcaoFn = (acao: string) => this.rotuloAcao(acao);
   protected readonly mostraDetalheFn = (acao: string) => this.mostraDetalhe(acao);
   protected readonly acaoMotivo = signal<'cancelar' | 'pedir' | null>(null);
@@ -206,7 +184,7 @@ export class Solicitacoes implements OnInit {
     else if (acao === 'cancelar' || acao === 'pedir') {
       this.motivo.set('');
       this.acaoMotivo.set(acao);
-    } else this.executarSimples(s, acao);
+    } else if (acao === 'puxar' || acao === 'reabrir') this.executarSimples(s, acao);
   }
 
   protected atualizarNaoLidas(id: number, quantidade: number): void {
@@ -290,7 +268,14 @@ export class Solicitacoes implements OnInit {
       this.motivo.set('');
       const [solicitacao, historico] = await Promise.all([this.servico.obter(id), this.servico.historico(id)]);
       this.historico.set(historico);
-      this.propostasDetalhe.set(['S', 'E', 'A', 'O', 'X'].includes(solicitacao.situacao) ? await this.servico.propostas(id).catch(() => []) : []);
+      const comPropostas = ['S', 'E', 'A', 'O', 'X'].includes(solicitacao.situacao);
+      const comRota = ['E', 'A', 'O', 'X'].includes(solicitacao.situacao);
+      const [propostas, rota] = await Promise.all([
+        comPropostas ? this.servico.propostas(id).catch(() => []) : Promise.resolve([]),
+        comRota ? this.servico.rota(id).catch(() => []) : Promise.resolve([]),
+      ]);
+      this.propostasDetalhe.set(propostas);
+      this.rotaDetalhe.set(rota);
       this.detalhe.set(solicitacao);
       this.router.navigate([], { queryParams: { sc: id }, queryParamsHandling: 'merge', replaceUrl: true });
     } catch (erro) {
@@ -299,11 +284,11 @@ export class Solicitacoes implements OnInit {
   }
 
   protected rotuloAcao(acao: string): string {
-    return rotulosHistorico[acao] ?? acao;
+    return rotuloHistorico(acao);
   }
 
   protected mostraDetalhe(acao: string): boolean {
-    return acoesComDetalhe.includes(acao);
+    return historicoComDetalhe(acao);
   }
 
   protected async aposEscolha(): Promise<void> {

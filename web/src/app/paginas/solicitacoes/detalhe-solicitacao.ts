@@ -1,12 +1,20 @@
 import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { afterRenderEffect, Component, computed, DestroyRef, ElementRef, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
-import { Cotacao, Historico, Solicitacao } from '../../core/modelos';
+import { Cotacao, EtapaAprovacao, Historico, Solicitacao } from '../../core/modelos';
+import { formatarMoeda } from '../../shared/formatos';
 import { Icone, NomeIcone } from '../../shared/icone';
 import { Painel } from '../../shared/painel';
 import { numeroSc, SeloSituacao } from '../../shared/situacoes';
 import { ConversaSolicitacao } from './conversa';
 
-export type AcaoDetalhe = 'enviar' | 'editar' | 'cancelar' | 'comparar' | 'pedir' | 'puxar' | 'reabrir';
+export type AcaoDetalhe = 'enviar' | 'editar' | 'cancelar' | 'comparar' | 'pedir' | 'puxar' | 'reabrir' | 'aprovar' | 'reprovar';
+
+export interface DecisaoPendente {
+  comoSuperior: boolean;
+  aprovador: string;
+  valor: number;
+  fornecedor: string;
+}
 
 const etapas = [
   { rotulo: 'Rascunho', situacoes: ['R'] },
@@ -53,6 +61,15 @@ const rotulosAcao: Record<AcaoDetalhe, { texto: string; icone: NomeIcone }> = {
   pedir: { texto: 'Pedir mais cotações', icone: 'desfazer' },
   puxar: { texto: 'Puxar de volta', icone: 'desfazer' },
   reabrir: { texto: 'Reabrir escolha', icone: 'desfazer' },
+  aprovar: { texto: 'Aprovar', icone: 'check' },
+  reprovar: { texto: 'Reprovar', icone: 'x' },
+};
+
+const situacoesRota: Record<string, { rotulo: string; selo: string; icone: NomeIcone }> = {
+  P: { rotulo: 'Aguardando', selo: 'selo-lavanda', icone: 'relogio' },
+  A: { rotulo: 'Aprovada', selo: 'selo-sucesso', icone: 'check' },
+  R: { rotulo: 'Reprovada', selo: 'selo-erro', icone: 'x' },
+  I: { rotulo: 'Substituída', selo: 'selo-neutro', icone: 'menos' },
 };
 
 const ABERTAS = ['R', 'C', 'Q', 'S', 'E', 'A'];
@@ -91,11 +108,14 @@ export class DetalheSolicitacao {
   readonly mostraDetalhe = input.required<(acao: string) => boolean>();
   readonly naoLidas = input(0);
   readonly abaInicial = input<AbaDetalhe>('resumo');
+  readonly decisao = input<DecisaoPendente | null>(null);
+  readonly rota = input<EtapaAprovacao[]>([]);
   readonly acao = output<AcaoDetalhe>();
   readonly naoLidasMudou = output<number>();
 
   protected readonly numeroSc = numeroSc;
   protected readonly rotulos = rotulosAcao;
+  protected readonly situacoesRota = situacoesRota;
   protected readonly aba = linkedSignal<AbaDetalhe>(() => (this.abaInicial() === 'conversa' ? 'resumo' : this.abaInicial()));
   protected readonly conversaAberta = linkedSignal(() => this.abaInicial() === 'conversa');
   protected readonly fechadas = signal(new Set<string>(ler<string[]>(CHAVE_SECOES, [])));
@@ -172,7 +192,10 @@ export class DetalheSolicitacao {
   protected readonly pendentesConversa = signal<number | null>(null);
   protected readonly contadorConversa = computed(() => this.pendentesConversa() ?? this.naoLidas());
 
-  protected readonly acoes = computed(() => acoesPorSituacao[this.solicitacao().situacao] ?? { secundarias: [], menu: [] });
+  protected readonly acoes = computed<{ principal?: AcaoDetalhe; secundarias: AcaoDetalhe[]; menu: AcaoDetalhe[] }>(() =>
+    this.decisao() && this.solicitacao().situacao === 'E'
+      ? { principal: 'aprovar', secundarias: ['reprovar'], menu: [] }
+      : acoesPorSituacao[this.solicitacao().situacao] ?? { secundarias: [], menu: [] });
 
   protected readonly etapas = computed(() => progressoEtapas(this.solicitacao().situacao));
 
@@ -194,6 +217,15 @@ export class DetalheSolicitacao {
 
   protected readonly alerta = computed<{ tom: 'erro' | 'atencao' | 'acao'; titulo: string; texto: string; botao?: AcaoDetalhe } | null>(() => {
     const s = this.solicitacao();
+    const d = this.decisao();
+    if (d && s.situacao === 'E') {
+      return {
+        tom: 'acao',
+        titulo: d.comoSuperior ? `Você pode decidir no lugar de ${d.aprovador}` : 'Esperando a sua decisão',
+        texto: `${formatarMoeda(d.valor)} com ${d.fornecedor}. ${d.comoSuperior ? 'Como superior, a sua decisão vale pela de quem foi escolhido.' : 'Aprove ou reprove com uma justificativa.'}`,
+        botao: 'aprovar',
+      };
+    }
     if (s.situacao === 'K') return { tom: 'erro', titulo: 'Solicitação cancelada', texto: s.motivoCancelamento ?? 'Sem motivo informado.' };
     if (s.situacao === 'X') {
       const motivo = [...this.historico()].reverse().find(h => h.acao === 'REPROVACAO')?.detalhes;

@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API } from '../../core/auth';
-import { AprovadorElegivel, Conversa, Cotacao, Historico, Opcao, Solicitacao, SolicitacaoDados, SolicitacaoResumo } from '../../core/modelos';
+import { AprovadorElegivel, Conversa, Cotacao, EtapaAprovacao, Historico, Opcao, Solicitacao, SolicitacaoDados, SolicitacaoResumo } from '../../core/modelos';
 
 @Injectable({ providedIn: 'root' })
 export class SolicitacoesService {
@@ -60,6 +60,10 @@ export class SolicitacoesService {
 
   historico(id: number): Promise<Historico[]> {
     return firstValueFrom(this.http.get<Historico[]>(`${API}/solicitacoes/${id}/historico`));
+  }
+
+  rota(id: number): Promise<EtapaAprovacao[]> {
+    return firstValueFrom(this.http.get<EtapaAprovacao[]>(`${API}/solicitacoes/${id}/aprovacoes`));
   }
 
   conversa(id: number, depois = 0): Promise<Conversa> {

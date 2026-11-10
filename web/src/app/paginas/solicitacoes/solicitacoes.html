@@ -111,7 +111,7 @@
   @if (detalhe(); as s) {
     <of-detalhe-solicitacao [solicitacao]="s" [historico]="historico()" [propostas]="propostasDetalhe()" [prioridades]="prioridades"
       [rotuloAcao]="rotuloAcaoFn" [mostraDetalhe]="mostraDetalheFn" [naoLidas]="naoLidas().get(s.id) ?? 0"
-      [abaInicial]="abaDetalhe()" (acao)="acaoDetalhe(s, $event)" (naoLidasMudou)="atualizarNaoLidas(s.id, $event)" />
+      [abaInicial]="abaDetalhe()" [rota]="rotaDetalhe()" (acao)="acaoDetalhe(s, $event)" (naoLidasMudou)="atualizarNaoLidas(s.id, $event)" />
   }
 </of-painel>
 

@@ -1,4 +1,4 @@
-import { Component, inject, input } from '@angular/core';
+import { Component, DestroyRef, effect, ElementRef, inject, input, viewChild } from '@angular/core';
 import { Aviso, AvisosService, ModeloAviso } from '../core/avisos';
 import { Icone, NomeIcone } from './icone';
 
@@ -78,16 +78,18 @@ export class AvisoItem {
   selector: 'of-avisos-ilha',
   imports: [AvisoItem],
   template: `
-    <div class="avs-area" [class.avs-embaixo]="avisos.modelo() === 'faixa'" aria-live="polite">
+    <div #area class="avs-area" popover="manual" [class.avs-embaixo]="avisos.modelo() === 'faixa'" aria-live="polite">
       @for (aviso of avisos.lista(); track aviso.id) {
         <of-aviso class="avs-entrar" [aviso]="aviso" [modelo]="avisos.modelo()" />
       }
     </div>
   `,
   styles: `
-    .avs-area { position: fixed; top: 68px; right: 16px; z-index: 1000; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; width: min(380px, calc(100vw - 32px)); pointer-events: none; }
+    .avs-area { position: fixed; inset: 68px 16px auto auto; z-index: 1000; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; overflow: visible; width: min(380px, calc(100vw - 32px)); height: auto; pointer-events: none; }
+    .avs-area:popover-open { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
     .avs-area of-aviso { width: 100%; }
-    .avs-embaixo { top: auto; bottom: 20px; flex-direction: column-reverse; }
+    .avs-embaixo { inset: auto 16px 20px auto; }
+    .avs-embaixo:popover-open { flex-direction: column-reverse; }
     .avs-entrar { animation: avs-entrar .35s var(--curva) both; }
     @keyframes avs-entrar { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
     @media (max-width: 600px) { .avs-area { right: 12px; left: 12px; width: auto; } }
@@ -96,4 +98,36 @@ export class AvisoItem {
 })
 export class AvisosIlha {
   protected readonly avisos = inject(AvisosService);
+  private readonly area = viewChild.required<ElementRef<HTMLElement>>('area');
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const mostrar = () => {
+      const area = this.area().nativeElement;
+      if (area.matches(':popover-open')) area.hidePopover();
+      const ativo = document.activeElement?.closest<HTMLDialogElement>('dialog:modal');
+      const destino = ativo ?? [...document.querySelectorAll<HTMLDialogElement>('dialog:modal')].at(-1) ?? host;
+      if (area.parentElement !== destino) destino.append(area);
+      area.showPopover();
+    };
+    let anterior = 0;
+    effect(() => {
+      const total = this.avisos.lista().length;
+      const area = this.area().nativeElement;
+      if (total === 0 && area.matches(':popover-open')) area.hidePopover();
+      if (total > 0 && (total > anterior || !area.matches(':popover-open'))) mostrar();
+      anterior = total;
+    });
+    const aoFechar = (evento: Event) => {
+      const area = this.area().nativeElement;
+      if (!(evento.target instanceof HTMLDialogElement) || !evento.target.contains(area)) return;
+      host.append(area);
+      if (this.avisos.lista().length) mostrar();
+    };
+    document.addEventListener('close', aoFechar, true);
+    inject(DestroyRef).onDestroy(() => {
+      document.removeEventListener('close', aoFechar, true);
+      this.area().nativeElement.remove();
+    });
+  }
 }

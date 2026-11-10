@@ -143,6 +143,29 @@
               <div class="dts-bloco"><span>Na etapa atual</span><b class="num">{{ tempoNaEtapa() }}</b></div>
             </div>
             @if (s.motivoEscolha) { <p class="dts-texto"><b>Motivo da escolha:</b> {{ s.motivoEscolha }}</p> }
+            @if (rota().length) {
+              <h4>Rota de aprovação</h4>
+              <ol class="dts-rota">
+                @for (r of rota(); track r.id) {
+                  @let info = situacoesRota[r.situacao] ?? situacoesRota['P'];
+                  <li class="dts-rota-item" [class.dts-rota-ativa]="r.situacao === 'P'">
+                    <span class="dts-rota-marca" [class]="'dts-rota-marca ' + info.selo"><of-icone [nome]="info.icone" /></span>
+                    <div class="dts-rota-texto">
+                      <b>{{ r.aprovador }}</b>
+                      @if (r.decididoPor && r.idDecididoPor !== r.idAprovador) {
+                        <span class="dts-rota-superior"><of-icone nome="escudo" /> Decidido por {{ r.decididoPor }}, como superior</span>
+                      }
+                      <small class="num">Envio {{ r.nivel }} · {{ r.valor | currency: 'BRL' }} · alçada de {{ r.valorAlcadaSnapshot | currency: 'BRL' }}</small>
+                      @if (r.justificativa) { <q>{{ r.justificativa }}</q> }
+                    </div>
+                    <div class="dts-rota-fim">
+                      <span class="selo" [class]="'selo ' + info.selo">{{ info.rotulo }}</span>
+                      <small class="num">{{ (r.dataDecisao ?? r.dataEnvio) | date: 'dd/MM · HH:mm' }}</small>
+                    </div>
+                  </li>
+                }
+              </ol>
+            }
             <h4>Itens</h4>
             <table class="dts-itens">
               <thead><tr><th>#</th><th>Descrição</th><th class="dts-dir">Quantidade</th></tr></thead>

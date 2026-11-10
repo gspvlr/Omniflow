@@ -1,17 +1,19 @@
 # Backlog de correções
 
-Problemas encontrados em 04/11/2026, durante a validação das telas de cadastro. Nenhum deles foi causado pelas fatias de cadastro, e nenhum foi corrigido ainda.
+Problemas encontrados em 04/11/2026, durante a validação das telas de cadastro. Nenhum deles foi causado pelas fatias de cadastro. Os dois foram corrigidos em 08/11/2026.
 
-| # | Problema | Gravidade | Responsável | Prazo sugerido |
-|---|---|---|---|---|
-| 1 | Os formulários de acesso recarregam a página em vez de enviar (o login não funciona) | **Crítica** | Gabriel de Souza Pereira | 05/11 |
-| 2 | O aviso "Ilha" fica atrás do fundo escuro dos diálogos | Alta | Gabriel de Souza Pereira | 07/11 |
+| # | Problema | Gravidade | Responsável | Prazo sugerido | Situação |
+|---|---|---|---|---|---|
+| 1 | Os formulários de acesso recarregam a página em vez de enviar (o login não funciona) | **Crítica** | Gabriel de Souza Pereira | 05/11 | Corrigido em 08/11 |
+| 2 | O aviso "Ilha" fica atrás do fundo escuro dos diálogos | Alta | Gabriel de Souza Pereira | 07/11 | Corrigido em 08/11 |
 
 O responsável segue o `Plano-Omniflow-Time.md`: a base do Angular (login, avisos, diálogo) é do Gabriel de Souza.
 
 ---
 
 ## 1. Formulários de acesso recarregam a página (login não funciona)
+
+**Corrigido em 08/11/2026.** Os cinco formulários passaram a usar `(submit)="$event.preventDefault(); …"`, que cancela o envio nativo sem depender do `FormsModule`. Login, Enter no campo de senha, esqueci, definir e alterar senha conferidos no navegador.
 
 **Gravidade:** crítica. Ninguém entra no sistema pela tela, e isso bloqueia a demonstração.
 **Responsável:** Gabriel de Souza Pereira (autor das telas de acesso, commit `7e8a01b`).
@@ -62,6 +64,8 @@ Os campos usam signals (`[(valor)]`), e não `ngModel`. Por isso o `FormsModule`
 ---
 
 ## 2. Aviso "Ilha" fica atrás do fundo escuro dos diálogos
+
+**Corrigido em 08/11/2026.** A área de avisos (`shared/avisos-ilha.ts`) virou `popover="manual"` e é mostrada de novo a cada aviso, ficando acima do diálogo aberto. Só o popover não bastava: o diálogo modal deixa tudo fora dele inerte, então o "×" e o "Desfazer" não recebiam clique. Por isso, enquanto houver diálogo modal aberto, a área entra no diálogo do topo e volta ao lugar quando ele fecha. Conferido com um clique real no "×" com o diálogo de departamento aberto: o aviso fecha e o diálogo continua aberto.
 
 **Gravidade:** alta. Com um diálogo aberto, a pessoa não consegue ler a mensagem de erro da API, por exemplo "Já existe uma alçada para este usuário…" ou "CNPJ já cadastrado". Afeta todas as telas que salvam por diálogo: usuários, solicitações, os quatro cadastros e as telas do comprador do Alex.
 **Responsável:** Gabriel de Souza Pereira (autor de `shared/avisos-ilha.ts` e `shared/dialogo.ts`, commit `f3f7959`). O Alex Morauer confere nas telas dele depois da correção.
