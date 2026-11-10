@@ -20,8 +20,8 @@ export class Entrar {
   protected readonly enviando = signal(false);
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
-    login: ['', Validators.required],
-    senha: ['', Validators.required],
+    login: ['admin', Validators.required],
+    senha: ['admin', Validators.required],
   });
 
   async entrar(): Promise<void> {
