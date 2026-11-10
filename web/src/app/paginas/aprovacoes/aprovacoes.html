@@ -14,13 +14,13 @@
       }
       <span class="apr-chips">
         <of-barra-filtros chave="compras.aprovacoes" [podeLimpar]="temFiltro()" (limpar)="limparFiltros()">
-          <of-filtro-chip chave="departamento" rotulo="Departamento" [resumo]="resumo(opcoesDepartamento(), departamentos())" (limpar)="departamentos.set([])">
+          <of-filtro-chip chave="departamento" rotulo="Departamento" icone="camadas" dica="Área que pediu a compra" [resumo]="resumo(opcoesDepartamento(), departamentos())" (limpar)="departamentos.set([])">
             <of-filtro-opcoes [opcoes]="opcoesDepartamento()" [(marcados)]="departamentos" />
           </of-filtro-chip>
-          <of-filtro-chip chave="filial" rotulo="Filial" [resumo]="resumo(opcoesFilial(), filiais())" (limpar)="filiais.set([])">
+          <of-filtro-chip chave="filial" rotulo="Filial" icone="predio" dica="Unidade da empresa" [resumo]="resumo(opcoesFilial(), filiais())" (limpar)="filiais.set([])">
             <of-filtro-opcoes [opcoes]="opcoesFilial()" [(marcados)]="filiais" />
           </of-filtro-chip>
-          <of-filtro-chip chave="solicitante" rotulo="Solicitante" [padrao]="false" [resumo]="resumo(opcoesSolicitante(), solicitantes())" (limpar)="solicitantes.set([])">
+          <of-filtro-chip chave="solicitante" rotulo="Solicitante" icone="usuario" dica="Quem pediu" [padrao]="false" [resumo]="resumo(opcoesSolicitante(), solicitantes())" (limpar)="solicitantes.set([])">
             <of-filtro-opcoes [opcoes]="opcoesSolicitante()" [(marcados)]="solicitantes" />
           </of-filtro-chip>
         </of-barra-filtros>
@@ -47,7 +47,7 @@
           <thead>
             <tr>
               <th>Solicitação</th>
-              <th>Solicitante</th>
+              <th class="apr-largo">Solicitante</th>
               <th class="apr-opcional">Fornecedor</th>
               <th class="apr-direita">Valor</th>
               <th class="apr-opcional">Na aprovação</th>
@@ -62,6 +62,7 @@
                   <span class="apr-titulo">
                     <small class="mono">{{ numeroSc(a.numero) }}</small>
                     <strong>{{ a.titulo }}</strong>
+                    <small class="apr-quem">{{ a.solicitante }} · {{ a.departamento }}</small>
                   </span>
                   <span class="apr-marcas">
                     @if (a.comoSuperior) {
@@ -72,7 +73,7 @@
                     }
                   </span>
                 </td>
-                <td>
+                <td class="apr-largo">
                   <span class="apr-pessoa">
                     <span class="apr-avatar">{{ iniciais(a.solicitante) }}</span>
                     <span class="apr-texto"><b>{{ a.solicitante }}</b><small>{{ a.departamento }} · {{ a.filial }}</small></span>

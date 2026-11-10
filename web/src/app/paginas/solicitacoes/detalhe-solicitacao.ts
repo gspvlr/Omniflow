@@ -1,10 +1,12 @@
 import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { afterRenderEffect, Component, computed, DestroyRef, ElementRef, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
-import { Cotacao, EtapaAprovacao, Historico, Solicitacao } from '../../core/modelos';
+import { Cotacao, EtapaAprovacao, Historico, Solicitacao, SolicitacaoItem } from '../../core/modelos';
+import { Ficha } from '../../shared/ficha';
 import { formatarMoeda } from '../../shared/formatos';
 import { Icone, NomeIcone } from '../../shared/icone';
 import { Painel } from '../../shared/painel';
 import { numeroSc, SeloSituacao } from '../../shared/situacoes';
+import { caixaSemZoom, zoomTela } from '../../core/aparencia';
 import { ConversaSolicitacao } from './conversa';
 
 export type AcaoDetalhe = 'enviar' | 'editar' | 'cancelar' | 'comparar' | 'pedir' | 'puxar' | 'reabrir' | 'aprovar' | 'reprovar';
@@ -95,7 +97,7 @@ function gravar(chave: string, valor: unknown): void {
 
 @Component({
   selector: 'of-detalhe-solicitacao',
-  imports: [DatePipe, DecimalPipe, CurrencyPipe, Icone, SeloSituacao, ConversaSolicitacao, Painel],
+  imports: [DatePipe, DecimalPipe, CurrencyPipe, Icone, SeloSituacao, ConversaSolicitacao, Painel, Ficha],
   templateUrl: './detalhe-solicitacao.html',
   styleUrl: './detalhe-solicitacao.css',
 })
@@ -110,6 +112,7 @@ export class DetalheSolicitacao {
   readonly abaInicial = input<AbaDetalhe>('resumo');
   readonly decisao = input<DecisaoPendente | null>(null);
   readonly rota = input<EtapaAprovacao[]>([]);
+  protected readonly fotoAberta = signal<SolicitacaoItem | null>(null);
   readonly acao = output<AcaoDetalhe>();
   readonly naoLidasMudou = output<number>();
 
@@ -160,9 +163,10 @@ export class DetalheSolicitacao {
     const divisor = evento.currentTarget as HTMLElement;
     divisor.setPointerCapture(evento.pointerId);
     this.arrastando.set(true);
-    const caixa = corpo.getBoundingClientRect();
+    const caixa = caixaSemZoom(corpo);
+    const zoom = zoomTela();
     const mover = (e: PointerEvent) => {
-      const largura = e.clientX - caixa.left;
+      const largura = e.clientX / zoom - caixa.left;
       this.larguraInfo.set(largura < 150 ? 0 : Math.round(Math.min(Math.max(largura, 260), caixa.width * 0.62)));
     };
     const soltar = () => {

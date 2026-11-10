@@ -57,10 +57,10 @@ const exemplos: Aviso[] = [
     .lab-modelo:hover { border-color: var(--borda-forte); }
     .lab-ativo, .lab-ativo:hover { border-color: var(--acao); box-shadow: 0 0 0 3px var(--ciano-fundo); }
     .lab-nome { font-weight: 600; }
-    .lab-desc { font-size: 13px; color: var(--tinta-2); }
+    .lab-desc { font-size: 14.5px; color: var(--tinta-2); }
     .lab-previa { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; padding: 16px; border-radius: 10px; background: var(--fundo); pointer-events: none; }
     .lab-disparos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .lab-rotulo { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); margin-right: 4px; }
+    .lab-rotulo { font-size: 12.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); margin-right: 4px; }
     @media (max-width: 1100px) { .lab-modelos { grid-template-columns: 1fr; } }
     @media (max-width: 600px) { .lab { padding: 16px; } }
   `,

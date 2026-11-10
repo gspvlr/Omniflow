@@ -69,7 +69,7 @@ export function linhaEndereco(e: Partial<Endereco> | null): string {
     .end-cidade { grid-column: span 4; }
     .end-uf { grid-column: span 2; }
     .end-cep-campo { position: relative; display: block; }
-    .end-situacao { position: absolute; right: 10px; top: 50%; translate: 0 -50%; font-size: 11.5px; color: var(--tinta-2); pointer-events: none; }
+    .end-situacao { position: absolute; right: 10px; top: 50%; translate: 0 -50%; font-size: 13px; color: var(--tinta-2); pointer-events: none; }
     .end-erro { color: var(--erro); }
     @media (max-width: 600px) {
       .end { grid-template-columns: repeat(2, minmax(0, 1fr)); }

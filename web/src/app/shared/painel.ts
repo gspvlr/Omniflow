@@ -26,17 +26,20 @@ import { Icone } from './icone';
     </dialog>
   `,
   styles: `
-    .pnl { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(1240px, 94vw); max-width: none; height: 100dvh; max-height: none; padding: 0; border: 0; border-left: 1px solid var(--borda); background: var(--fundo); color: var(--tinta); box-shadow: -24px 0 60px -20px rgba(10, 14, 18, .35); overflow: visible; transition: width .32s var(--curva), transform .34s var(--curva); }
+    .pnl { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(1240px, calc(94vw / var(--zoom, 1))); max-width: none; height: calc(100dvh / var(--zoom, 1)); max-height: none; padding: 0; border: 0; border-left: 1px solid var(--borda); background: var(--fundo); color: var(--tinta); box-shadow: -24px 0 60px -20px rgba(10, 14, 18, .35); overflow: visible; transition: width .32s var(--curva), transform .34s var(--curva); }
     .pnl[open] { display: flex; animation: pnl-entrar .38s var(--curva); }
     .pnl-estreito { width: min(780px, 86vw); }
+    :host-context(.dark) .pnl { background: #1E262D; --superficie-solida: #252E36; --superficie-elevada: #29333B; --neutro-fundo: #2D3841; --campo-fundo: #222B32; }
     .pnl:has(.pnl[open]) { transform: translateX(-36px); }
+    .pnl-cheio:has(.pnl[open]) { transform: none; }
     .pnl.pnl-saindo { animation: pnl-sair .22s ease-in forwards; }
     .pnl::backdrop { background: rgba(10, 14, 18, .38); animation: pnl-fundo .3s ease; }
     .pnl.pnl-saindo::backdrop { animation: pnl-fundo-sair .22s ease-in forwards; }
-    .pnl-cheio { width: 100vw; }
+    .pnl-cheio { width: calc(100vw / var(--zoom, 1)); }
     .pnl-corpo { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 18px 22px; }
     .pnl-borda { position: absolute; top: 18px; left: -52px; display: flex; flex-direction: column; gap: 8px; }
-    .pnl-cheio .pnl-borda { left: auto; right: 22px; top: 18px; flex-direction: row; z-index: 2; }
+    .pnl-cheio .pnl-borda { left: 16px; z-index: 2; }
+    .pnl-cheio .pnl-corpo { padding-left: 70px; }
     .pnl-acao { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--borda-forte); border-radius: 50%; background: var(--superficie-elevada); color: var(--tinta-2); font-size: 16px; cursor: pointer; box-shadow: 0 2px 8px rgba(10, 14, 18, .12); transition: background .2s var(--curva), color .2s var(--curva), border-color .2s var(--curva), transform .12s var(--curva); }
     .pnl-acao:hover { background: var(--ciano-fundo); border-color: var(--acao); color: var(--acao); }
     @keyframes pnl-entrar { from { transform: translateX(48px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -44,10 +47,11 @@ import { Icone } from './icone';
     @keyframes pnl-fundo { from { opacity: 0; } to { opacity: 1; } }
     @keyframes pnl-fundo-sair { to { opacity: 0; } }
     @media (max-width: 700px) {
-      .pnl, .pnl-cheio, .pnl-estreito { width: 100vw; border-left: 0; }
+      .pnl, .pnl-cheio, .pnl-estreito { width: calc(100vw / var(--zoom, 1)); border-left: 0; }
       .pnl:has(.pnl[open]) { transform: none; }
       .pnl-corpo { padding: 14px 14px 12px; }
-      .pnl-borda { left: auto; right: 14px; top: 12px; flex-direction: row; z-index: 2; }
+      .pnl-borda, .pnl-cheio .pnl-borda { left: auto; right: 14px; top: 12px; flex-direction: row; z-index: 2; }
+      .pnl-cheio .pnl-corpo { padding-left: 14px; }
       .pnl-acao { width: 34px; height: 34px; }
     }
     @media (prefers-reduced-motion: reduce) {

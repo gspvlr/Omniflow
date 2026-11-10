@@ -1,8 +1,21 @@
 <section class="ini surgir">
   <header class="ini-topo">
     <div class="ini-titulos">
-      <span class="ini-data">{{ hoje }}</span>
-      <h1 class="ini-ola">{{ saudacao }}, {{ primeiroNome() }}</h1>
+      <div class="ini-clima" [attr.data-dica]="condicao().rotulo ? condicao().rotulo + ' agora na sua região' : null">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          @switch (condicao().icone) {
+            @case ('lua') { <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z" /> }
+            @case ('nuvem') { <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z" /> }
+            @case ('chuva') { <path d="M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24" /><path d="M16 14v6M8 14v6M12 16v6" /> }
+            @default { <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /> }
+          }
+        </svg>
+        @if (temperatura() !== null) { <b class="num">{{ temperatura() }}°C</b> }
+      </div>
+      <div>
+        <h1 class="ini-ola">{{ saudacao() }}, {{ primeiroNome() }}</h1>
+        <span class="ini-data">{{ hoje() }}<time class="ini-hora num">{{ hora() }}</time></span>
+      </div>
     </div>
     <div class="ini-acoes">
       @if (veOutros()) {
@@ -27,15 +40,14 @@
   </header>
 
   <div class="ini-area">
-  <div class="ini-grade" [style.--linhas]="linhas()" [class.ini-arrastando]="!!arrastando()"
-    (pointermove)="moverArrasto($event)" (pointerup)="soltarArrasto()" (pointercancel)="soltarArrasto()">
-    @for (b of layout(); track b.chave) {
+  <div class="ini-grade" [style.--linhas]="linhas()" [class.ini-arrastando]="!!arrastando()" [class.ini-ajustando]="!!redimensionando()">
+    @for (b of layout(); track b.chave; let i = $index) {
       @let w = info(b.chave);
-      <article class="ini-bloco" [attr.data-bloco]="b.chave" [class.ini-bloco-numero]="w.grupo === 'Números'" [class.ini-movendo]="arrastando() === b.chave"
-        [class.ini-com-menu]="menuBloco() === b.chave" [style.grid-column]="'span ' + b.largura" [style.grid-row]="'span ' + b.altura" [style.view-transition-name]="'ini-' + b.chave">
-        <header class="ini-bloco-topo">
-          <button type="button" class="ini-alca" [attr.aria-label]="'Mover ' + w.titulo + '. Arraste ou use as setas.'" data-dica="Arraste para mudar de lugar"
-            (pointerdown)="iniciarArrasto($event, b.chave)" (keydown)="moverTeclado($event, b.chave)"><of-icone nome="arrastar" /></button>
+      <article class="ini-bloco" [attr.data-bloco]="b.chave" [class.ini-bloco-numero]="w.grupo === 'Números'" [class.ini-movendo]="arrastando() === b.chave" [class.ini-redimensionando]="redimensionando() === b.chave"
+        [class.ini-com-menu]="menuBloco() === b.chave" [style.grid-column]="b.x + 1 + ' / span ' + b.largura" [style.grid-row]="b.y + 1 + ' / span ' + b.altura" [style.--i]="i">
+        <header class="ini-bloco-topo" (pointerdown)="iniciarArrasto($event, b)">
+          <button type="button" class="ini-alca" [attr.aria-label]="'Mover ' + w.titulo + '. Arraste o cabeçalho ou use as setas.'"
+            (keydown)="moverTeclado($event, b)"><of-icone nome="arrastar" /></button>
           <span class="ini-bloco-icone"><of-icone [nome]="w.icone" /></span>
           <h2>{{ w.titulo }}</h2>
           <span class="ini-ancora ini-bloco-menu">
@@ -44,18 +56,6 @@
             @if (menuBloco() === b.chave) {
               <span class="ini-fora" (click)="menuBloco.set(null)" aria-hidden="true"></span>
               <div class="ini-pop pop-entrar" role="menu" (keydown.escape)="menuBloco.set(null)">
-                <span class="ini-pop-rotulo">Largura</span>
-                <div class="ini-segmentos" role="group" aria-label="Largura">
-                  @for (l of larguras; track l) {
-                    <button type="button" [class.ini-seg-ativo]="b.largura === l" [attr.aria-pressed]="b.largura === l" (click)="redimensionar(b.chave, l, null)">{{ l === 12 ? 'Toda' : l + '/12' }}</button>
-                  }
-                </div>
-                <span class="ini-pop-rotulo">Altura</span>
-                <div class="ini-segmentos" role="group" aria-label="Altura">
-                  @for (a of alturas; track a) {
-                    <button type="button" [class.ini-seg-ativo]="b.altura === a" [attr.aria-pressed]="b.altura === a" (click)="redimensionar(b.chave, null, a)">{{ a === 1 ? 'Baixa' : a === 2 ? 'Média' : 'Alta' }}</button>
-                  }
-                </div>
                 <button type="button" role="menuitem" class="ini-remover" (click)="remover(b.chave)"><of-icone nome="lixo" /> Remover do painel</button>
               </div>
             }
@@ -72,18 +72,21 @@
                   <b class="num">{{ kpiAbertas().total }}</b>
                   <span>{{ kpiAbertas().urgentes ? kpiAbertas().urgentes + ' com prioridade alta ou urgente' : 'Nenhuma urgente' }}</span>
                 </button>
+                @if (kpiAbertas().total) { <div class="ini-extra"><ng-container [ngTemplateOutlet]="barrasEtapas" /></div> }
               }
               @case ('aprovar') {
                 <button type="button" class="ini-kpi" (click)="ir('/solicitacoes?visao=andamento')">
                   <b class="num">{{ kpiAprovacao().total }}</b>
                   <span>{{ kpiAprovacao().total ? moeda(kpiAprovacao().valor) + ' esperando decisão' : 'Nada parado na aprovação' }}</span>
                 </button>
+                @if (listaAprovacao().length) { <div class="ini-extra"><ng-container [ngTemplateOutlet]="listaSc" [ngTemplateOutletContext]="{ $implicit: listaAprovacao() }" /></div> }
               }
               @case ('atrasadas') {
                 <button type="button" class="ini-kpi" [class.ini-kpi-alerta]="kpiAtrasadas().total > 0" (click)="ir('/solicitacoes?visao=andamento')">
                   <b class="num">{{ kpiAtrasadas().total }}</b>
                   <span>{{ kpiAtrasadas().total ? 'A mais antiga venceu há ' + kpiAtrasadas().pior + (kpiAtrasadas().pior === 1 ? ' dia' : ' dias') : 'Tudo dentro do prazo' }}</span>
                 </button>
+                @if (listaAtrasadas().length) { <div class="ini-extra"><ng-container [ngTemplateOutlet]="listaSc" [ngTemplateOutletContext]="{ $implicit: listaAtrasadas() }" /></div> }
               }
               @case ('comprado') {
                 <div class="ini-kpi">
@@ -95,6 +98,7 @@
                     }
                   </span>
                 </div>
+                @if (porFornecedor().length) { <div class="ini-extra"><ng-container [ngTemplateOutlet]="barrasFornecedores" /></div> }
               }
               @case ('hoje') {
                 @if (pendencias(); as lista) {
@@ -147,14 +151,7 @@
               }
               @case ('ultimas') {
                 @if (ultimas().length) {
-                  <ul class="ini-lista">
-                    @for (s of ultimas(); track s.id) {
-                      <li><button type="button" class="ini-item" (click)="abrirSolicitacao(s.id)">
-                        <span class="ini-item-texto"><small class="mono">{{ numeroSc(s.numero) }}</small>{{ s.titulo }}</span>
-                        <of-selo-situacao [situacao]="s.situacao" />
-                      </button></li>
-                    }
-                  </ul>
+                  <ng-container [ngTemplateOutlet]="listaSc" [ngTemplateOutletContext]="{ $implicit: ultimas() }" />
                 } @else { <div class="ini-vazio-bloco"><of-icone nome="caixa" /> Nenhuma solicitação ainda.</div> }
               }
               @case ('ordens') {
@@ -183,17 +180,7 @@
                   </div>
                 </div>
               }
-              @case ('etapas') {
-                <ul class="ini-barras">
-                  @for (e of etapas(); track e.rotulo) {
-                    <li><button type="button" class="ini-barra" (click)="ir(e.url)">
-                      <span class="ini-barra-rotulo">{{ e.rotulo }}</span>
-                      <span class="ini-barra-trilho"><span class="ini-barra-valor" [style.width.%]="e.largura"></span></span>
-                      <b class="num">{{ e.n }}</b>
-                    </button></li>
-                  }
-                </ul>
-              }
+              @case ('etapas') { <ng-container [ngTemplateOutlet]="barrasEtapas" /> }
               @case ('departamentos') {
                 @if (porDepartamento().length) {
                   <ul class="ini-barras">
@@ -212,20 +199,17 @@
               }
               @case ('fornecedores') {
                 @if (porFornecedor().length) {
-                  <ul class="ini-barras">
-                    @for (f of porFornecedor(); track f.nome) {
-                      <li class="ini-barra">
-                        <span class="ini-barra-rotulo">{{ f.nome }}</span>
-                        <span class="ini-barra-trilho"><span class="ini-barra-valor" [style.width.%]="f.largura"></span></span>
-                        <b class="num">{{ moeda(f.total) }}</b>
-                      </li>
-                    }
-                  </ul>
+                  <ng-container [ngTemplateOutlet]="barrasFornecedores" />
                 } @else { <div class="ini-vazio-bloco"><of-icone nome="caminhao" /> Nenhuma ordem de compra neste mês.</div> }
               }
             }
           }
         </div>
+        <span class="ini-redim-x" aria-hidden="true" (pointerdown)="iniciarRedim($event, b, 'x')"></span>
+        <span class="ini-redim-y" aria-hidden="true" (pointerdown)="iniciarRedim($event, b, 'y')"></span>
+        <button type="button" class="ini-redim" [attr.aria-label]="'Redimensionar ' + w.titulo + '. Arraste ou use as setas.'"
+          (pointerdown)="iniciarRedim($event, b, 'xy')" (keydown)="redimTeclado($event, b)"></button>
+        @if (redimensionando() === b.chave) { <span class="ini-medida num" aria-hidden="true">{{ b.largura }} × {{ b.altura }}</span> }
       </article>
     } @empty {
       <div class="ini-vazio">
@@ -242,11 +226,44 @@
   </div>
 </section>
 
+<ng-template #barrasEtapas>
+  <ul class="ini-barras">
+    @for (e of etapas(); track e.rotulo) {
+      <li><button type="button" class="ini-barra" (click)="ir(e.url)">
+        <span class="ini-barra-rotulo">{{ e.rotulo }}</span>
+        <span class="ini-barra-trilho"><span class="ini-barra-valor" [style.width.%]="e.largura"></span></span>
+        <b class="num">{{ e.n }}</b>
+      </button></li>
+    }
+  </ul>
+</ng-template>
+<ng-template #barrasFornecedores>
+  <ul class="ini-barras">
+    @for (f of porFornecedor(); track f.nome) {
+      <li class="ini-barra">
+        <span class="ini-barra-rotulo">{{ f.nome }}</span>
+        <span class="ini-barra-trilho"><span class="ini-barra-valor" [style.width.%]="f.largura"></span></span>
+        <b class="num">{{ moeda(f.total) }}</b>
+      </li>
+    }
+  </ul>
+</ng-template>
+<ng-template #listaSc let-itens>
+  <ul class="ini-lista">
+    @for (s of itens; track s.id) {
+      <li><button type="button" class="ini-item" (click)="abrirSolicitacao(s.id)">
+        <span class="ini-item-texto"><small class="mono">{{ numeroSc(s.numero) }}</small>{{ s.titulo }}</span>
+        <of-selo-situacao [situacao]="s.situacao" />
+      </button></li>
+    }
+  </ul>
+</ng-template>
+
 <of-painel rotulo="Adicionar elemento" [aberto]="catalogoAberto()" [estreito]="true" (fechado)="catalogoAberto.set(false)">
   @if (catalogoAberto()) {
     <header class="ini-cat-topo">
       <h2>Adicionar elemento</h2>
-      <p>Escolha o que acompanhar no Início. Depois arraste para mudar de lugar e use ⋯ para o tamanho.</p>
+      <p>Escolha o que acompanhar no Início. Depois arraste pelo título para mudar de lugar e puxe as bordas ou o canto para mudar o tamanho.</p>
     </header>
     <div class="ini-cat">
       @for (g of grupos; track g) {

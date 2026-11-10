@@ -1,4 +1,5 @@
-import { Component, computed, input, model, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, input, model, signal } from '@angular/core';
+import { caixaSemZoom, telaSemZoom } from '../core/aparencia';
 import { contem } from './filtros/filtros';
 import { iniciais } from './formatos';
 import { Icone } from './icone';
@@ -29,10 +30,10 @@ let proximoId = 0;
         <input type="text" role="combobox" autocomplete="off" [attr.aria-label]="rotulo()" [attr.aria-expanded]="aberto()" aria-autocomplete="list"
           [attr.aria-controls]="id" [attr.aria-activedescendant]="aberto() && encontradas().length ? id + '-' + ativa() : null"
           [placeholder]="placeholder()" [value]="busca()" [disabled]="desabilitado()"
-          (input)="digitar($any($event.target).value)" (focus)="aberto.set(true)" (click)="aberto.set(true)" (blur)="aberto.set(false)" (keydown)="teclar($event)" />
+          (input)="digitar($any($event.target).value)" (focus)="abrirLista()" (click)="abrirLista()" (blur)="aberto.set(false)" (keydown)="teclar($event)" />
       </div>
       @if (aberto()) {
-        <ul class="bps-lista pop-entrar" role="listbox" [id]="id" [attr.aria-label]="rotulo()">
+        <ul class="bps-lista pop-entrar" role="listbox" [id]="id" [attr.aria-label]="rotulo()" [style.top.px]="posicao().top" [style.left.px]="posicao().left" [style.width.px]="posicao().largura" [style.max-height.px]="posicao().altura">
           @for (p of encontradas(); track p.id; let i = $index) {
             <li role="option" [id]="id + '-' + i" [class.bps-ativa]="i === ativa()" [attr.aria-selected]="i === ativa()"
               (mousedown)="$event.preventDefault(); escolher(p)" (mouseenter)="ativa.set(i)">
@@ -57,22 +58,36 @@ let proximoId = 0;
     .bps-invalido { border-color: var(--erro); }
     .bps-campo svg { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--tinta-2); stroke-width: 2; stroke-linecap: round; }
     .bps-campo input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--tinta); font: inherit; }
-    .bps-lista { position: absolute; z-index: 45; top: calc(100% + 6px); left: 0; right: 0; margin: 0; padding: 4px; list-style: none; max-height: 300px; overflow-y: auto; border: 1px solid var(--borda-forte); border-radius: 12px; background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); scrollbar-width: thin; }
+    .bps-lista { position: fixed; z-index: 90; margin: 0; padding: 4px; list-style: none; overflow-y: auto; border: 1px solid var(--borda-forte); border-radius: 12px; background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); scrollbar-width: thin; }
     .bps-lista li[role="option"] { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; cursor: pointer; }
     .bps-ativa { background: var(--hover); }
-    .bps-vazio, .bps-mais { padding: 10px 8px; font-size: 12.5px; color: var(--tinta-2); }
+    .bps-vazio, .bps-mais { padding: 10px 8px; font-size: 14px; color: var(--tinta-2); }
     .bps-mais { border-top: 1px solid var(--borda); }
     .bps-token { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 5px 6px 5px 6px; border: 1px solid color-mix(in srgb, var(--acao) 35%, var(--borda)); border-radius: 10px; background: var(--ciano-fundo); }
     .bps-desabilitado { border-color: var(--borda); background: var(--neutro-fundo); }
-    .bps-avatar { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--superficie-solida); color: var(--acao); font-size: 11px; font-weight: 700; border: 1px solid var(--borda); }
+    .bps-avatar { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--superficie-solida); color: var(--acao); font-size: 12.5px; font-weight: 700; border: 1px solid var(--borda); }
     .bps-nome { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
-    .bps-nome strong { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .bps-nome small { font-size: 11.5px; color: var(--tinta-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bps-nome strong { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bps-nome small { font-size: 13px; color: var(--tinta-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .bps-trocar { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border: 0; border-radius: 7px; background: transparent; color: var(--tinta-2); cursor: pointer; transition: background .15s var(--curva), color .15s var(--curva); }
     .bps-trocar:hover { background: var(--superficie-solida); color: var(--erro); }
   `,
 })
 export class BuscaPessoa {
+  protected readonly posicao = signal({ top: 0, left: 0, largura: 0, altura: 300 });
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  protected abrirLista(): void {
+    const caixa = caixaSemZoom(this.host);
+    const tela = telaSemZoom();
+    const abaixo = tela.altura - caixa.bottom - 16;
+    const acima = caixa.top - 16;
+    const emCima = abaixo < 220 && acima > abaixo;
+    const altura = Math.min(300, Math.max(140, emCima ? acima : abaixo));
+    this.posicao.set({ top: emCima ? caixa.top - altura - 6 : caixa.bottom + 6, left: caixa.left, largura: caixa.width, altura });
+    this.aberto.set(true);
+  }
+
   readonly pessoas = input.required<Pessoa[]>();
   readonly valor = model<number | null>(null);
   readonly rotulo = input('Pessoa');
@@ -92,14 +107,14 @@ export class BuscaPessoa {
   protected digitar(texto: string): void {
     this.busca.set(texto);
     this.ativa.set(0);
-    this.aberto.set(true);
+    if (!this.aberto()) this.abrirLista();
   }
 
   protected teclar(evento: KeyboardEvent): void {
     const n = this.encontradas().length;
     if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
       evento.preventDefault();
-      this.aberto.set(true);
+      if (!this.aberto()) this.abrirLista();
       if (n) this.ativa.update(i => (i + (evento.key === 'ArrowDown' ? 1 : n - 1)) % n);
     } else if (evento.key === 'Enter' && this.aberto() && n) {
       evento.preventDefault();

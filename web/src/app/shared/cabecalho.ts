@@ -26,7 +26,7 @@ import { Icone } from './icone';
   styles: `
     .cab { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
     .cab-titulos { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .cab-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); }
+    .cab-eyebrow { font-size: 12.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); }
     .cab-linha { display: flex; align-items: center; gap: 6px; }
     .cab-estrela { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--tinta-2); font-size: 17px; cursor: pointer; transition: background .2s var(--curva), color .2s var(--curva); }
     .cab-estrela:hover { background: var(--hover); color: var(--tinta); }

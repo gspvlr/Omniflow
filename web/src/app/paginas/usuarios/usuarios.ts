@@ -10,7 +10,7 @@ import { Dialogo } from '../../shared/dialogo';
 import { Icone } from '../../shared/icone';
 import { Exportacao, Exportar } from '../../shared/exportar';
 import { Aba, Abas, LinhasQueCabem, pagina, Paginacao, tamanhoPagina } from '../../shared/lista';
-import { BarraFiltros, contem, FiltroBusca, FiltroChip, FiltroOpcoes, OpcaoFiltro, resumoOpcoes } from '../../shared/filtros/filtros';
+import { BarraFiltros, contem, FiltroBusca, FiltroChip, FiltroOpcoes, resumoOpcoes } from '../../shared/filtros/filtros';
 import { BuscaPessoa, Pessoa } from '../../shared/busca-pessoa';
 import { digitos, formatarCpf, formatarTelefone, iniciais } from '../../shared/formatos';
 import { UsuariosService } from './usuarios.service';
@@ -88,6 +88,22 @@ export class Usuarios implements OnInit {
     return this.gestoresDisponiveis().map(g => ({ id: g.id, nome: g.nome, detalhe: cargos.get(g.id) ?? null }));
   });
 
+  protected readonly etapas = [
+    { n: 1, titulo: 'Dados pessoais', dica: 'Nome, CPF e admissão' },
+    { n: 2, titulo: 'Contato e acesso', dica: 'E-mail, login e telefones' },
+    { n: 3, titulo: 'Organização', dica: 'Filial, departamento e gestor' },
+    { n: 4, titulo: 'Permissões', dica: 'Módulos por filial' },
+    { n: 5, titulo: 'Revisão', dica: 'Conferir e salvar' },
+  ];
+  protected readonly etapa = signal(1);
+  protected readonly etapaMaxima = signal(1);
+  protected readonly tentouEtapa = signal(false);
+  private readonly camposDaEtapa: Record<number, { campo: 'nome' | 'cpf' | 'email' | 'login' | 'idFilial' | 'idDepartamento'; rotulo: string }[]> = {
+    1: [{ campo: 'nome', rotulo: 'o nome' }, { campo: 'cpf', rotulo: 'o CPF' }],
+    2: [{ campo: 'email', rotulo: 'o e-mail' }, { campo: 'login', rotulo: 'o login' }],
+    3: [{ campo: 'idFilial', rotulo: 'a filial' }, { campo: 'idDepartamento', rotulo: 'o departamento' }],
+  };
+
   protected readonly form = this.fb.group({
     nome: ['', [Validators.required, Validators.maxLength(150)]],
     cpf: ['', Validators.required],
@@ -136,7 +152,46 @@ export class Usuarios implements OnInit {
     linhas: this.filtrada().map(u => [u.nome, u.login, u.email, formatarCpf(u.cpf), u.cargo, u.departamento, u.filial, u.gestor, u.ativo ? 'Ativo' : 'Inativo']),
   });
 
+  protected pendentes(n: number): string[] {
+    const faltas = (this.camposDaEtapa[n] ?? []).filter(c => this.form.controls[c.campo].invalid).map(c => c.rotulo);
+    if (n === 4 && this.permissoes().size === 0) faltas.push('ao menos um módulo');
+    return faltas;
+  }
+
+  protected juntar(itens: string[]): string {
+    return new Intl.ListFormat('pt-BR').format(itens);
+  }
+
+  protected avancar(): void {
+    const atual = this.etapa();
+    (this.camposDaEtapa[atual] ?? []).forEach(c => this.form.controls[c.campo].markAsTouched());
+    if (this.pendentes(atual).length) {
+      this.tentouEtapa.set(true);
+      return;
+    }
+    this.tentouEtapa.set(false);
+    this.etapa.set(atual + 1);
+    this.etapaMaxima.update(m => Math.max(m, atual + 1));
+  }
+
+  protected irPara(n: number): void {
+    if (n > this.etapaMaxima()) return;
+    this.tentouEtapa.set(false);
+    this.etapa.set(n);
+  }
+
+  protected nomeFilial(): string {
+    return this.apoio().filiais.find(f => f.id === this.form.value.idFilial)?.nome ?? '—';
+  }
+
+  protected nomeDepartamento(): string {
+    return this.apoio().departamentos.find(d => d.id === this.form.value.idDepartamento)?.nome ?? '—';
+  }
+
   protected novo(): void {
+    this.etapa.set(1);
+    this.etapaMaxima.set(1);
+    this.tentouEtapa.set(false);
     this.editando.set(null);
     this.erros.set({});
     this.form.reset({ idFilial: this.apoio().filiais[0]?.id ?? 0, idDepartamento: 0, idGestor: 0, idSupervisor: 0, eGestor: false });
@@ -147,6 +202,9 @@ export class Usuarios implements OnInit {
   protected async abrir(id: number): Promise<void> {
     try {
       const u = await this.servico.obter(id);
+      this.etapa.set(1);
+      this.etapaMaxima.set(this.etapas.length);
+      this.tentouEtapa.set(false);
       this.editando.set(u);
       this.erros.set({});
       this.form.reset({
@@ -208,9 +266,13 @@ export class Usuarios implements OnInit {
   }
 
   protected async salvar(): Promise<void> {
-    if (this.form.invalid) {
+    if (this.form.invalid || this.permissoes().size === 0) {
       this.form.markAllAsTouched();
-      this.avisos.info('Confira os campos obrigatórios.');
+      const comFalta = this.etapas.find(e => this.pendentes(e.n).length);
+      if (comFalta) {
+        this.etapa.set(comFalta.n);
+        this.tentouEtapa.set(true);
+      }
       return;
     }
     this.salvando.set(true);
@@ -230,6 +292,9 @@ export class Usuarios implements OnInit {
       await this.recarregar();
     } catch (erro) {
       this.erros.set(errosPorCampo(erro));
+      const chaves = Object.keys(this.erros());
+      const etapaErro = [1, 2, 3].find(n => (this.camposDaEtapa[n] ?? []).some(c => chaves.includes(c.campo)));
+      if (etapaErro) this.etapa.set(etapaErro);
       this.avisos.erro(erro);
     } finally {
       this.salvando.set(false);

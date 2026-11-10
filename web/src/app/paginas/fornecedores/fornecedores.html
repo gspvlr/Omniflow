@@ -12,16 +12,16 @@
       <of-filtro-busca placeholder="Buscar razão social, fantasia, contato, categoria ou CPF/CNPJ" [(valor)]="busca" />
       <span class="frn-chips">
         <of-barra-filtros chave="cadastros.fornecedores" [podeLimpar]="temFiltro()" (limpar)="limparFiltros()">
-          <of-filtro-chip chave="categoria" rotulo="Categoria" [resumo]="resumo(opcoesCategoria(), categorias())" (limpar)="categorias.set([])">
+          <of-filtro-chip chave="categoria" rotulo="Categoria" icone="etiqueta" dica="O que o fornecedor vende" [resumo]="resumo(opcoesCategoria(), categorias())" (limpar)="categorias.set([])">
             <of-filtro-opcoes [opcoes]="opcoesCategoria()" [(marcados)]="categorias" />
           </of-filtro-chip>
-          <of-filtro-chip chave="tipo" rotulo="Tipo" [resumo]="resumo(opcoesTipo, tipos())" (limpar)="tipos.set([])">
+          <of-filtro-chip chave="tipo" rotulo="Tipo" icone="predio" dica="Pessoa física ou jurídica" [resumo]="resumo(opcoesTipo, tipos())" (limpar)="tipos.set([])">
             <of-filtro-opcoes [opcoes]="opcoesTipo" [(marcados)]="tipos" />
           </of-filtro-chip>
-          <of-filtro-chip chave="uf" rotulo="UF" [padrao]="false" [resumo]="resumo(opcoesUf(), ufs())" (limpar)="ufs.set([])">
+          <of-filtro-chip chave="uf" rotulo="UF" icone="mapa" dica="Estado" [padrao]="false" [resumo]="resumo(opcoesUf(), ufs())" (limpar)="ufs.set([])">
             <of-filtro-opcoes [opcoes]="opcoesUf()" [(marcados)]="ufs" />
           </of-filtro-chip>
-          <of-filtro-chip chave="condicao" rotulo="Condição de pagamento" [padrao]="false" [resumo]="resumo(opcoesCondicao(), condicoes())" (limpar)="condicoes.set([])">
+          <of-filtro-chip chave="condicao" rotulo="Condição de pagamento" icone="moeda" dica="Prazo de pagamento" [padrao]="false" [resumo]="resumo(opcoesCondicao(), condicoes())" (limpar)="condicoes.set([])">
             <of-filtro-opcoes [opcoes]="opcoesCondicao()" [(marcados)]="condicoes" />
           </of-filtro-chip>
         </of-barra-filtros>
@@ -84,7 +84,7 @@
 <datalist id="frn-categorias">@for (c of sugestoesCategoria(); track c) { <option [value]="c"></option> }</datalist>
 <datalist id="frn-condicoes">@for (c of sugestoesCondicao; track c) { <option [value]="c"></option> }</datalist>
 
-<of-dialogo [titulo]="editando() ? 'Editar fornecedor' : 'Novo fornecedor'" [subtitulo]="editando() ? editando()!.razaoSocial : 'Quem recebe pedidos de cotação e ordens de compra'"
+<of-dialogo [titulo]="editando() ? 'Editar fornecedor' : 'Novo fornecedor'" [subtitulo]="editando() ? editando()!.razaoSocial : null"
   [selo]="editando() ? formatarDocumento(editando()!.documento) : null" [modo]="editando() ? 'Edição' : 'Cadastro'" [obrigatorios]="true"
   [largo]="true" [aberto]="dialogoAberto()" (fechado)="dialogoAberto.set(false)">
   <div class="frn-dialogo">

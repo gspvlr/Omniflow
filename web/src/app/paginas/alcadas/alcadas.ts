@@ -1,9 +1,10 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { AvisosService } from '../../core/avisos';
 import { Alcada, ApoioAlcadas, PessoaOpcao } from '../../core/modelos';
 import { PessoasService } from '../../core/pessoas';
 import { BuscaPessoa, Pessoa } from '../../shared/busca-pessoa';
+import { DatePipe } from '@angular/common';
+import { CampoSelecao } from '../../shared/campo-selecao';
 import { Cabecalho } from '../../shared/cabecalho';
 import { Dialogo } from '../../shared/dialogo';
 import { Exportacao, Exportar } from '../../shared/exportar';
@@ -62,7 +63,7 @@ function agrupar(regras: Alcada[], extras: Map<number, PessoaOpcao>): Aprovador[
 
 @Component({
   selector: 'of-alcadas',
-  imports: [DatePipe, Dialogo, FiltroBusca, FiltroChip, FiltroOpcoes, BarraFiltros, Cabecalho, Exportar, Icone, LinhasQueCabem, Paginacao, Abas, BuscaPessoa],
+  imports: [DatePipe, Dialogo, FiltroBusca, FiltroChip, FiltroOpcoes, BarraFiltros, Cabecalho, Exportar, Icone, LinhasQueCabem, Paginacao, Abas, BuscaPessoa, CampoSelecao],
   templateUrl: './alcadas.html',
   styleUrl: './alcadas.css',
 })
@@ -128,9 +129,25 @@ export class Alcadas implements OnInit {
     const id = this.idAberto();
     return id === null ? null : agrupar(this.lista().filter(r => r.idUsuario === id), this.extras())[0] ?? null;
   });
-  protected readonly editandoRegra = signal<number | null>(null);
-  protected readonly valorRegra = signal('');
-  protected readonly salvandoRegra = signal(false);
+  protected readonly editando = signal<Alcada | null>(null);
+  protected readonly regraAberta = signal<number | null>(null);
+  protected readonly excluindo = signal<Alcada | null>(null);
+  protected readonly excluindoAgora = signal(false);
+  protected readonly molde = signal<Alcada | null>(null);
+  protected readonly valorEdicao = signal('');
+  protected readonly ativaEdicao = signal(true);
+  protected readonly salvandoEdicao = signal(false);
+  protected readonly formatar = formatarDecimal;
+  protected readonly valorEditado = computed(() => lerDecimal(this.valorEdicao()));
+  protected readonly mudancas = computed(() => {
+    const r = this.editando();
+    if (!r) return [];
+    const lista: { rotulo: string; antes: string; depois: string }[] = [];
+    const valor = this.valorEditado();
+    if (valor !== null && !Number.isNaN(valor) && valor > 0 && valor !== r.valor) lista.push({ rotulo: 'Limite', antes: formatarMoeda(r.valor), depois: formatarMoeda(valor) });
+    if (this.ativaEdicao() !== r.ativo) lista.push({ rotulo: 'Situação', antes: r.ativo ? 'Ativa' : 'Inativa', depois: this.ativaEdicao() ? 'Ativa' : 'Inativa' });
+    return lista;
+  });
 
   protected readonly criando = signal(false);
   protected readonly novoAprovador = signal<number | null>(null);
@@ -206,32 +223,25 @@ export class Alcadas implements OnInit {
   }
 
   protected abrir(a: Aprovador): void {
-    this.editandoRegra.set(null);
+    this.regraAberta.set(null);
     this.idAberto.set(a.idUsuario);
   }
 
   protected editarRegra(r: Alcada): void {
-    this.editandoRegra.set(r.id);
-    this.valorRegra.set(formatarDecimal(r.valor));
+    this.valorEdicao.set(formatarDecimal(r.valor));
+    this.ativaEdicao.set(r.ativo);
+    this.editando.set(r);
   }
 
-  protected async salvarRegra(r: Alcada): Promise<void> {
-    const valor = lerDecimal(this.valorRegra());
-    if (valor === null || Number.isNaN(valor) || valor <= 0) {
-      this.avisos.info('Informe um valor maior que zero, como 15.000,00.');
-      return;
-    }
-    this.salvandoRegra.set(true);
-    try {
-      await this.servico.editarValor(r.id, valor);
-      this.avisos.sucesso('Valor da alçada atualizado');
-      this.editandoRegra.set(null);
-      await this.recarregar();
-    } catch (erro) {
-      this.avisos.erro(erro);
-    } finally {
-      this.salvandoRegra.set(false);
-    }
+  protected formatarEdicao(): void {
+    const valor = this.valorEditado();
+    if (valor !== null && !Number.isNaN(valor)) this.valorEdicao.set(formatarDecimal(valor));
+  }
+
+  protected detalheAprovador(id: number, quantidade?: number): string {
+    const extra = this.extras().get(id);
+    const alcadas = quantidade === undefined ? '' : `${quantidade} ${quantidade === 1 ? 'alçada' : 'alçadas'}`;
+    return [extra?.login, extra?.cargo, alcadas].filter(Boolean).join(' · ');
   }
 
   protected async alternarRegra(r: Alcada): Promise<void> {
@@ -244,8 +254,61 @@ export class Alcadas implements OnInit {
     }
   }
 
+  protected menorValor(a: Aprovador): number {
+    return Math.min(...a.regras.map(r => r.valor));
+  }
+
+  protected replicar(r: Alcada): void {
+    this.novaAlcada(r.idUsuario);
+    this.molde.set(r);
+    this.novosDepartamentos.set([String(r.idDepartamento)]);
+    this.novasFiliais.set([String(r.idFilial)]);
+    this.novoValor.set(formatarDecimal(r.valor));
+  }
+
+  protected async excluir(): Promise<void> {
+    const r = this.excluindo();
+    if (!r) return;
+    this.excluindoAgora.set(true);
+    try {
+      await this.servico.excluir(r.id);
+      this.avisos.sucesso('Alçada excluída');
+      this.excluindo.set(null);
+      this.editando.set(null);
+      this.regraAberta.set(null);
+      await this.recarregar();
+      if (!this.lista().some(x => x.idUsuario === r.idUsuario)) this.idAberto.set(null);
+    } catch (erro) {
+      this.avisos.erro(erro);
+    } finally {
+      this.excluindoAgora.set(false);
+    }
+  }
+
+  protected async salvarEdicao(): Promise<void> {
+    const r = this.editando();
+    if (!r || !this.mudancas().length) return;
+    const valor = this.valorEditado();
+    if (valor === null || Number.isNaN(valor) || valor <= 0) {
+      this.avisos.info('Informe um valor maior que zero, como 15.000,00.');
+      return;
+    }
+    this.salvandoEdicao.set(true);
+    try {
+      if (valor !== r.valor) await this.servico.editarValor(r.id, valor);
+      if (this.ativaEdicao() !== r.ativo) await this.servico.alterarSituacao(r.id, this.ativaEdicao());
+      this.avisos.sucesso('Alçada atualizada');
+      this.editando.set(null);
+      await this.recarregar();
+    } catch (erro) {
+      this.avisos.erro(erro);
+    } finally {
+      this.salvandoEdicao.set(false);
+    }
+  }
+
   protected novaAlcada(idUsuario: number | null = null): void {
-    this.idAberto.set(null);
+    this.molde.set(null);
     this.novoAprovador.set(idUsuario);
     this.novosDepartamentos.set([]);
     this.novasFiliais.set([]);
@@ -293,10 +356,6 @@ export class Alcadas implements OnInit {
     } finally {
       this.enviando.set(false);
     }
-  }
-
-  protected primeiroNome(nome: string): string {
-    return nome.trim().split(/\s+/)[0];
   }
 
   private async recarregar(): Promise<void> {

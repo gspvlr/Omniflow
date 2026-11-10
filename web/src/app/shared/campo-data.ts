@@ -1,5 +1,6 @@
 import { Component, computed, ElementRef, forwardRef, inject, input, linkedSignal, model, signal, viewChild } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { caixaSemZoom, telaSemZoom } from '../core/aparencia';
 import { Icone } from './icone';
 
 const SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
@@ -60,18 +61,18 @@ function lerDigitado(texto: string): string | null {
     .dat-pop { position: fixed; inset: auto; margin: 0; width: 292px; padding: 12px; border: 1px solid var(--borda-forte); border-radius: 14px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); }
     .dat-pop:popover-open { animation: dat-entrar .15s cubic-bezier(.2, .8, .3, 1); transform-origin: top left; }
     .dat-topo { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-    .dat-topo strong { font-size: 14px; font-weight: 600; }
+    .dat-topo strong { font-size: 15px; font-weight: 600; }
     .dat-nav { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--tinta-2); cursor: pointer; }
     .dat-nav:hover { background: var(--hover); color: var(--tinta); }
     .dat-grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
-    .dat-semana { height: 26px; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--tinta-2); }
-    .dat-dia { height: 34px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--tinta); font: inherit; font-size: 13px; cursor: pointer; transition: background .15s var(--curva); }
+    .dat-semana { height: 26px; display: grid; place-items: center; font-size: 12.5px; font-weight: 600; color: var(--tinta-2); }
+    .dat-dia { height: 34px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--tinta); font: inherit; font-size: 14.5px; cursor: pointer; transition: background .15s var(--curva); }
     .dat-dia:hover { background: var(--hover); }
     .dat-fora { color: var(--tinta-2); opacity: .5; }
     .dat-hoje { border-color: var(--acao); color: var(--acao); font-weight: 600; }
     .dat-escolhido, .dat-escolhido:hover { background: var(--primario); border-color: var(--primario); color: var(--primario-texto); font-weight: 600; opacity: 1; }
     .dat-rodape { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--borda); }
-    .dat-rodape button { padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--acao); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .dat-rodape button { padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--acao); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
     .dat-rodape button:hover { background: var(--hover); }
     @keyframes dat-entrar { from { opacity: 0; transform: translateY(-6px) scale(.96); } to { opacity: 1; transform: none; } }
     @media (prefers-reduced-motion: reduce) { .dat-pop:popover-open { animation: none; } }
@@ -141,11 +142,12 @@ export class CampoData implements ControlValueAccessor {
     const base = this.valor() ? new Date(this.valor() + 'T12:00') : new Date();
     this.mes.set(new Date(base.getFullYear(), base.getMonth(), 1));
     pop.showPopover();
-    const caixa = this.elemento.nativeElement.getBoundingClientRect();
+    const caixa = caixaSemZoom(this.elemento.nativeElement);
+    const tela = telaSemZoom();
     const altura = pop.offsetHeight;
-    const cabeEmbaixo = caixa.bottom + 6 + altura <= innerHeight;
+    const cabeEmbaixo = caixa.bottom + 6 + altura <= tela.altura;
     pop.style.top = `${cabeEmbaixo ? caixa.bottom + 6 : Math.max(8, caixa.top - altura - 6)}px`;
-    pop.style.left = `${Math.min(caixa.left, innerWidth - pop.offsetWidth - 8)}px`;
+    pop.style.left = `${Math.min(caixa.left, tela.largura - pop.offsetWidth - 8)}px`;
     pop.querySelector<HTMLElement>('.dat-escolhido, .dat-hoje')?.focus();
   }
 

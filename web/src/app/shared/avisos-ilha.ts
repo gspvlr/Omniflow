@@ -31,7 +31,7 @@ const icones: Record<Aviso['tipo'], NomeIcone> = { sucesso: 'check-cheio', erro:
     }
   `,
   styles: `
-    :host { --avs-cor: var(--acao); position: relative; overflow: hidden; pointer-events: auto; display: flex; align-items: center; gap: 12px; font-size: 13px; line-height: 1.45; }
+    :host { --avs-cor: var(--acao); position: relative; overflow: hidden; pointer-events: auto; display: flex; align-items: center; gap: 12px; font-size: 14.5px; line-height: 1.45; }
     :host(.avs-sucesso) { --avs-cor: var(--sucesso); }
     :host(.avs-erro) { --avs-cor: var(--erro); }
 
@@ -57,7 +57,7 @@ const icones: Record<Aviso['tipo'], NomeIcone> = { sucesso: 'check-cheio', erro:
     :host(.avs-cartao) .avs-texto { color: var(--tinta-2); }
     .avs-acao { flex: none; border: 0; background: transparent; padding: 4px 6px; border-radius: 6px; color: var(--acao); font: inherit; font-weight: 600; cursor: pointer; }
     .avs-acao:hover { text-decoration: underline; }
-    .avs-fechar { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--tinta-2); font-size: 14px; cursor: pointer; opacity: .7; transition: opacity .2s var(--curva), background .2s var(--curva); }
+    .avs-fechar { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--tinta-2); font-size: 15px; cursor: pointer; opacity: .7; transition: opacity .2s var(--curva), background .2s var(--curva); }
     .avs-fechar:hover { opacity: 1; background: var(--hover); }
     .avs-tempo { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--avs-cor); opacity: .45; transform-origin: left; animation: avs-tempo linear forwards; }
     :host(.avs-pausado) .avs-tempo { animation-play-state: paused; }

@@ -9,7 +9,7 @@ export function iconeModulo(nome: string | null | undefined): NomeIcone {
   return iconesModulo[nome ?? ''] ?? 'arquivo';
 }
 
-export type NomeIcone = 'usuario' | 'cadeado' | 'olho' | 'olho-fechado' | 'entrar' | 'email' | 'lua' | 'sol' | 'voltar' | 'check' | 'chave' | 'alerta' | 'info' | 'check-cheio' | 'alerta-cheio' | 'info-cheio' | 'planilha' | 'relatorio' | 'csv' | 'engrenagem' | 'telefone' | 'camera' | 'sair' | 'copiar' | 'lixo' | 'arrastar' | 'grafico' | 'moeda' | 'economia' | 'funil' | 'ajustes' | 'restaurar' | 'mapa' | 'etiqueta' | 'grade' | 'menos' | 'x' | 'estrela' | 'estrela-cheia' | 'mais' | 'seta' | 'baixar' | 'pino' | 'caixa' | 'esquerda' | 'direita' | 'casa' | 'balanca' | 'arquivo' | 'usuarios' | 'predio' | 'camadas' | 'caminhao' | 'escudo' | 'recolher' | 'calendario' | 'link' | 'expandir' | 'recolher-tela' | 'enviar' | 'conversa' | 'reticencias' | 'editar' | 'desfazer' | 'lista' | 'quadro' | 'relogio';
+export type NomeIcone = 'usuario' | 'cadeado' | 'olho' | 'olho-fechado' | 'entrar' | 'email' | 'lua' | 'sol' | 'voltar' | 'check' | 'chave' | 'alerta' | 'info' | 'check-cheio' | 'alerta-cheio' | 'info-cheio' | 'planilha' | 'relatorio' | 'csv' | 'engrenagem' | 'telefone' | 'camera' | 'sair' | 'copiar' | 'lixo' | 'arrastar' | 'grafico' | 'moeda' | 'economia' | 'funil' | 'ajustes' | 'restaurar' | 'mapa' | 'etiqueta' | 'grade' | 'menos' | 'x' | 'estrela' | 'estrela-cheia' | 'mais' | 'seta' | 'baixar' | 'pino' | 'caixa' | 'esquerda' | 'direita' | 'casa' | 'balanca' | 'arquivo' | 'usuarios' | 'predio' | 'camadas' | 'caminhao' | 'escudo' | 'recolher' | 'calendario' | 'link' | 'expandir' | 'recolher-tela' | 'enviar' | 'conversa' | 'reticencias' | 'editar' | 'desfazer' | 'lista' | 'quadro' | 'relogio' | 'monitor' | 'ajuda' | 'codigo' | 'lupa';
 
 @Component({
   selector: 'of-icone',
@@ -81,6 +81,10 @@ export type NomeIcone = 'usuario' | 'cadeado' | 'olho' | 'olho-fechado' | 'entra
         @case ('lista') { <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /> }
         @case ('quadro') { <rect x="3" y="3" width="5" height="18" rx="1.5" /><rect x="10" y="3" width="5" height="12" rx="1.5" /><rect x="17" y="3" width="4" height="8" rx="1.5" /> }
         @case ('relogio') { <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /> }
+        @case ('monitor') { <rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8M12 17v4" /> }
+        @case ('ajuda') { <circle cx="12" cy="12" r="10" /><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" /> }
+        @case ('codigo') { <path d="m16 18 6-6-6-6M8 6l-6 6 6 6" /> }
+        @case ('lupa') { <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /> }
         @case ('x') { <path d="M18 6 6 18M6 6l12 12" /> }
         @case ('chave') { <circle cx="7.5" cy="15.5" r="5.5" /><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3" /> }
       }

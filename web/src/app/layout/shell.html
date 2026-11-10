@@ -5,6 +5,21 @@
     <div class="shl-marca">
       <of-marca [altura]="26" [soSimbolo]="compacto()" />
     </div>
+    <div class="shl-ferramentas">
+      <button type="button" class="shl-busca" aria-label="Buscar tela (Ctrl + K)" data-dica="Buscar tela&#10;Ctrl + K" (click)="buscaAberta.set(true)">
+        <of-icone nome="lupa" /><span class="shl-rotulo">Buscar tela</span>
+      </button>
+      <button type="button" class="shl-personalizar" [class.shl-personalizar-on]="editando()" [attr.aria-pressed]="editando()" aria-label="Personalizar menu"
+        [attr.data-dica]="editando() ? 'Concluir personalização' : 'Personalizar menu'" (click)="editando.set(!editando())">
+        <of-icone [nome]="editando() ? 'check' : 'ajustes'" />
+      </button>
+    </div>
+    @if (editando() && !compacto()) {
+      <div class="shl-edicao">
+        <span>Arraste pela alça para reordenar. O olho oculta a tela só para você.</span>
+        <button type="button" class="shl-restaurar" (click)="restaurarMenu()"><of-icone nome="restaurar" /> Restaurar padrão</button>
+      </div>
+    }
     <nav class="shl-nav">
       <a class="shl-item" routerLink="/" routerLinkActive="shl-ativo" [routerLinkActiveOptions]="{ exact: true }" (click)="menuAberto.set(false)">
         <span class="shl-icone"><of-icone nome="casa" /></span><span class="shl-rotulo">Início</span>
@@ -17,19 +32,29 @@
         </button>
         <div class="shl-sub" [class.shl-sub-fechado]="!aberto && !compacto()" [attr.inert]="!aberto && !compacto() ? '' : null">
           <div class="shl-sub-itens">
-            @for (item of grupo.itens; track item.idModulo) {
-              <a class="shl-item" [routerLink]="item.url" routerLinkActive="shl-ativo" (click)="menuAberto.set(false)">
-                <span class="shl-icone"><of-icone [nome]="icone(item.icone)" /></span><span class="shl-rotulo">{{ item.modulo }}</span>
-              </a>
+            @for (item of itensDe(grupo); track item.idModulo) {
+              @let oculto = ocultos().includes(item.idModulo);
+              @if (editando() && !compacto()) {
+                <div class="shl-item shl-item-edicao" [class.shl-oculto]="oculto" [class.shl-arrastando]="arrastando() === item.idModulo"
+                  [class.shl-antes]="soltarAntes() === item.idModulo && arrastando() !== item.idModulo" [style.view-transition-name]="'shl-' + item.idModulo"
+                  draggable="true" (dragstart)="iniciarArrasto($event, item.idModulo)" (dragend)="terminarArrasto()"
+                  (dragover)="sobreItem($event, grupo.grupo, item.idModulo)" (drop)="soltarItem($event, grupo.grupo)">
+                  <span class="shl-alca" aria-hidden="true"><of-icone nome="arrastar" /></span>
+                  <span class="shl-icone"><of-icone [nome]="icone(item.icone)" /></span><span class="shl-rotulo">{{ item.modulo }}</span>
+                  <button type="button" class="shl-olho" [attr.aria-label]="(oculto ? 'Mostrar ' : 'Ocultar ') + item.modulo" (click)="alternarOculto(item.idModulo)">
+                    <of-icone [nome]="oculto ? 'olho-fechado' : 'olho'" />
+                  </button>
+                </div>
+              } @else if (!oculto) {
+                <a class="shl-item" [routerLink]="item.url" routerLinkActive="shl-ativo" (click)="menuAberto.set(false)">
+                  <span class="shl-icone"><of-icone [nome]="icone(item.icone)" /></span><span class="shl-rotulo">{{ item.modulo }}</span>
+                </a>
+              }
             }
           </div>
         </div>
       }
     </nav>
-    <button type="button" class="shl-recolher" [attr.aria-pressed]="fixo()" (click)="alternarFixo()"
-      [attr.data-dica]="fixo() ? 'Recolher menu\nVolta a abrir só ao passar o mouse (Ctrl+B)' : 'Fixar menu aberto\nO menu fica aberto ao lado da tela (Ctrl+B)'">
-      <span class="shl-icone"><of-icone [nome]="fixo() ? 'recolher' : 'pino'" /></span><span class="shl-rotulo">{{ fixo() ? 'Recolher menu' : 'Fixar menu aberto' }}</span>
-    </button>
   </aside>
   </div>
   <div class="shl-veu" (click)="menuAberto.set(false)" aria-hidden="true"></div>
@@ -71,8 +96,8 @@
                 <div><dt aria-label="Telefone"><of-icone nome="telefone" /></dt>
                   <dd>{{ p?.celular ? telefone(p?.celular) : p?.telefone ? telefone(p?.telefone) : 'Sem telefone cadastrado' }}</dd></div>
               </dl>
-              <a role="menuitem" class="shl-opcao" routerLink="/configuracoes" (click)="contaAberta.set(false)"><of-icone nome="usuario" /> Meu perfil</a>
-              <a role="menuitem" class="shl-opcao" routerLink="/configuracoes" [queryParams]="{ secao: 'preferencias' }" (click)="contaAberta.set(false)"><of-icone nome="engrenagem" /> Configurações</a>
+              <button type="button" role="menuitem" class="shl-opcao" (click)="abrirConfig('conta')"><of-icone nome="usuario" /> Meu perfil</button>
+              <button type="button" role="menuitem" class="shl-opcao" (click)="abrirConfig('geral')"><of-icone nome="engrenagem" /> Configurações</button>
               <button type="button" role="menuitem" class="shl-opcao shl-sair" (click)="auth.sair()"><of-icone nome="sair" /> Sair</button>
             </div>
           }
@@ -87,3 +112,5 @@
 
 <of-alterar-senha [aberto]="senhaAberta() || !!auth.usuario()?.trocarSenha" [obrigatoria]="!!auth.usuario()?.trocarSenha" (fechado)="senhaAberta.set(false)" />
 <of-foto-perfil [aberto]="fotoAberta()" (fechado)="fotoAberta.set(false)" />
+<of-busca-tela [aberto]="buscaAberta()" (fechado)="buscaAberta.set(false)" />
+<of-configuracoes [aberto]="!!config()" [secao]="config() ?? 'geral'" (fechado)="config.set(null)" />

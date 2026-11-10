@@ -1,0 +1,244 @@
+<dialog #dialogo class="cfg" aria-labelledby="cfg-titulo" (close)="fechado.emit()" (click)="cliqueFora($event)">
+  <div class="cfg-caixa">
+    <header class="cfg-topo">
+      <h2 id="cfg-titulo">Configurações</h2>
+      <button type="button" class="cfg-fechar" aria-label="Fechar" (click)="fechar()"><of-icone nome="x" /></button>
+    </header>
+
+    <div class="cfg-corpo">
+      <nav class="cfg-nav" aria-label="Seções das configurações">
+        <span class="cfg-grupo">Preferências</span>
+        @for (s of secoes; track s.id) {
+          <button type="button" [class.cfg-ativa]="ativa() === s.id" [attr.aria-current]="ativa() === s.id ? 'page' : null" (click)="ativa.set(s.id)">
+            <of-icone [nome]="s.icone" /><span>{{ s.rotulo }}</span>
+          </button>
+        }
+        <span class="cfg-grupo cfg-grupo-suporte">Suporte</span>
+        <button type="button" [class.cfg-ativa]="ativa() === 'ajuda'" [attr.aria-current]="ativa() === 'ajuda' ? 'page' : null" (click)="ativa.set('ajuda')">
+          <of-icone nome="ajuda" /><span>Ajuda</span>
+        </button>
+        <button type="button" class="cfg-sobre" [class.cfg-ativa]="ativa() === 'sobre'" [attr.aria-current]="ativa() === 'sobre' ? 'page' : null" (click)="ativa.set('sobre')">
+          <of-icone nome="codigo" /><span>Sobre o Omniflow</span>
+        </button>
+      </nav>
+
+      <div class="cfg-conteudo">
+        @switch (ativa()) {
+          @case ('geral') {
+            <section class="cfg-secao">
+              <h3>Geral</h3>
+              <div class="cfg-linha">
+                <span class="cfg-rot">Página inicial
+                  <span class="cfg-ajuda" tabindex="0" data-dica="Tela que abre depois de entrar no Omniflow.">?</span></span>
+                <label class="campo cfg-campo">
+                  <span class="sr-only">Página inicial</span>
+                  <select [value]="paginaInicial()" (change)="definirPaginaInicial($any($event.target).value)">
+                    @for (p of paginas(); track p.url) { <option [value]="p.url" [selected]="p.url === paginaInicial()">{{ p.rotulo }}</option> }
+                  </select>
+                </label>
+              </div>
+            </section>
+          }
+          @case ('conta') {
+            <section class="cfg-secao">
+              <h3>Conta</h3>
+              @if (perfil(); as p) {
+                <div class="cfg-perfil">
+                  <button type="button" class="cfg-foto" aria-label="Alterar foto" (click)="fotoAberta.set(true)">
+                    @if (auth.usuario()?.foto; as foto) { <img [src]="foto" alt="" /> } @else { <span>{{ iniciais(p.nome) }}</span> }
+                    <i aria-hidden="true"><of-icone nome="camera" /></i>
+                  </button>
+                  <div class="cfg-perfil-id">
+                    <strong>{{ p.nome }}</strong>
+                    <span>{{ p.cargo || 'Cargo não informado' }}{{ p.departamento ? ' · ' + p.departamento : '' }}</span>
+                    <div class="cfg-perfil-acoes">
+                      <em class="cfg-selo">{{ administrador() ? 'Administrador' : 'Usuário' }}</em>
+                      <button type="button" class="cfg-link" (click)="fotoAberta.set(true)"><of-icone nome="camera" /> Alterar foto</button>
+                      <span class="cfg-ajuda" tabindex="0" data-dica="A foto aparece no menu, nas conversas e nas aprovações.">?</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="cfg-linha"><span class="cfg-rot">Login</span><span class="cfg-valor mono">{{ p.login }}</span></div>
+                <div class="cfg-linha">
+                  <span class="cfg-rot">E-mail <span class="cfg-ajuda" tabindex="0" data-dica="Para trocar, peça ao administrador em Cadastros › Usuários.">?</span></span>
+                  <span class="cfg-valor">{{ p.email }}</span>
+                </div>
+                <div class="cfg-linha">
+                  <span class="cfg-rot">Celular</span>
+                  <input class="cfg-entrada num" type="tel" inputmode="numeric" placeholder="(41) 99999-0000" aria-label="Celular" [value]="formatar(celular())" (input)="digitar('celular', $any($event.target).value)" />
+                </div>
+                <div class="cfg-linha">
+                  <span class="cfg-rot">Telefone</span>
+                  <input class="cfg-entrada num" type="tel" inputmode="numeric" placeholder="(41) 3333-0000" aria-label="Telefone" [value]="formatar(telefone())" (input)="digitar('telefone', $any($event.target).value)" />
+                </div>
+                @if (mudouContato()) {
+                  <div class="cfg-salvar">
+                    <button type="button" class="btn" (click)="celular.set(p.celular ?? ''); telefone.set(p.telefone ?? '')">Desfazer</button>
+                    <button type="button" class="btn btn-primario" [disabled]="salvandoContato()" (click)="salvarContato()"><of-icone nome="check" /> {{ salvandoContato() ? 'Salvando…' : 'Salvar contato' }}</button>
+                  </div>
+                }
+                <div class="cfg-linha"><span class="cfg-rot">Filial</span><span class="cfg-valor">{{ p.filial || '—' }}</span></div>
+                <div class="cfg-linha"><span class="cfg-rot">Gestor</span><span class="cfg-valor">{{ p.gestor || '—' }}</span></div>
+              } @else {
+                <p class="cfg-carregando">Carregando seus dados…</p>
+              }
+            </section>
+          }
+          @case ('seguranca') {
+            <section class="cfg-secao">
+              <h3>Segurança</h3>
+              <div class="cfg-linha">
+                <span class="cfg-rot">Senha <span class="cfg-ajuda" tabindex="0" data-dica="Troque digitando a senha atual ou receba um link no seu e-mail.">?</span></span>
+                <div class="cfg-seg" role="group" aria-label="Como trocar a senha">
+                  <button type="button" [class.cfg-seg-on]="!porEmail()" [attr.aria-pressed]="!porEmail()" (click)="porEmail.set(false)"><of-icone nome="chave" /> Senha atual</button>
+                  <button type="button" [class.cfg-seg-on]="porEmail()" [attr.aria-pressed]="porEmail()" (click)="porEmail.set(true)"><of-icone nome="email" /> Por e-mail</button>
+                </div>
+              </div>
+              <div class="cfg-painel">
+                @if (!porEmail()) {
+                  <form class="cfg-senha" (submit)="$event.preventDefault(); alterarSenha()">
+                    <label class="campo"><span>Senha atual</span>
+                      <input type="password" autocomplete="current-password" [value]="atual()" (input)="atual.set($any($event.target).value)" /></label>
+                    <label class="campo"><span>Nova senha</span>
+                      <input type="password" autocomplete="new-password" [value]="nova()" (input)="nova.set($any($event.target).value)" /></label>
+                    <label class="campo"><span>Confirmar nova senha</span>
+                      <input type="password" autocomplete="new-password" [value]="confirmacao()" (input)="confirmacao.set($any($event.target).value)" /></label>
+                    @if (nova()) { <of-forca-senha [senha]="nova()" [confirmacao]="confirmacao()" /> }
+                    <div><button type="submit" class="btn btn-primario" [disabled]="salvandoSenha()">{{ salvandoSenha() ? 'Salvando…' : 'Alterar senha' }}</button></div>
+                  </form>
+                } @else {
+                  <div class="cfg-envio">
+                    @if (envio() === 'enviado') {
+                      <span class="cfg-circulo cfg-circulo-ok"><of-icone nome="check" /></span>
+                      <strong>Link enviado</strong>
+                      <span>Confira a caixa de entrada de</span>
+                      <span class="cfg-email">{{ auth.usuario()?.email }}</span>
+                      <button type="button" class="cfg-link" (click)="envio.set('pronto')">Não chegou? Enviar de novo</button>
+                    } @else {
+                      <span class="cfg-circulo"><of-icone nome="email" /></span>
+                      <strong>Receber link por e-mail</strong>
+                      <span class="cfg-email">{{ auth.usuario()?.email }}</span>
+                      <button type="button" class="btn btn-primario" [disabled]="envio() === 'enviando'" (click)="enviarLink()"><of-icone nome="enviar" /> {{ envio() === 'enviando' ? 'Enviando…' : 'Enviar link' }}</button>
+                    }
+                  </div>
+                }
+              </div>
+            </section>
+          }
+          @case ('aparencia') {
+            @let a = aparencia.atual();
+            <section class="cfg-secao">
+              <h3>Aparência</h3>
+              <span class="cfg-rot cfg-rot-topo"><span class="cfg-ico"><of-icone nome="sol" /></span>Tema <span class="cfg-ajuda" tabindex="0" data-dica="Sistema acompanha o tema claro ou escuro do seu computador.">?</span></span>
+              <div class="cfg-cartoes cfg-cartoes-3" role="radiogroup" aria-label="Tema">
+                @for (t of temas; track t.id) {
+                  <button type="button" role="radio" [class]="'cfg-cartao cfg-tema-' + t.id" [attr.aria-checked]="tema.escolha() === t.id" (click)="tema.escolher(t.id)">
+                    <span class="cfg-previa" aria-hidden="true"><i></i><b></b><b></b><b></b></span>
+                    <span class="cfg-cartao-nome"><of-icone [nome]="t.icone" /> {{ t.rotulo }}</span>
+                  </button>
+                }
+              </div>
+
+              <span class="cfg-rot cfg-rot-topo"><span class="cfg-ico"><of-icone nome="recolher" /></span>Posição do menu <span class="cfg-ajuda" tabindex="0" data-dica="Em que lado da tela o menu fica.">?</span></span>
+              <div class="cfg-cartoes" role="radiogroup" aria-label="Posição do menu">
+                @for (l of lados; track l.id) {
+                  <button type="button" role="radio" class="cfg-cartao" [attr.aria-checked]="a.lado === l.id" (click)="aparencia.definir({ lado: l.id })">
+                    <span class="cfg-previa cfg-previa-menu cfg-previa-fixo" [class.cfg-previa-direita]="l.id === 'direita'" aria-hidden="true"><i></i><b></b><b></b><b></b></span>
+                    <span class="cfg-cartao-nome">{{ l.rotulo }}</span>
+                  </button>
+                }
+              </div>
+
+              <span class="cfg-rot cfg-rot-topo"><span class="cfg-ico"><of-icone nome="pino" /></span>Comportamento do menu <span class="cfg-ajuda" tabindex="0" data-dica="Recolhido mostra só os ícones e abre por cima da tela quando você passa o mouse. Ctrl + B alterna.">?</span></span>
+              <div class="cfg-cartoes" role="radiogroup" aria-label="Comportamento do menu">
+                <button type="button" role="radio" class="cfg-cartao" [attr.aria-checked]="menu.fixo()" (click)="menu.definirFixo(true)">
+                  <span class="cfg-previa cfg-previa-menu cfg-previa-fixo" [class.cfg-previa-direita]="a.lado === 'direita'" aria-hidden="true"><i></i><b></b><b></b><b></b></span>
+                  <span class="cfg-cartao-nome">Sempre aberto</span>
+                </button>
+                <button type="button" role="radio" class="cfg-cartao" [attr.aria-checked]="!menu.fixo()" (click)="menu.definirFixo(false)">
+                  <span class="cfg-previa cfg-previa-menu" [class.cfg-previa-direita]="a.lado === 'direita'" aria-hidden="true"><i></i><b></b><b></b><b></b></span>
+                  <span class="cfg-cartao-nome">Abre ao passar o mouse</span>
+                </button>
+              </div>
+
+              <span class="cfg-rot cfg-rot-topo"><span class="cfg-ico"><of-icone nome="lupa" /></span>Tamanho do texto</span>
+              <div class="cfg-cartoes cfg-cartoes-3" role="radiogroup" aria-label="Tamanho do texto">
+                @for (t of tamanhos; track t.id) {
+                  <button type="button" role="radio" class="cfg-cartao cfg-letra" [attr.aria-checked]="a.tamanho === t.id" (click)="aparencia.definir({ tamanho: t.id })">
+                    <span class="cfg-aa" [class]="'cfg-aa cfg-aa-' + t.id" aria-hidden="true">Aa</span>
+                    <span class="cfg-cartao-nome">{{ t.rotulo }}</span>
+                  </button>
+                }
+              </div>
+
+              <span class="cfg-rot cfg-rot-topo"><span class="cfg-ico"><of-icone nome="editar" /></span>Fonte</span>
+              <div class="cfg-cartoes cfg-cartoes-3" role="radiogroup" aria-label="Fonte">
+                @for (f of fontes; track f.id) {
+                  <button type="button" role="radio" class="cfg-cartao cfg-letra" [attr.aria-checked]="a.fonte === f.id" (click)="aparencia.definir({ fonte: f.id })">
+                    <span class="cfg-aa" [style.font-family]="f.familia" aria-hidden="true">Aa</span>
+                    <span class="cfg-cartao-nome">{{ f.rotulo }}</span>
+                  </button>
+                }
+              </div>
+
+              <div class="cfg-linha cfg-linha-borda">
+                <span class="cfg-rot"><span class="cfg-ico"><of-icone nome="lista" /></span>Menu compacto <span class="cfg-ajuda" tabindex="0" data-dica="Deixa os itens do menu mais próximos para caber mais telas sem rolar.">?</span></span>
+                <button type="button" role="switch" class="cfg-chave" [attr.aria-checked]="a.compacto" aria-label="Menu compacto" (click)="aparencia.definir({ compacto: !a.compacto })"><i></i></button>
+              </div>
+              <div class="cfg-linha">
+                <span class="cfg-rot"><span class="cfg-ico"><of-icone nome="camadas" /></span>Manter vários grupos abertos <span class="cfg-ajuda" tabindex="0" data-dica="Desligado, abrir um grupo do menu fecha o que estava aberto.">?</span></span>
+                <button type="button" role="switch" class="cfg-chave" [attr.aria-checked]="a.variasPastas" aria-label="Manter vários grupos abertos" (click)="aparencia.definir({ variasPastas: !a.variasPastas })"><i></i></button>
+              </div>
+              <div class="cfg-linha">
+                <span class="cfg-rot"><span class="cfg-ico"><of-icone nome="relogio" /></span>Reduzir animações <span class="cfg-ajuda" tabindex="0" data-dica="Desliga os efeitos de abrir, deslizar e trocar de tema.">?</span></span>
+                <button type="button" role="switch" class="cfg-chave" [attr.aria-checked]="a.reduzirAnimacoes" aria-label="Reduzir animações" (click)="aparencia.definir({ reduzirAnimacoes: !a.reduzirAnimacoes })"><i></i></button>
+              </div>
+              <div class="cfg-linha">
+                <span class="cfg-rot"><span class="cfg-ico"><of-icone nome="estrela" /></span>Atalhos do Início <span class="cfg-ajuda" tabindex="0" data-dica="Fixe até 5 telas para abrir com um clique a partir do Início.">?</span></span>
+                <button type="button" class="btn" (click)="atalhosAbertos.set(true)"><of-icone nome="pino" /> Escolher atalhos</button>
+              </div>
+              <div class="cfg-linha">
+                <span class="cfg-rot"><span class="cfg-ico"><of-icone nome="restaurar" /></span>Voltar ao padrão <span class="cfg-ajuda" tabindex="0" data-dica="Volta posição, menu, texto, fonte e animações ao padrão. O tema continua como está.">?</span></span>
+                <button type="button" class="cfg-link" (click)="restaurarAparencia()"><of-icone nome="restaurar" /> Restaurar</button>
+              </div>
+            </section>
+          }
+          @case ('ajuda') {
+            <section class="cfg-secao">
+              <h3>Ajuda</h3>
+              <label class="cfg-busca">
+                <of-icone nome="lupa" />
+                <input type="search" placeholder="Procurar uma dúvida…" aria-label="Procurar uma dúvida" [value]="busca()" (input)="busca.set($any($event.target).value)" />
+              </label>
+              <div class="cfg-duvidas">
+                @for (d of duvidas(); track d.i) {
+                  <div class="cfg-duvida" [class.cfg-duvida-aberta]="duvidaAberta() === d.i">
+                    <button type="button" [attr.aria-expanded]="duvidaAberta() === d.i" (click)="duvidaAberta.set(duvidaAberta() === d.i ? null : d.i)">
+                      <span>{{ d.pergunta }}</span><of-icone nome="mais" />
+                    </button>
+                    @if (duvidaAberta() === d.i) { <p>{{ d.resposta }}</p> }
+                  </div>
+                } @empty {
+                  <p class="cfg-carregando">Nenhuma dúvida com esse termo.</p>
+                }
+              </div>
+            </section>
+          }
+          @case ('sobre') {
+            <section class="cfg-secao">
+              <h3>Sobre o Omniflow</h3>
+              <p class="cfg-texto">Sistema de compras do pedido à entrega: solicitação, cotação, escolha da proposta, aprovação por alçada, ordem de compra e recebimento.</p>
+              <div class="cfg-linha"><span class="cfg-rot">Projeto</span><span class="cfg-valor">Trabalho de conclusão de curso · 2026</span></div>
+              <div class="cfg-linha"><span class="cfg-rot">Front</span><span class="cfg-valor">Angular 22, sem biblioteca de UI</span></div>
+              <div class="cfg-linha"><span class="cfg-rot">API</span><span class="cfg-valor">C# .NET 10, Carter, MediatR e Dapper</span></div>
+              <div class="cfg-linha"><span class="cfg-rot">Banco</span><span class="cfg-valor">PostgreSQL 17</span></div>
+            </section>
+          }
+        }
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<of-foto-perfil [aberto]="fotoAberta()" (fechado)="fotoAberta.set(false)" />
+<of-atalhos [aberto]="atalhosAbertos()" (fechado)="atalhosAbertos.set(false)" />

@@ -16,6 +16,10 @@ export class AlcadasService {
     return firstValueFrom(this.http.get<ApoioAlcadas>(`${API}/alcadas/apoio`));
   }
 
+  excluir(id: number): Promise<unknown> {
+    return firstValueFrom(this.http.delete(`${API}/alcadas/${id}`));
+  }
+
   criar(dados: AlcadaDados): Promise<{ id: number }> {
     return firstValueFrom(this.http.post<{ id: number }>(`${API}/alcadas`, dados));
   }

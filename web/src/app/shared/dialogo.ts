@@ -31,10 +31,10 @@ import { Icone } from './icone';
     </dialog>
   `,
   styles: `
-    .dlg { width: min(600px, calc(100vw - 32px)); max-width: none; max-height: min(88dvh, 900px); padding: 0; border: 1px solid var(--borda); border-radius: 16px; background: var(--superficie-solida); color: var(--tinta); box-shadow: 0 24px 60px rgba(14, 20, 24, .22); overflow: hidden; }
-    .dlg-medio { width: min(820px, calc(100vw - 32px)); }
-    .dlg-largo { width: min(1100px, calc(100vw - 32px)); }
-    .dlg-amplo { width: min(1240px, calc(100vw - 32px)); height: min(88dvh, 860px); }
+    .dlg { width: min(600px, calc(calc(100vw / var(--zoom, 1)) - 32px)); max-width: none; max-height: min(88dvh, 900px); padding: 0; border: 1px solid var(--borda); border-radius: 16px; background: var(--superficie-solida); color: var(--tinta); box-shadow: 0 24px 60px rgba(14, 20, 24, .22); overflow: hidden; }
+    .dlg-medio { width: min(820px, calc(calc(100vw / var(--zoom, 1)) - 32px)); }
+    .dlg-largo { width: min(1100px, calc(calc(100vw / var(--zoom, 1)) - 32px)); }
+    .dlg-amplo { width: min(1240px, calc(calc(100vw / var(--zoom, 1)) - 32px)); height: min(88dvh, 860px); }
     .dlg[open] { display: flex; animation: dlg-entrar .2s var(--curva); }
     .dlg::backdrop { background: rgba(14, 20, 24, .32); backdrop-filter: blur(3px); }
     .dlg-corpo { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
@@ -42,19 +42,19 @@ import { Icone } from './icone';
     .dlg-titulos { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
     .dlg-linha { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
     .dlg-topo h2 { font-size: 17px; font-weight: 650; }
-    .dlg-selo { padding: 2px 9px; border-radius: 999px; background: var(--ciano-fundo); color: var(--acao); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
-    .dlg-sub { font-size: 12.5px; color: var(--tinta-2); }
+    .dlg-selo { padding: 2px 9px; border-radius: 999px; background: var(--ciano-fundo); color: var(--acao); font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .dlg-sub { font-size: 14px; color: var(--tinta-2); }
     .dlg-fechar { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border: 1px solid var(--borda-forte); border-radius: 9px; background: transparent; color: var(--tinta-2); font-size: 15px; cursor: pointer; transition: background .15s var(--curva), color .15s var(--curva), border-color .15s var(--curva); }
     .dlg-fechar:hover { background: var(--hover); color: var(--tinta); border-color: var(--tinta-2); }
     .dlg-conteudo { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; scrollbar-width: thin; }
     .dlg-rodape { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--borda); background: color-mix(in srgb, var(--neutro-fundo) 45%, var(--superficie-solida)); }
     .dlg-rodape:empty { display: none; }
-    .dlg-meta { display: inline-flex; align-items: center; gap: 10px; margin-right: auto; font-size: 12px; color: var(--tinta-2); }
-    .dlg-modo { padding: 2px 8px; border: 1px solid var(--borda-forte); border-radius: 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+    .dlg-meta { display: inline-flex; align-items: center; gap: 10px; margin-right: auto; font-size: 13.5px; color: var(--tinta-2); }
+    .dlg-modo { padding: 2px 8px; border: 1px solid var(--borda-forte); border-radius: 6px; font-size: 12.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
     .dlg-nota b { color: var(--erro); }
     @keyframes dlg-entrar { from { opacity: 0; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: none; } }
     @media (max-width: 600px) {
-      .dlg, .dlg-medio, .dlg-largo, .dlg-amplo { width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; border: 0; }
+      .dlg, .dlg-medio, .dlg-largo, .dlg-amplo { width: calc(100vw / var(--zoom, 1)); max-height: calc(100dvh / var(--zoom, 1)); height: calc(100dvh / var(--zoom, 1)); border-radius: 0; border: 0; }
       .dlg-nota { display: none; }
     }
     @media (prefers-reduced-motion: reduce) { .dlg[open] { animation: none; } }

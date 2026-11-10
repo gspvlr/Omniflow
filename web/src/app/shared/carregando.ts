@@ -30,7 +30,7 @@ import { Component, input } from '@angular/core';
     .crg-trilho, .crg-linha { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
     .crg-trilho { stroke: var(--borda-forte); }
     .crg-linha { stroke: url(#crg-gradiente); stroke-dasharray: 90 400; animation: crg-correr 1.4s linear infinite; }
-    .crg-texto { font-size: 13px; color: var(--tinta-2); letter-spacing: .02em; }
+    .crg-texto { font-size: 14.5px; color: var(--tinta-2); letter-spacing: .02em; }
     @keyframes crg-correr { from { stroke-dashoffset: 90; } to { stroke-dashoffset: -310; } }
     @keyframes crg-batida { 0%, 40%, 100% { transform: none; } 50% { transform: scale(1.07); } 60% { transform: scale(.98); } 70% { transform: scale(1.04); } }
     @keyframes crg-aparecer { from { opacity: 0; } to { opacity: 1; } }

@@ -8,9 +8,10 @@
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Roboto:wght@400..700&family=JetBrains+Mono:wght@400..700&display=swap" rel="stylesheet">
   <script>
-    try { if (localStorage.getItem('omniflow.tema') === 'escuro') document.documentElement.classList.add('dark'); } catch {}
+    try { var a = JSON.parse(localStorage.getItem('omniflow.aparencia') || '{}'), r = document.documentElement; if (a.tamanho) r.dataset.tamanho = a.tamanho; if (a.fonte) r.dataset.fonte = a.fonte; r.classList.toggle('menu-direita', a.lado === 'direita'); r.classList.toggle('menu-compacto', !!a.compacto); r.classList.toggle('sem-animacao', !!a.reduzirAnimacoes); } catch {}
+    try { var t = localStorage.getItem('omniflow.tema'); if (t === 'escuro' || (t === 'sistema' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark'); } catch {}
   </script>
 </head>
 <body>

@@ -31,7 +31,7 @@ let primeiraEntrada = true;
     </main>
   `,
   styles: `
-    .acs { position: relative; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 40px 16px; overflow: hidden; }
+    .acs { position: relative; min-height: calc(100dvh / var(--zoom, 1)); display: flex; align-items: center; justify-content: center; padding: 40px 16px; overflow: hidden; }
     .acs-luz { position: absolute; inset: -20%; pointer-events: none; filter: blur(60px); background:
       radial-gradient(30rem 22rem at 30% 30%, rgba(140, 203, 216, .10), transparent 70%),
       radial-gradient(28rem 20rem at 70% 75%, rgba(185, 170, 221, .08), transparent 70%); }
@@ -42,7 +42,7 @@ let primeiraEntrada = true;
     .acs-tema button:hover { color: var(--tinta); }
     .acs-tema .acs-tema-ativo { background: var(--ciano-fundo); color: var(--acao); }
     .acs-centro { position: relative; width: 100%; max-width: 440px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
-    .acs-copyright { font-size: 12px; color: var(--tinta-2); text-align: center; }
+    .acs-copyright { font-size: 13.5px; color: var(--tinta-2); text-align: center; }
     @keyframes acs-luz { from { opacity: 0; } to { opacity: 1; } }
   `,
 })

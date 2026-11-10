@@ -70,8 +70,12 @@ export class SolicitacoesService {
     return firstValueFrom(this.http.get<Conversa>(`${API}/solicitacoes/${id}/conversa`, { params: new HttpParams().set('depois', depois) }));
   }
 
-  enviarMensagem(id: number, texto: string): Promise<{ id: number }> {
-    return firstValueFrom(this.http.post<{ id: number }>(`${API}/solicitacoes/${id}/conversa`, { texto }));
+  enviarMensagem(id: number, texto: string, mencionados: number[] = []): Promise<{ id: number }> {
+    return firstValueFrom(this.http.post<{ id: number }>(`${API}/solicitacoes/${id}/conversa`, { texto, mencionados }));
+  }
+
+  reagir(id: number, idMensagem: number, emoji: string): Promise<unknown> {
+    return firstValueFrom(this.http.post(`${API}/solicitacoes/${id}/conversa/${idMensagem}/reacao`, { emoji }));
   }
 
   marcarLidas(id: number, ateId: number): Promise<unknown> {

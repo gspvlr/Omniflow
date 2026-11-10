@@ -1,7 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { caixaSemZoom, telaSemZoom } from '../../core/aparencia';
 import { AuthService } from '../../core/auth';
 import { AvisosService, errosPorCampo } from '../../core/avisos';
 import { Cotacao, EtapaAprovacao, Historico, Opcao, Prioridade, Solicitacao, SolicitacaoDados, SolicitacaoResumo } from '../../core/modelos';
@@ -11,12 +12,13 @@ import { Dialogo } from '../../shared/dialogo';
 import { Icone } from '../../shared/icone';
 import { Exportacao, Exportar } from '../../shared/exportar';
 import { Aba, Abas, LinhasQueCabem, pagina, Paginacao, tamanhoPagina } from '../../shared/lista';
-import { contem, FiltroBusca, FiltroChip, FiltroOpcoes, FiltroPeriodo, noPeriodo, OpcaoFiltro, Periodo, resumoOpcoes } from '../../shared/filtros/filtros';
+import { BarraFiltros, contem, FiltroBusca, FiltroChip, FiltroOpcoes, FiltroPeriodo, noPeriodo, OpcaoFiltro, Periodo, resumoOpcoes } from '../../shared/filtros/filtros';
 import { CompararPropostas } from './comparar-propostas';
 import { historicoComDetalhe, prazoDe, prioridades, rotuloHistorico } from './apresentacao';
 import { AbaDetalhe, AcaoDetalhe, DetalheSolicitacao } from './detalhe-solicitacao';
 import { Previa, PreviaSolicitacao } from './previa-solicitacao';
 import { QuadroSolicitacoes } from './quadro-solicitacoes';
+import { SolicitacoesService } from './solicitacoes.service';
 import { Painel } from '../../shared/painel';
 import { numeroSc, SeloSituacao, situacoesSolicitacao } from '../../shared/situacoes';
 
@@ -44,14 +46,13 @@ function lerModo(): 'lista' | 'quadro' {
     return 'lista';
   }
 }
-import { SolicitacoesService } from './solicitacoes.service';
-
 const MODULO_SOLICITACOES = 1;
+const LADO_FOTO = 1024;
 
 
 @Component({
   selector: 'of-solicitacoes',
-  imports: [ReactiveFormsModule, DatePipe, Dialogo, SeloSituacao, CompararPropostas, FiltroBusca, FiltroChip, FiltroOpcoes, FiltroPeriodo, Cabecalho, Icone, Abas, Paginacao, DetalheSolicitacao, Exportar, CampoData, Painel, LinhasQueCabem, QuadroSolicitacoes, PreviaSolicitacao],
+  imports: [ReactiveFormsModule, DatePipe, Dialogo, SeloSituacao, CompararPropostas, BarraFiltros, FiltroBusca, FiltroChip, FiltroOpcoes, FiltroPeriodo, Cabecalho, Icone, Abas, Paginacao, DetalheSolicitacao, Exportar, CampoData, Painel, LinhasQueCabem, QuadroSolicitacoes, PreviaSolicitacao],
   templateUrl: './solicitacoes.html',
   styleUrl: './solicitacoes.css',
 })
@@ -133,6 +134,7 @@ export class Solicitacoes implements OnInit {
   protected readonly etapa = signal(1);
   protected readonly etapaMaxima = signal(1);
   protected readonly tentouEtapa = signal(false);
+  private readonly camposAbertos = signal(new Map<AbstractControl, Set<string>>());
   private readonly versaoForm = signal(0);
   protected readonly pendencias = computed(() => {
     this.versaoForm();
@@ -224,12 +226,13 @@ export class Solicitacoes implements OnInit {
     this.esperaPrevia = setTimeout(() => {
       if (!linha.matches(':hover')) return;
       const celula = (linha.querySelector('.sol-c-titulo') as HTMLElement | null) ?? linha;
-      const caixa = celula.getBoundingClientRect();
-      const acima = caixa.bottom + 250 > innerHeight;
+      const caixa = caixaSemZoom(celula);
+      const tela = telaSemZoom();
+      const acima = caixa.bottom + 250 > tela.altura;
       this.previa.set({
         s,
-        x: Math.min(caixa.left + 12, innerWidth - 336),
-        y: acima ? innerHeight - caixa.top + 6 : caixa.bottom + 6,
+        x: Math.min(caixa.left + 12, tela.largura - 336),
+        y: acima ? tela.altura - caixa.top + 6 : caixa.bottom + 6,
         acima,
       });
     }, 650);
@@ -458,13 +461,14 @@ export class Solicitacoes implements OnInit {
     this.etapaMaxima.set(this.editandoId() ? 3 : 1);
     this.tentouEtapa.set(false);
     this.erros.set({});
+    this.camposAbertos.set(new Map());
     this.itens.clear();
     dados.itens.forEach(() => this.itens.push(this.novoItem()));
     this.form.reset({
       ...dados,
       justificativa: dados.justificativa ?? '',
       centroCusto: dados.centroCusto ?? '',
-      itens: dados.itens.map(i => ({ ...i, especificacao: i.especificacao ?? '' })),
+      itens: dados.itens.map(i => ({ ...i, especificacao: i.especificacao ?? '', link: i.link ?? '', imagem: i.imagem ?? '' })),
     });
     this.formAberto.set(true);
   }
@@ -475,14 +479,52 @@ export class Solicitacoes implements OnInit {
       ...valor,
       justificativa: valor.justificativa.trim() || null,
       centroCusto: valor.centroCusto.trim() || null,
-      itens: valor.itens.map(i => ({ ...i, especificacao: i.especificacao.trim() || null })),
+      itens: valor.itens.map(i => ({ ...i, especificacao: i.especificacao.trim() || null, link: i.link.trim() || null, imagem: i.imagem || null })),
     };
+  }
+
+  protected referencias(item: AbstractControl): { especificacao: boolean; link: boolean; imagem: boolean } {
+    const abertos = this.camposAbertos();
+    return {
+      especificacao: !!item.get('especificacao')?.value || abertos.has(item) && abertos.get(item)!.has('especificacao'),
+      link: !!item.get('link')?.value || abertos.has(item) && abertos.get(item)!.has('link'),
+      imagem: !!item.get('imagem')?.value,
+    };
+  }
+
+  protected mostrarCampo(item: AbstractControl, campo: string): void {
+    this.camposAbertos.update(m => new Map(m).set(item, new Set([...(m.get(item) ?? []), campo])));
+  }
+
+  protected async escolherFoto(item: AbstractControl, evento: Event): Promise<void> {
+    const entrada = evento.target as HTMLInputElement;
+    const arquivo = entrada.files?.[0];
+    entrada.value = '';
+    if (!arquivo) return;
+    if (arquivo.size > 15 * 1024 * 1024) {
+      this.avisos.info('Escolha uma imagem de até 15 MB.');
+      return;
+    }
+    try {
+      const bitmap = await createImageBitmap(arquivo);
+      const escala = Math.min(1, LADO_FOTO / Math.max(bitmap.width, bitmap.height));
+      const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(bitmap.width * escala), height: Math.round(bitmap.height * escala) });
+      const ctx = canvas.getContext('2d')!;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      item.get('imagem')!.setValue(canvas.toDataURL('image/jpeg', 0.82));
+    } catch {
+      this.avisos.info('Não foi possível ler essa imagem. Tente JPEG, PNG ou WebP.');
+    }
   }
 
   private novoItem() {
     return this.fb.group({
       descricao: ['', [Validators.required, Validators.maxLength(250)]],
       especificacao: [''],
+      link: [''],
+      imagem: [''],
       quantidade: [1, [Validators.required, Validators.min(0.0001)]],
       unidade: ['UN', [Validators.required, Validators.maxLength(10)]],
     });

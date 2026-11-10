@@ -45,7 +45,7 @@ const seguraNativa = typeof CSS !== 'undefined' && CSS.supports('-webkit-text-se
   styles: `
     .cac { display: flex; flex-direction: column; gap: 6px; }
     .cac-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .cac-rotulo { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); transition: color .45s var(--curva); }
+    .cac-rotulo { font-size: 12.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); transition: color .45s var(--curva); }
     .cac:focus-within .cac-rotulo { color: var(--acao); }
     .cac-caixa { position: relative; display: flex; align-items: center; }
     .cac-icone { position: absolute; left: 12px; font-size: 16px; color: var(--tinta-2); pointer-events: none; transition: color .45s var(--curva); }
@@ -63,7 +63,7 @@ const seguraNativa = typeof CSS !== 'undefined' && CSS.supports('-webkit-text-se
     .cac-cursor-visivel.cac-digitando { animation: none; }
     .cac-olho { position: absolute; right: 6px; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--tinta-2); font-size: 16px; cursor: pointer; transition: background .3s var(--curva), color .3s var(--curva); }
     .cac-olho:hover { background: var(--hover); color: var(--tinta); }
-    .cac-erro { font-size: 12px; color: var(--erro); animation: cac-erro .35s var(--curva) both; }
+    .cac-erro { font-size: 13.5px; color: var(--erro); animation: cac-erro .35s var(--curva) both; }
     @keyframes cac-piscar { 0%, 45% { opacity: 1; } 60%, 90% { opacity: .2; } 100% { opacity: 1; } }
     @keyframes cac-erro { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
     @media (prefers-reduced-motion: reduce) {

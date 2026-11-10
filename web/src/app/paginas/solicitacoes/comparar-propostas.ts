@@ -2,11 +2,14 @@ import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
 import { AvisosService } from '../../core/avisos';
 import { AprovadorElegivel, Cotacao, CotacaoItem, Solicitacao } from '../../core/modelos';
+import { BuscaPessoa, Pessoa } from '../../shared/busca-pessoa';
+import { formatarMoeda } from '../../shared/formatos';
+import { Icone } from '../../shared/icone';
 import { SolicitacoesService } from './solicitacoes.service';
 
 @Component({
   selector: 'of-comparar-propostas',
-  imports: [CurrencyPipe, DatePipe, DecimalPipe],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, BuscaPessoa, Icone],
   templateUrl: './comparar-propostas.html',
   styleUrl: './comparar-propostas.css',
 })
@@ -23,6 +26,7 @@ export class CompararPropostas implements OnInit {
   protected readonly elegiveis = signal<AprovadorElegivel[]>([]);
   protected readonly carregandoElegiveis = signal(false);
   protected readonly idAprovador = signal<number | null>(null);
+  protected readonly pessoas = computed<Pessoa[]>(() => this.elegiveis().map(a => ({ id: a.idUsuario, nome: a.nome, detalhe: `alçada até ${formatarMoeda(a.valorAlcada)}` })));
   protected readonly motivo = signal('');
   protected readonly enviando = signal(false);
 

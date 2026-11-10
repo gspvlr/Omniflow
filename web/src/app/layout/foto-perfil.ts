@@ -13,7 +13,7 @@ const SAIDA = 256;
   selector: 'of-foto-perfil',
   imports: [Dialogo, Icone],
   template: `
-    <of-dialogo titulo="Foto de perfil" subtitulo="Aparece no menu, nas conversas e nas aprovações" [aberto]="aberto()" (fechado)="fechar()">
+    <of-dialogo titulo="Foto de perfil" [aberto]="aberto()" (fechado)="fechar()">
       <div class="fto">
         @if (imagem(); as img) {
           <div class="fto-area" (pointerdown)="iniciarArrasto($event)" (pointermove)="arrastar($event)" (pointerup)="soltar()" (pointercancel)="soltar()" (wheel)="rolar($event)">
@@ -57,7 +57,7 @@ const SAIDA = 256;
     .fto-mascara { position: absolute; inset: 0; border-radius: 16px; box-shadow: inset 0 0 0 999px rgba(14, 20, 24, .45); -webkit-mask: radial-gradient(circle at center, transparent 119px, #000 120px); mask: radial-gradient(circle at center, transparent 119px, #000 120px); pointer-events: none; }
     .fto-zoom { display: flex; align-items: center; gap: 10px; width: 240px; color: var(--tinta-2); }
     .fto-zoom input { flex: 1; accent-color: var(--acao); }
-    .fto-dica { font-size: 12.5px; color: var(--tinta-2); text-align: center; }
+    .fto-dica { font-size: 14px; color: var(--tinta-2); text-align: center; }
     .fto-atual { width: 132px; height: 132px; display: grid; place-items: center; border-radius: 50%; overflow: hidden; background: var(--ciano-fundo); color: var(--acao); font-size: 40px; font-weight: 600; border: 1px solid var(--borda); }
     .fto-atual img { width: 100%; height: 100%; object-fit: cover; }
     .fto-escolher { position: relative; cursor: pointer; }

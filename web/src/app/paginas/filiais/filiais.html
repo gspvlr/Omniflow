@@ -12,10 +12,10 @@
       <of-filtro-busca placeholder="Buscar nome, razão social, CNPJ ou cidade" [(valor)]="busca" />
       <span class="fil-chips">
         <of-barra-filtros chave="cadastros.filiais" [podeLimpar]="temFiltro()" (limpar)="limparFiltros()">
-          <of-filtro-chip chave="uf" rotulo="UF" [resumo]="resumo(opcoesUf(), ufs())" (limpar)="ufs.set([])">
+          <of-filtro-chip chave="uf" rotulo="UF" icone="mapa" dica="Estado" [resumo]="resumo(opcoesUf(), ufs())" (limpar)="ufs.set([])">
             <of-filtro-opcoes [opcoes]="opcoesUf()" [(marcados)]="ufs" />
           </of-filtro-chip>
-          <of-filtro-chip chave="cidade" rotulo="Cidade" [padrao]="false" [resumo]="resumo(opcoesCidade(), cidades())" (limpar)="cidades.set([])">
+          <of-filtro-chip chave="cidade" rotulo="Cidade" icone="mapa" dica="Cidade da filial" [padrao]="false" [resumo]="resumo(opcoesCidade(), cidades())" (limpar)="cidades.set([])">
             <of-filtro-opcoes [opcoes]="opcoesCidade()" [(marcados)]="cidades" />
           </of-filtro-chip>
         </of-barra-filtros>
@@ -73,7 +73,7 @@
   </div>
 </section>
 
-<of-dialogo [titulo]="editando() ? 'Editar filial' : 'Nova filial'" [subtitulo]="editando() ? editando()!.razaoSocial : 'Onde as compras são faturadas e entregues'"
+<of-dialogo [titulo]="editando() ? 'Editar filial' : 'Nova filial'"
   [selo]="editando() ? formatarCnpj(editando()!.cnpj) : null" [modo]="editando() ? 'Edição' : 'Cadastro'" [obrigatorios]="true"
   [largo]="true" [aberto]="dialogoAberto()" (fechado)="dialogoAberto.set(false)">
   <div class="fil-dialogo">
@@ -110,29 +110,29 @@
         @for (c of ['cep', 'uf', 'logradouro']; track c) { @if (erro(c)) { <small class="erro-campo fil-erro">{{ erro(c) }}</small> } }
       </section>
 
-      <section class="form-secao">
+    </form>
+
+    <aside class="fil-previa" aria-label="Contato e prévia na ordem de compra">
+      <section class="form-secao fil-contato-secao">
         <h3 class="form-titulo"><span class="form-indice">03</span> Contato e entrega</h3>
-        <div class="form-grade">
-          <label class="campo fg-3" [class.invalido]="invalido('emailNf')">
+        <div class="fil-contato" [formGroup]="form">
+          <label class="campo" [class.invalido]="invalido('emailNf')">
             <span>E-mail para nota fiscal</span>
             <input formControlName="emailNf" type="email" maxlength="150" autocomplete="off" placeholder="nf@empresa.com.br" />
             @if (erro('emailNf')) { <small class="erro-campo">{{ erro('emailNf') }}</small> }
           </label>
-          <label class="campo fg-3" [class.invalido]="invalido('telefone')">
+          <label class="campo" [class.invalido]="invalido('telefone')">
             <span>Telefone</span>
             <input formControlName="telefone" inputmode="numeric" placeholder="(41) 3333-0000" (input)="mascararTelefone($event)" />
             @if (erro('telefone')) { <small class="erro-campo">{{ erro('telefone') }}</small> }
           </label>
-          <label class="campo fg-6" [class.invalido]="invalido('instrucoesEntrega')">
+          <label class="campo" [class.invalido]="invalido('instrucoesEntrega')">
             <span>Instruções de entrega</span>
             <textarea formControlName="instrucoesEntrega" rows="2" maxlength="250" placeholder="Horário de recebimento, doca, portaria, quem recebe…"></textarea>
             @if (erro('instrucoesEntrega')) { <small class="erro-campo">{{ erro('instrucoesEntrega') }}</small> }
           </label>
         </div>
       </section>
-    </form>
-
-    <aside class="fil-previa" aria-label="Prévia na ordem de compra">
       @let p = previa();
       <span class="fil-previa-rotulo"><of-icone nome="arquivo" /> Como sai na ordem de compra</span>
       <div class="fil-previa-folha">

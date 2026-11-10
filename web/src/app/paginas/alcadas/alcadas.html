@@ -12,10 +12,10 @@
       <of-filtro-busca placeholder="Buscar aprovador, login, departamento ou filial" [(valor)]="busca" />
       <span class="alc-chips">
         <of-barra-filtros chave="cadastros.alcadas" [podeLimpar]="temFiltro()" (limpar)="limparFiltros()">
-          <of-filtro-chip chave="departamento" rotulo="Departamento" [resumo]="resumo(opcoesDepartamento(), departamentos())" (limpar)="departamentos.set([])">
+          <of-filtro-chip chave="departamento" rotulo="Departamento" icone="camadas" dica="Área que pediu a compra" [resumo]="resumo(opcoesDepartamento(), departamentos())" (limpar)="departamentos.set([])">
             <of-filtro-opcoes [opcoes]="opcoesDepartamento()" [(marcados)]="departamentos" />
           </of-filtro-chip>
-          <of-filtro-chip chave="filial" rotulo="Filial" [resumo]="resumo(opcoesFilial(), filiais())" (limpar)="filiais.set([])">
+          <of-filtro-chip chave="filial" rotulo="Filial" icone="predio" dica="Unidade da empresa" [resumo]="resumo(opcoesFilial(), filiais())" (limpar)="filiais.set([])">
             <of-filtro-opcoes [opcoes]="opcoesFilial()" [(marcados)]="filiais" />
           </of-filtro-chip>
         </of-barra-filtros>
@@ -82,109 +82,166 @@
   </div>
 </section>
 
-<of-dialogo [titulo]="aberto()?.nome ?? 'Aprovador'"
-  [subtitulo]="aberto() ? (aberto()!.login || '') + (aberto()!.cargo ? ' · ' + aberto()!.cargo : '') + ' · ' + aberto()!.regras.length + (aberto()!.regras.length === 1 ? ' alçada' : ' alçadas') : null"
-  selo="Aprovador" [medio]="true" [aberto]="!!aberto()" (fechado)="idAberto.set(null)">
+<of-dialogo [titulo]="aberto() ? 'Alçadas de ' + aberto()!.nome : 'Aprovador'"
+  [subtitulo]="aberto() ? detalheAprovador(aberto()!.idUsuario, aberto()!.regras.length) : null" [medio]="true" [aberto]="!!aberto()" (fechado)="idAberto.set(null)">
   @if (aberto(); as a) {
-    <div class="alc-stats">
-      <div><span>Teto máximo</span><b class="num">{{ moeda(a.teto) }}</b></div>
-      <div><span>Escopo</span><b>{{ a.departamentos }} {{ a.departamentos === 1 ? 'depto.' : 'deptos.' }} · {{ a.filiais }} {{ a.filiais === 1 ? 'filial' : 'filiais' }}</b></div>
-      <div><span>Ativas</span><b class="num">{{ a.ativas }} de {{ a.regras.length }}</b></div>
+    <div class="alc-faixa">
+      <div><small>Teto máximo</small><span><b class="num">{{ moeda(a.teto) }}</b> @if (menorValor(a) !== a.teto) { <em>menor: {{ moeda(menorValor(a)) }}</em> }</span></div>
+      <div><small>Escopo</small><span><b class="num">{{ a.departamentos }} {{ a.departamentos === 1 ? 'depto.' : 'deptos.' }}</b> <em>{{ a.filiais }} {{ a.filiais === 1 ? 'filial vinculada' : 'filiais vinculadas' }}</em></span></div>
+      <div><small>Ativas</small><span><b class="num">{{ a.ativas }}</b> <em class="alc-de">de {{ a.regras.length }}</em>@if (a.ativas < a.regras.length) { <em class="alc-aviso">inativa não aparece na escolha do aprovador</em> }</span></div>
     </div>
-    <p class="alc-explica"><of-icone nome="info" /> Solicitações do departamento e da filial abaixo, com valor até o limite, podem ser aprovadas por {{ primeiroNome(a.nome) }}.</p>
+    <p class="alc-rotulo">Regras de aprovação</p>
     <div class="alc-regras">
       @for (r of a.regras; track r.id) {
-        <article class="alc-regra" [class.alc-regra-inativa]="!r.ativo">
-          <div class="alc-regra-onde">
-            <strong>{{ r.departamento }}</strong>
-            <span><of-icone nome="predio" /> {{ r.filial }}</span>
-          </div>
-          @if (editandoRegra() === r.id) {
-            <div class="alc-regra-edicao">
-              <span class="campo-prefixo"><b>R$</b><input class="num" inputmode="decimal" aria-label="Novo limite" [value]="valorRegra()" (input)="valorRegra.set($any($event.target).value)"
-                (keydown.enter)="salvarRegra(r)" (keydown.escape)="$event.preventDefault(); editandoRegra.set(null)" /></span>
-              <button type="button" class="btn btn-primario" [disabled]="salvandoRegra()" (click)="salvarRegra(r)"><of-icone nome="check" /> Salvar</button>
-              <button type="button" class="btn btn-fantasma" (click)="editandoRegra.set(null)">Cancelar</button>
-            </div>
-          } @else {
-            <div class="alc-regra-valor">
-              <small>Aprova até</small>
-              <b class="num">{{ moeda(r.valor) }}</b>
-            </div>
-            <div class="alc-regra-acoes">
-              <span [class]="r.ativo ? 'selo selo-sucesso' : 'selo selo-neutro'">{{ r.ativo ? 'Ativa' : 'Inativa' }}</span>
-              <button type="button" class="alc-acao" data-dica="Editar o limite" [attr.aria-label]="'Editar o limite de ' + r.departamento + ' em ' + r.filial" (click)="editarRegra(r)"><of-icone nome="editar" /></button>
-              <button type="button" class="alc-acao" [attr.data-dica]="r.ativo ? 'Inativar esta alçada' : 'Ativar esta alçada'" [attr.aria-label]="(r.ativo ? 'Inativar ' : 'Ativar ') + r.departamento + ' em ' + r.filial" (click)="alternarRegra(r)">
-                <of-icone [nome]="r.ativo ? 'x' : 'check'" />
-              </button>
+        @let aberta = regraAberta() === r.id;
+        <div class="alc-regra" [class.alc-regra-aberta]="aberta">
+          <button type="button" class="alc-regra-linha" [attr.aria-expanded]="aberta" (click)="regraAberta.set(aberta ? null : r.id)">
+            <span class="alc-regra-onde"><strong>{{ r.departamento }}</strong><span>{{ r.filial }}</span></span>
+            <b class="num alc-regra-valor">{{ moeda(r.valor) }}</b>
+            <span class="alc-regra-situacao" [class.alc-ativa]="r.ativo">{{ r.ativo ? 'Ativa' : 'Inativa' }}</span>
+            <of-icone class="alc-regra-icone" nome="grade" />
+          </button>
+          @if (aberta) {
+            <div class="alc-regra-detalhe">
+              <dl>
+                <div><dt>Departamento</dt><dd>{{ r.departamento }}</dd></div>
+                <div><dt>Filial</dt><dd>{{ r.filial }}</dd></div>
+                <div><dt>Última atualização</dt><dd class="num">{{ (r.dataEdicao ?? r.dataCriacao) | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
+              </dl>
+              <div class="alc-regra-acoes">
+                <button type="button" class="btn btn-fantasma alc-perigo" (click)="excluindo.set(r)"><of-icone nome="lixo" /> Excluir</button>
+                <span class="alc-espaco"></span>
+                <button type="button" class="btn btn-fantasma alc-neutro" (click)="alternarRegra(r)"><of-icone [nome]="r.ativo ? 'relogio' : 'check'" /> {{ r.ativo ? 'Inativar' : 'Ativar' }}</button>
+                <button type="button" class="btn btn-fantasma alc-neutro" (click)="replicar(r)"><of-icone nome="copiar" /> Replicar</button>
+                <button type="button" class="btn btn-primario" (click)="editarRegra(r)"><of-icone nome="editar" /> Editar alçada</button>
+              </div>
             </div>
           }
-          <small class="alc-regra-data num">{{ r.dataEdicao ? 'Alterada em ' + (r.dataEdicao | date: 'dd/MM/yyyy') : 'Criada em ' + (r.dataCriacao | date: 'dd/MM/yyyy') }}</small>
-        </article>
+        </div>
       }
     </div>
   }
   <ng-container rodape>
     <button type="button" class="btn" (click)="idAberto.set(null)">Fechar</button>
-    @if (aberto(); as a) {
-      <button type="button" class="btn btn-primario" (click)="novaAlcada(a.idUsuario)"><of-icone nome="mais" /> Nova alçada para {{ primeiroNome(a.nome) }}</button>
-    }
   </ng-container>
 </of-dialogo>
 
-<of-dialogo titulo="Nova alçada de aprovação" subtitulo="Escolha quem aprova, onde vale e até quanto. Cada departamento × filial vira uma alçada."
-  modo="Cadastro" [obrigatorios]="true" [largo]="true" [aberto]="criando()" (fechado)="criando.set(false)">
-  <div class="alc-novo">
-    <div class="alc-novo-form">
-      <section class="form-secao">
-        <h3 class="form-titulo"><span class="form-indice">01</span> Aprovador</h3>
-        <div class="campo obrigatorio" [class.invalido]="tentou() && !novoAprovador()">
-          <span>Quem aprova</span>
-          <of-busca-pessoa rotulo="Aprovador" placeholder="Buscar por nome, login ou cargo" [pessoas]="pessoas()" [(valor)]="novoAprovador" [invalido]="tentou() && !novoAprovador()" />
-        </div>
-      </section>
-
-      <section class="form-secao">
-        <h3 class="form-titulo"><span class="form-indice">02</span> Onde vale</h3>
-        <div class="alc-onde">
-          <div class="alc-caixa" [class.alc-caixa-erro]="tentou() && !novosDepartamentos().length">
-            <span class="alc-caixa-titulo">Departamentos <b class="num">{{ novosDepartamentos().length }}</b></span>
-            <of-filtro-opcoes [opcoes]="opcoesDepartamento()" [(marcados)]="novosDepartamentos" />
-          </div>
-          <div class="alc-caixa" [class.alc-caixa-erro]="tentou() && !novasFiliais().length">
-            <span class="alc-caixa-titulo">Filiais <b class="num">{{ novasFiliais().length }}</b></span>
-            <of-filtro-opcoes [opcoes]="opcoesFilial()" [(marcados)]="novasFiliais" />
-          </div>
-        </div>
-      </section>
-
-      <section class="form-secao">
-        <h3 class="form-titulo"><span class="form-indice">03</span> Limite de aprovação</h3>
-        <div class="alc-limite">
-          <label class="campo obrigatorio" [class.invalido]="tentou() && faltando().includes('o valor máximo')">
-            <span>Valor máximo</span>
-            <span class="campo-prefixo"><b>R$</b><input class="num" inputmode="decimal" placeholder="0,00" [value]="novoValor()" (input)="novoValor.set($any($event.target).value)" (blur)="formatarNovoValor()" /></span>
-          </label>
-          <div class="alc-rapidos" role="group" aria-label="Valores rápidos">
-            @for (v of rapidos; track v) {
-              <button type="button" class="alc-rapido num" [class.alc-rapido-ativo]="valorNovo() === v" (click)="escolherRapido(v)">{{ moeda(v) }}</button>
-            }
-          </div>
-          <label class="alc-alternar">
-            <input type="checkbox" [checked]="novaAtiva()" (change)="novaAtiva.set($any($event.target).checked)" />
-            <span><b>Regra ativa</b> Desmarque para cadastrar já inativa.</span>
-          </label>
-        </div>
-        <p class="form-ajuda">Solicitações acima deste valor seguem para outro aprovador com alçada maior.</p>
-      </section>
-    </div>
-
-    <aside class="alc-revisao" aria-label="Revisão">
-      <h3 class="form-titulo"><span class="form-indice">04</span> Revisão</h3>
-      <div class="alc-total">
-        <b class="num">{{ combinacoes().length }}</b>
-        <span>{{ combinacoes().length === 1 ? 'combinação' : 'combinações' }}<small>{{ novosDepartamentos().length }} {{ novosDepartamentos().length === 1 ? 'departamento' : 'departamentos' }} × {{ novasFiliais().length }} {{ novasFiliais().length === 1 ? 'filial' : 'filiais' }}</small></span>
+<of-dialogo titulo="Excluir alçada?" [aberto]="!!excluindo()" (fechado)="excluindo.set(null)">
+  @if (excluindo(); as r) {
+    <div class="alc-impacto">
+      <span class="alc-impacto-icone"><of-icone nome="alerta" /></span>
+      <div>
+        <small>Ação de impacto</small>
+        <p><b>{{ r.departamento }} · {{ r.filial }} · teto {{ moeda(r.valor) }}</b></p>
+        <p>A exclusão não pode ser desfeita. As aprovações já feitas mantêm o teto que estava valendo. Para só tirar a alçada das aprovações, use Inativar.</p>
       </div>
+    </div>
+  }
+  <ng-container rodape>
+    <button type="button" class="btn" (click)="excluindo.set(null)">Cancelar</button>
+    <button type="button" class="btn alc-btn-perigo" [disabled]="excluindoAgora()" (click)="excluir()"><of-icone nome="lixo" /> {{ excluindoAgora() ? 'Excluindo…' : 'Excluir alçada' }}</button>
+  </ng-container>
+</of-dialogo>
+
+<of-dialogo titulo="Editar alçada" [subtitulo]="editando() ? editando()!.usuario + ' · ' + editando()!.departamento + ' · ' + editando()!.filial : null" [medio]="true"
+  [aberto]="!!editando()" (fechado)="editando.set(null)">
+  @if (editando(); as r) {
+    <section class="alc-sec">
+      <h3>Aprovador</h3>
+      <div class="alc-token">
+        <span class="alc-avatar">{{ iniciais(r.usuario) }}</span>
+        <span class="alc-token-texto"><b>{{ r.usuario }}</b><small>{{ detalheAprovador(r.idUsuario) }}</small></span>
+      </div>
+    </section>
+    <section class="alc-sec">
+      <h3>Onde vale</h3>
+      <p class="alc-nota">Em edição o escopo não muda. Para valer em outras combinações, use <b>Replicar alçada</b>.</p>
+      <div class="alc-tags"><span class="alc-escopo">{{ r.departamento }}</span><span class="alc-escopo">{{ r.filial }}</span></div>
+    </section>
+    <section class="alc-sec">
+      <div class="alc-sec-topo">
+        <h3>Limite de aprovação</h3>
+        <span class="alc-chave-rotulo">{{ ativaEdicao() ? 'Regra ativa' : 'Regra inativa' }}
+          <button type="button" role="switch" class="alc-chave" [attr.aria-checked]="ativaEdicao()" aria-label="Regra ativa" (click)="ativaEdicao.set(!ativaEdicao())"><i></i></button></span>
+      </div>
+      <label class="campo alc-valor">
+        <span>Valor máximo</span>
+        <span class="campo-prefixo"><b>R$</b><input class="num" inputmode="decimal" [value]="valorEdicao()" (input)="valorEdicao.set($any($event.target).value)"
+          (blur)="formatarEdicao()" (keydown.enter)="salvarEdicao()" /></span>
+      </label>
+      <p class="alc-nota">Pedidos acima deste valor seguirão para o próximo aprovador.</p>
+      <div class="alc-rapidos">
+        <span>Valores rápidos</span>
+        @for (v of rapidos; track v) {
+          <button type="button" class="alc-rapido num" [class.alc-rapido-ativo]="valorEditado() === v" (click)="valorEdicao.set(formatar(v))">{{ moeda(v) }}</button>
+        }
+      </div>
+    </section>
+    <section class="alc-sec">
+      <h3>Revisão</h3>
+      @if (mudancas().length) {
+        <div class="alc-total"><b class="num">1</b><span>alçada será alterada</span></div>
+        <ul class="alc-mudancas">
+          @for (m of mudancas(); track m.rotulo) {
+            <li><small>{{ m.rotulo }}</small><span><s>{{ m.antes }}</s> <of-icone nome="direita" /> <b>{{ m.depois }}</b></span></li>
+          }
+        </ul>
+      } @else {
+        <p class="alc-nota">Ajuste o limite para ver o efeito.</p>
+      }
+    </section>
+  }
+  <ng-container rodape>
+    @if (editando(); as r) {
+      <button type="button" class="btn alc-btn-perigo alc-esquerda" (click)="excluindo.set(r)"><of-icone nome="lixo" /> Excluir alçada</button>
+    }
+    <button type="button" class="btn" (click)="editando.set(null)">Cancelar</button>
+    <button type="button" class="btn btn-primario" [disabled]="salvandoEdicao() || !mudancas().length" (click)="salvarEdicao()">
+      <of-icone nome="check" /> {{ salvandoEdicao() ? 'Salvando…' : 'Salvar alterações' }}
+    </button>
+  </ng-container>
+</of-dialogo>
+
+<of-dialogo [titulo]="molde() ? 'Replicar alçada' : 'Nova alçada de aprovação'" [subtitulo]="molde() ? 'Molde: ' + molde()!.usuario + ' · ' + molde()!.departamento + ' · ' + molde()!.filial + ' · ' + moeda(molde()!.valor) : null"
+  [medio]="true" [aberto]="criando()" (fechado)="criando.set(false)">
+  <section class="alc-sec">
+    <h3>Aprovador</h3>
+    <div class="campo" [class.invalido]="tentou() && !novoAprovador()">
+      <span class="sr-only">Quem aprova</span>
+      <of-busca-pessoa rotulo="Aprovador" placeholder="Buscar por nome, login ou cargo" [pessoas]="pessoas()" [(valor)]="novoAprovador" [invalido]="tentou() && !novoAprovador()" />
+    </div>
+  </section>
+  <section class="alc-sec">
+    <h3>Onde vale</h3>
+    <div class="alc-onde">
+      <of-campo-selecao rotulo="Departamentos" placeholder="Buscar departamento" [opcoes]="opcoesDepartamento()" [(marcados)]="novosDepartamentos"
+        todosTexto="Todos os departamentos" [erro]="tentou() && !novosDepartamentos().length" />
+      <of-campo-selecao rotulo="Filiais" placeholder="Buscar filial" [opcoes]="opcoesFilial()" [(marcados)]="novasFiliais"
+        singular="selecionada" plural="selecionadas" todosTexto="Todas as filiais" [erro]="tentou() && !novasFiliais().length" />
+    </div>
+  </section>
+  <section class="alc-sec">
+    <div class="alc-sec-topo">
+      <h3>Limite de aprovação</h3>
+      <span class="alc-chave-rotulo">{{ novaAtiva() ? 'Regra ativa' : 'Regra inativa' }}
+        <button type="button" role="switch" class="alc-chave" [attr.aria-checked]="novaAtiva()" aria-label="Regra ativa" (click)="novaAtiva.set(!novaAtiva())"><i></i></button></span>
+    </div>
+    <label class="campo alc-valor" [class.invalido]="tentou() && faltando().includes('o valor máximo')">
+      <span>Valor máximo</span>
+      <span class="campo-prefixo"><b>R$</b><input class="num" inputmode="decimal" placeholder="0,00" [value]="novoValor()" (input)="novoValor.set($any($event.target).value)" (blur)="formatarNovoValor()" /></span>
+    </label>
+    <p class="alc-nota">Pedidos acima deste valor seguirão para o próximo aprovador.</p>
+    <div class="alc-rapidos">
+      <span>Valores rápidos</span>
+      @for (v of rapidos; track v) {
+        <button type="button" class="alc-rapido num" [class.alc-rapido-ativo]="valorNovo() === v" (click)="escolherRapido(v)">{{ moeda(v) }}</button>
+      }
+    </div>
+  </section>
+  <section class="alc-sec">
+    <h3>Revisão</h3>
+    @if (combinacoes().length) {
+      <div class="alc-total"><b class="num">{{ combinacoes().length }}</b><span>{{ combinacoes().length === 1 ? 'alçada' : 'alçadas' }}</span></div>
       @if (conflitos() > 0) {
         <div class="alc-conflito" role="radiogroup" aria-label="O que fazer com as alçadas que já existem">
           <span><of-icone nome="alerta" /> {{ conflitos() }} {{ conflitos() === 1 ? 'já existe' : 'já existem' }} para este aprovador</span>
@@ -192,31 +249,29 @@
           <label><input type="radio" name="alc-conflito" [checked]="!substituir()" (change)="substituir.set(false)" /> Manter o valor atual</label>
         </div>
       }
-      @if (combinacoes().length) {
-        <ul class="alc-combos">
-          @for (c of combinacoes(); track c.idDepartamento + '-' + c.idFilial) {
-            <li>
-              <span class="alc-combo-nome">{{ c.departamento }}<small>{{ c.filial }}</small></span>
-              @if (!c.atual) { <span class="alc-tag alc-tag-nova">Nova</span> }
-              @else if (substituir()) { <span class="alc-tag alc-tag-atualiza" [attr.data-dica]="'Hoje: ' + moeda(c.atual.valor)">Atualiza</span> }
-              @else { <span class="alc-tag" [attr.data-dica]="'Fica em ' + moeda(c.atual.valor)">Mantém</span> }
-            </li>
-          }
-        </ul>
-      } @else {
-        <p class="alc-revisao-vazia">Marque departamentos e filiais para ver as combinações.</p>
-      }
+      <ul class="alc-combos">
+        @for (c of combinacoes(); track c.idDepartamento + '-' + c.idFilial) {
+          <li>
+            <span class="alc-combo-nome">{{ c.departamento }}<small>{{ c.filial }}</small></span>
+            @if (!c.atual) { <span class="alc-tag alc-tag-nova">Nova</span> }
+            @else if (substituir()) { <span class="alc-tag alc-tag-atualiza" [attr.data-dica]="'Hoje: ' + moeda(c.atual.valor)">Atualiza</span> }
+            @else { <span class="alc-tag" [attr.data-dica]="'Fica em ' + moeda(c.atual.valor)">Mantém</span> }
+          </li>
+        }
+      </ul>
       @if (precisaRevisar()) {
         <label class="alc-alternar alc-confirma">
           <input type="checkbox" [checked]="revisado()" (change)="revisado.set($any($event.target).checked)" />
           <span>Revisei o escopo e quero continuar.</span>
         </label>
       }
-      @if (tentou() && faltando().length) {
-        <p class="alc-falta"><of-icone nome="alerta-cheio" /> Falta {{ faltando().join(', ') }}.</p>
-      }
-    </aside>
-  </div>
+    } @else {
+      <p class="alc-nota">Escolha departamentos e filiais para ver quantas alçadas serão criadas.</p>
+    }
+    @if (tentou() && faltando().length) {
+      <p class="alc-falta"><of-icone nome="alerta-cheio" /> Falta {{ faltando().join(', ') }}.</p>
+    }
+  </section>
   <ng-container rodape>
     <button type="button" class="btn" (click)="criando.set(false)">Cancelar</button>
     <button type="button" class="btn btn-primario" [disabled]="enviando() || !combinacoes().length" (click)="criar()">

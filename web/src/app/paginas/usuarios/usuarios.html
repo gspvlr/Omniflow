@@ -12,13 +12,13 @@
     <of-filtro-busca placeholder="Buscar nome, login, e-mail ou CPF" [(valor)]="busca" />
     <span class="usr-chips">
       <of-barra-filtros chave="cadastros.usuarios" [podeLimpar]="temFiltro()" (limpar)="limparFiltros()">
-        <of-filtro-chip chave="filial" rotulo="Filial" [resumo]="resumo(opcoesFilial(), filiais())" (limpar)="filiais.set([])">
+        <of-filtro-chip chave="filial" rotulo="Filial" icone="predio" dica="Unidade da empresa" [resumo]="resumo(opcoesFilial(), filiais())" (limpar)="filiais.set([])">
           <of-filtro-opcoes [opcoes]="opcoesFilial()" [(marcados)]="filiais" />
         </of-filtro-chip>
-        <of-filtro-chip chave="departamento" rotulo="Departamento" [resumo]="resumo(opcoesDepartamento(), departamentos())" (limpar)="departamentos.set([])">
+        <of-filtro-chip chave="departamento" rotulo="Departamento" icone="camadas" dica="Área que pediu a compra" [resumo]="resumo(opcoesDepartamento(), departamentos())" (limpar)="departamentos.set([])">
           <of-filtro-opcoes [opcoes]="opcoesDepartamento()" [(marcados)]="departamentos" />
         </of-filtro-chip>
-        <of-filtro-chip chave="cargo" rotulo="Cargo" [resumo]="resumo(opcoesCargo(), cargos())" (limpar)="cargos.set([])">
+        <of-filtro-chip chave="cargo" rotulo="Cargo" icone="usuario" dica="Função da pessoa" [resumo]="resumo(opcoesCargo(), cargos())" (limpar)="cargos.set([])">
           <of-filtro-opcoes [opcoes]="opcoesCargo()" [(marcados)]="cargos" />
         </of-filtro-chip>
       </of-barra-filtros>
@@ -79,13 +79,24 @@
   </div>
 </section>
 
-<of-dialogo [titulo]="editando() ? editando()!.nome : 'Novo usuário'"
-  [subtitulo]="editando() ? (editando()!.cargo || 'Cargo não informado') + ' · ' + editando()!.email : 'A pessoa recebe um e-mail para criar a própria senha'"
-  [selo]="editando() ? editando()!.login : null" [modo]="editando() ? 'Edição' : 'Cadastro'" [obrigatorios]="true"
+<of-dialogo [titulo]="editando() ? editando()!.nome : 'Novo usuário'" [selo]="editando() ? editando()!.login : null"
   [aberto]="dialogoAberto()" [largo]="true" (fechado)="dialogoAberto.set(false)">
+  <nav class="usr-etapas" aria-label="Etapas do cadastro">
+    @for (e of etapas; track e.n) {
+      <button type="button" class="usr-etapa" [class.usr-atual]="etapa() === e.n" [class.usr-feita]="e.n < etapaMaxima() && e.n !== etapa()"
+        [disabled]="e.n > etapaMaxima()" [attr.aria-current]="etapa() === e.n ? 'step' : null" (click)="irPara(e.n)">
+        <span class="usr-n mono">@if (e.n < etapaMaxima() && e.n !== etapa()) { <of-icone nome="check" /> } @else { {{ '0' + e.n }} }</span>
+        <span class="usr-etapa-texto"><b>{{ e.titulo }}</b><small>{{ e.dica }}</small></span>
+      </button>
+    }
+  </nav>
+  @if (tentouEtapa() && pendentes(etapa()).length) {
+    <p class="usr-falta"><of-icone nome="alerta-cheio" /> Falta {{ juntar(pendentes(etapa())) }}.</p>
+  }
   <form class="usr-form" [formGroup]="form" (ngSubmit)="salvar()">
+    @switch (etapa()) {
+    @case (1) {
     <section class="usr-secao">
-      <h3><span class="usr-indice">01</span> Dados pessoais</h3>
       <div class="usr-grade">
         <label class="campo usr-largo" [class.invalido]="invalido('nome')">
           <span>Nome completo</span>
@@ -109,8 +120,9 @@
       </div>
     </section>
 
+    }
+    @case (2) {
     <section class="usr-secao">
-      <h3><span class="usr-indice">02</span> Contato e acesso</h3>
       <div class="usr-grade">
         <label class="campo usr-largo" [class.invalido]="invalido('email')">
           <span>E-mail</span>
@@ -133,13 +145,11 @@
           @if (erro('celular')) { <small class="erro-campo">{{ erro('celular') }}</small> }
         </label>
       </div>
-      @if (!editando()) {
-        <p class="usr-dica">Ao salvar, o usuário recebe por e-mail um link para criar a própria senha.</p>
-      }
     </section>
 
+    }
+    @case (3) {
     <section class="usr-secao">
-      <h3><span class="usr-indice">03</span> Organização</h3>
       <div class="usr-grade">
         <label class="campo" [class.invalido]="invalido('idFilial')">
           <span>Filial</span>
@@ -179,8 +189,9 @@
       </div>
     </section>
 
+    }
+    @case (4) {
     <section class="usr-secao">
-      <h3><span class="usr-indice">04</span> Permissões por filial</h3>
       <div class="usr-matriz-area">
         <table class="usr-matriz">
           <thead>
@@ -214,6 +225,25 @@
         </table>
       </div>
     </section>
+    }
+    @case (5) {
+    <section class="usr-secao">
+      <dl class="usr-revisao">
+        <div><dt>Nome</dt><dd>{{ form.value.nome || '—' }}</dd></div>
+        <div><dt>CPF</dt><dd class="mono">{{ form.value.cpf || '—' }}</dd></div>
+        <div><dt>E-mail</dt><dd>{{ form.value.email || '—' }}</dd></div>
+        <div><dt>Login</dt><dd class="mono">{{ form.value.login || '—' }}</dd></div>
+        <div><dt>Filial</dt><dd>{{ nomeFilial() }}</dd></div>
+        <div><dt>Departamento</dt><dd>{{ nomeDepartamento() }}</dd></div>
+        <div><dt>Cargo</dt><dd>{{ form.value.cargo || '—' }}</dd></div>
+        <div><dt>Acessos</dt><dd>{{ permissoes().size }} {{ permissoes().size === 1 ? 'módulo liberado' : 'módulos liberados' }}</dd></div>
+      </dl>
+      @if (!editando()) {
+        <p class="usr-dica"><of-icone nome="email" /> Ao criar, {{ (form.value.nome || 'a pessoa').split(' ')[0] }} recebe por e-mail um link para criar a própria senha.</p>
+      }
+    </section>
+    }
+    }
 
     @if (editando(); as u) {
       <p class="usr-rodape-info">
@@ -230,9 +260,16 @@
         <button type="button" class="btn" (click)="reenviarAcesso(u)">Reenviar acesso</button>
       }
     }
+    <span class="usr-passo"><span class="usr-passo-n mono">Etapa {{ etapa() }} de {{ etapas.length }}</span> {{ etapas[etapa() - 1].titulo }}</span>
     <button type="button" class="btn" (click)="dialogoAberto.set(false)">Cancelar</button>
-    <button type="button" class="btn btn-primario" [disabled]="salvando()" (click)="salvar()">
-      <of-icone nome="check" /> {{ salvando() ? 'Salvando…' : editando() ? 'Salvar alterações' : 'Criar usuário' }}
-    </button>
+    @if (etapa() > 1) { <button type="button" class="btn" (click)="irPara(etapa() - 1)"><of-icone nome="esquerda" /> Voltar</button> }
+    @if (etapa() < etapas.length && !editando()) {
+      <button type="button" class="btn btn-primario" (click)="avancar()">Continuar <of-icone nome="direita" /></button>
+    } @else {
+      @if (etapa() < etapas.length) { <button type="button" class="btn" (click)="avancar()">Continuar <of-icone nome="direita" /></button> }
+      <button type="button" class="btn btn-primario" [disabled]="salvando()" (click)="salvar()">
+        <of-icone nome="check" /> {{ salvando() ? 'Salvando…' : editando() ? 'Salvar alterações' : 'Criar usuário' }}
+      </button>
+    }
   </ng-container>
 </of-dialogo>

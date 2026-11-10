@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
-import { Component, input, output, signal } from '@angular/core';
+import { afterNextRender, Component, DestroyRef, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { SolicitacaoResumo } from '../../core/modelos';
 import { Icone } from '../../shared/icone';
 import { numeroSc } from '../../shared/situacoes';
-import { alertaCard, idade, prazoDe, valorTexto } from './apresentacao';
+import { alertaCard, prazoDe, valorTexto } from './apresentacao';
 import { AbaDetalhe } from './detalhe-solicitacao';
 
 export interface ColunaQuadro {
@@ -19,7 +19,13 @@ const POR_COLUNA = 20;
   selector: 'of-quadro-solicitacoes',
   imports: [DatePipe, Icone],
   template: `
-    <div class="qdr" role="list" aria-label="Solicitações por etapa">
+    @if (podeVoltar()) {
+      <button type="button" class="qdr-seta qdr-seta-esq" aria-label="Ver etapas anteriores" (click)="rolar(-1)" (mouseenter)="deslizar(-1)" (mouseleave)="parar()"><of-icone nome="esquerda" /></button>
+    }
+    @if (podeAvancar()) {
+      <button type="button" class="qdr-seta qdr-seta-dir" aria-label="Ver próximas etapas" (click)="rolar(1)" (mouseenter)="deslizar(1)" (mouseleave)="parar()"><of-icone nome="direita" /></button>
+    }
+    <div #trilho class="qdr" role="list" aria-label="Solicitações por etapa" (scroll)="medir()">
       @for (c of colunas(); track c.id) {
         <section class="qdr-col" role="listitem" [attr.aria-label]="c.rotulo" [style.--etapa]="'var(' + c.cor + ')'">
           <header class="qdr-topo">
@@ -36,6 +42,9 @@ const POR_COLUNA = 20;
                 }
                 <div class="qdr-card-topo">
                   <span class="qdr-numero mono">{{ numeroSc(s.numero) }}</span>
+                  @if (s.prioridade === 'URGENTE' || s.prioridade === 'ALTA') {
+                    <span class="qdr-prioridade" [class.qdr-urgente]="s.prioridade === 'URGENTE'">{{ s.prioridade === 'URGENTE' ? 'Urgente' : 'Alta' }}</span>
+                  }
                   @if ((naoLidas().get(s.id) ?? 0) > 0) {
                     <button type="button" class="qdr-chat qdr-chat-novas" [attr.aria-label]="naoLidas().get(s.id) + ' mensagens novas na conversa'"
                       (click)="$event.stopPropagation(); abrir.emit({ id: s.id, aba: 'conversa' })"><of-icone nome="conversa" /> {{ naoLidas().get(s.id) }}</button>
@@ -45,18 +54,12 @@ const POR_COLUNA = 20;
                   }
                 </div>
                 <strong class="qdr-titulo">{{ s.titulo }}</strong>
-                <dl class="qdr-linhas">
-                  <div><dt>Valor</dt><dd class="num">{{ valorTexto(s) }}</dd></div>
-                  <div><dt>Necessário até</dt><dd class="num" [attr.data-dica-data]="s.dataNecessidade"
-                    [attr.data-dica]="'Necessário até ' + (s.dataNecessidade | date: 'dd/MM/yyyy') + (prazoDe(s) ? '\\n' + prazoDe(s)!.texto : '')">{{ s.dataNecessidade | date: 'dd/MM' }}</dd></div>
-                  <div><dt>Comprador</dt><dd>{{ s.comprador || 'Na fila' }}</dd></div>
-                </dl>
-                <footer class="qdr-rodape">
-                  <span><of-icone nome="relogio" /> {{ idade(s) }}</span>
-                  @if (s.prioridade === 'URGENTE' || s.prioridade === 'ALTA') {
-                    <span class="qdr-prioridade" [class.qdr-urgente]="s.prioridade === 'URGENTE'">{{ s.prioridade === 'URGENTE' ? 'Urgente' : 'Alta' }}</span>
-                  }
-                </footer>
+                <div class="qdr-dados">
+                  <b class="qdr-valor num">{{ valorTexto(s) }}</b>
+                  <span class="qdr-prazo num" [class.qdr-prazo-vencido]="prazoDe(s)?.atrasada" [attr.data-dica-data]="s.dataNecessidade"
+                    [attr.data-dica]="'Necessário até ' + (s.dataNecessidade | date: 'dd/MM/yyyy') + (prazoDe(s) ? '\\n' + prazoDe(s)!.texto : '')"><of-icone nome="calendario" /> {{ s.dataNecessidade | date: 'dd/MM' }}</span>
+                </div>
+                <span class="qdr-pessoa"><of-icone nome="usuario" /> {{ s.comprador || 'Na fila do comprador' }}</span>
               </article>
             } @empty {
               <p class="qdr-vazia">Nada nesta etapa</p>
@@ -70,43 +73,48 @@ const POR_COLUNA = 20;
     </div>
   `,
   styles: `
-    :host { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--borda); }
-    .qdr { flex: 1; min-width: 0; display: flex; gap: 12px; padding: 14px 16px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
-    .qdr-col { flex: 1 0 236px; max-width: 340px; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
-    .qdr-topo { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px; border: 1px solid var(--borda); border-radius: 10px; background: var(--superficie-solida); box-shadow: inset 0 3px 0 var(--etapa); }
-    .qdr-nome { font-size: 13px; font-weight: 650; }
-    .qdr-n { min-width: 24px; padding: 1px 7px; border-radius: 999px; background: var(--neutro-fundo); font-size: 11.5px; text-align: center; color: var(--tinta-2); }
-    .qdr-n-cheia { background: var(--ciano-fundo); color: var(--acao); font-weight: 600; }
-    .qdr-corpo { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 2px 3px 6px; overflow-y: auto; scrollbar-width: thin; }
-    .qdr-card { flex: none; display: flex; flex-direction: column; padding: 9px 10px; border: 1px solid var(--borda); border-radius: 10px; background: var(--superficie-solida); box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 5px 14px -10px rgba(0, 0, 0, .25); cursor: pointer; outline: none; animation: qdr-entrar .18s ease-out backwards; transition: border-color .15s ease, box-shadow .15s ease; }
-    .qdr-card:hover, .qdr-card:focus-visible { border-color: var(--borda-forte); box-shadow: 0 6px 16px -10px rgba(0, 0, 0, .35); }
+    :host { position: relative; flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--borda); }
+    .qdr { flex: 1; min-width: 0; display: flex; gap: 12px; padding: 14px 16px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+    .qdr::-webkit-scrollbar { display: none; }
+    .qdr-seta { position: absolute; z-index: 3; top: 50%; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--borda-forte); border-radius: 50%; background: var(--superficie-elevada); color: var(--acao); font-size: 17px; box-shadow: var(--sombra-elevada); cursor: pointer; translate: 0 -50%; animation: qdr-seta .2s ease-out; transition: background .15s ease, border-color .15s ease, scale .15s ease; }
+    .qdr-seta:hover { border-color: var(--acao); background: var(--ciano-fundo); scale: 1.06; }
+    .qdr-seta-esq { left: 8px; }
+    .qdr-seta-dir { right: 8px; }
+    .qdr-col { flex: 1 0 248px; max-width: 340px; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 14px; background: color-mix(in srgb, var(--etapa) 6%, var(--neutro-fundo)); scroll-snap-align: start; }
+    .qdr-topo { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 9px; background: color-mix(in srgb, var(--etapa) 16%, var(--superficie-solida)); }
+    .qdr-nome { font-size: 14.5px; font-weight: 650; }
+    .qdr-n { min-width: 26px; padding: 1px 8px; border-radius: 999px; font-size: 13px; text-align: center; color: var(--tinta-2); }
+    .qdr-n-cheia { background: color-mix(in srgb, var(--etapa) 30%, var(--superficie-solida)); color: var(--tinta); font-weight: 700; }
+    .qdr-corpo { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 2px 2px 4px; overflow-y: auto; scrollbar-width: thin; }
+    .qdr-card { flex: none; display: flex; flex-direction: column; padding: 10px 11px; border: 1px solid var(--borda); border-radius: 11px; background: var(--superficie-elevada); box-shadow: 0 1px 2px rgba(0, 0, 0, .05); cursor: pointer; outline: none; animation: qdr-entrar .22s ease-out backwards; transition: border-color .18s ease, box-shadow .18s ease, translate .18s ease; }
+    .qdr-card:hover, .qdr-card:focus-visible { border-color: color-mix(in srgb, var(--etapa) 55%, var(--borda-forte)); box-shadow: 0 10px 22px -14px rgba(0, 0, 0, .5); translate: 0 -2px; }
     .qdr-card:focus-visible { outline: 2px solid color-mix(in srgb, var(--acao) 45%, transparent); outline-offset: 2px; }
-    .qdr-aviso { display: flex; align-items: center; gap: 6px; margin: -9px -10px 8px; padding: 6px 10px; border-radius: 9px 9px 0 0; font-size: 12px; font-weight: 650; }
+    .qdr-aviso { display: flex; align-items: center; gap: 6px; margin: -10px -11px 8px; padding: 6px 11px; border-radius: 10px 10px 0 0; font-size: 13.5px; font-weight: 650; }
     .qdr-aviso-erro { background: var(--erro-fundo); color: var(--erro); }
     .qdr-aviso-atencao { background: var(--atencao-fundo); color: var(--atencao); }
     .qdr-aviso-acao { background: var(--ciano-fundo); color: var(--acao); }
-    .qdr-card-topo { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 24px; }
-    .qdr-numero { font-size: 12px; font-weight: 700; color: var(--tinta-2); }
-    .qdr-chat { height: 24px; min-width: 24px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: var(--tinta-2); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; opacity: 0; transition: opacity .18s ease, background .18s ease, color .18s ease; }
+    .qdr-card-topo { display: flex; align-items: center; gap: 8px; min-height: 24px; }
+    .qdr-numero { font-size: 13px; font-weight: 700; color: var(--tinta-2); }
+    .qdr-chat { height: 24px; min-width: 24px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin-left: auto; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: var(--tinta-2); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; opacity: 0; transition: opacity .18s ease, background .18s ease, color .18s ease; }
     .qdr-card:hover .qdr-chat, .qdr-card:focus-within .qdr-chat, .qdr-chat-novas { opacity: 1; }
     .qdr-chat:hover { background: var(--ciano-fundo); color: var(--acao); }
     .qdr-chat-novas { background: var(--primario); color: var(--primario-texto); }
     .qdr-chat-novas:hover { background: var(--primario-hover); color: var(--primario-texto); }
-    .qdr-titulo { margin: 4px 0 8px; font-size: 13px; font-weight: 650; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .qdr-linhas { display: flex; flex-direction: column; gap: 3px; margin: 0; }
-    .qdr-linhas div { display: flex; justify-content: space-between; gap: 10px; }
-    .qdr-linhas dt { font-size: 11px; font-weight: 500; color: var(--tinta-2); }
-    .qdr-linhas dd { margin: 0; font-size: 12.5px; font-weight: 600; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .qdr-rodape { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--borda); font-size: 11px; color: var(--tinta-2); white-space: nowrap; }
-    .qdr-rodape span:first-child { display: inline-flex; align-items: center; gap: 5px; overflow: hidden; text-overflow: ellipsis; }
-    .qdr-prioridade { padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: var(--atencao-fundo); color: var(--atencao); }
+    .qdr-titulo { margin: 4px 0 10px; font-size: 15px; font-weight: 650; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .qdr-dados { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .qdr-valor { font-size: 15.5px; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .qdr-prazo { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; background: var(--neutro-fundo); font-size: 13px; font-weight: 600; color: var(--tinta-2); }
+    .qdr-prazo-vencido { background: var(--erro-fundo); color: var(--erro); }
+    .qdr-pessoa { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13.5px; color: var(--tinta-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .qdr-prioridade { padding: 1px 6px; border-radius: 4px; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: var(--atencao-fundo); color: var(--atencao); }
     .qdr-urgente { background: var(--erro-fundo); color: var(--erro); }
-    .qdr-vazia { padding: 22px 8px; border: 1.5px dashed var(--borda-forte); border-radius: 10px; text-align: center; font-size: 12.5px; color: var(--tinta-2); }
-    .qdr-mais { flex: none; height: 30px; border: 1.5px dashed var(--borda-forte); border-radius: 8px; background: transparent; color: var(--tinta-2); font: inherit; font-size: 12px; cursor: pointer; transition: border-color .18s ease, color .18s ease; }
-    .qdr-mais:hover { border-color: var(--acao); color: var(--acao); }
-    @keyframes qdr-entrar { from { opacity: 0; transform: translateY(4px); } }
-    @media (max-width: 700px) { .qdr { scroll-snap-type: x mandatory; } .qdr-col { flex-basis: 82%; scroll-snap-align: start; } .qdr-chat { opacity: 1; } }
-    @media (prefers-reduced-motion: reduce) { .qdr-card { animation: none; } }
+    .qdr-vazia { padding: 18px 8px; text-align: center; font-size: 13.5px; color: var(--tinta-2); opacity: .75; }
+    .qdr-mais { flex: none; height: 32px; border: 0; border-radius: 8px; background: var(--superficie-solida); color: var(--acao); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background .18s ease; }
+    .qdr-mais:hover { background: var(--ciano-fundo); }
+    @keyframes qdr-entrar { from { opacity: 0; transform: translateY(6px); } }
+    @keyframes qdr-seta { from { opacity: 0; scale: .8; } }
+    @media (max-width: 700px) { .qdr { scroll-snap-type: x mandatory; } .qdr-col { flex-basis: 82%; } .qdr-chat { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .qdr-card, .qdr-seta { animation: none; } .qdr-card:hover { translate: none; } }
   `,
 })
 export class QuadroSolicitacoes {
@@ -116,9 +124,56 @@ export class QuadroSolicitacoes {
   protected readonly numeroSc = numeroSc;
   protected readonly alertaCard = alertaCard;
   protected readonly valorTexto = valorTexto;
-  protected readonly idade = idade;
   protected readonly prazoDe = prazoDe;
   private readonly limites = signal<Record<string, number>>({});
+  private readonly trilho = viewChild.required<ElementRef<HTMLElement>>('trilho');
+  protected readonly podeVoltar = signal(false);
+  protected readonly podeAvancar = signal(false);
+
+  constructor() {
+    const observador = new ResizeObserver(() => this.medir());
+    afterNextRender(() => {
+      observador.observe(this.trilho().nativeElement);
+      this.medir();
+    });
+    inject(DestroyRef).onDestroy(() => {
+      observador.disconnect();
+      this.parar();
+    });
+  }
+
+  protected medir(): void {
+    const el = this.trilho().nativeElement;
+    this.podeVoltar.set(el.scrollLeft > 4);
+    this.podeAvancar.set(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }
+
+  private relogio = 0;
+
+  protected deslizar(sentido: number): void {
+    this.parar();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const el = this.trilho().nativeElement;
+    const inicio = performance.now();
+    let antes = inicio;
+    this.relogio = window.setInterval(() => {
+      const agora = performance.now();
+      el.scrollLeft += sentido * (agora - antes) * .7 * Math.min(1, (agora - inicio) / 350);
+      antes = agora;
+      if (sentido < 0 ? el.scrollLeft <= 0 : el.scrollLeft + el.clientWidth >= el.scrollWidth - 1) this.parar();
+    }, 16);
+  }
+
+  protected parar(): void {
+    clearInterval(this.relogio);
+  }
+
+  protected rolar(sentido: number): void {
+    this.parar();
+    const el = this.trilho().nativeElement;
+    const passo = (el.querySelector<HTMLElement>('.qdr-col')?.offsetWidth ?? 260) + 12;
+    el.scrollBy({ left: sentido * passo, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
 
   protected limite(coluna: string): number {
     return this.limites()[coluna] ?? POR_COLUNA;

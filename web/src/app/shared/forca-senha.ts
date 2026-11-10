@@ -14,7 +14,7 @@ export function senhaForte(senha: string): boolean {
     </ul>
   `,
   styles: `
-    .fsn { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--tinta-2); }
+    .fsn { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px; color: var(--tinta-2); }
     .fsn li { display: inline-flex; gap: 6px; transition: color .2s var(--curva); }
     .fsn-ok { color: var(--sucesso); }
   `,

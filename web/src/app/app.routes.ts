@@ -20,7 +20,6 @@ export const routes: Routes = [
       { path: 'cadastros/departamentos', loadComponent: () => import('./paginas/departamentos/departamentos').then(m => m.Departamentos) },
       { path: 'cadastros/fornecedores', loadComponent: () => import('./paginas/fornecedores/fornecedores').then(m => m.Fornecedores) },
       { path: 'cadastros/alcadas', loadComponent: () => import('./paginas/alcadas/alcadas').then(m => m.Alcadas) },
-      { path: 'configuracoes', loadComponent: () => import('./paginas/configuracoes/configuracoes').then(m => m.Configuracoes) },
       { path: 'lab/avisos', loadComponent: () => import('./paginas/lab/lab-avisos').then(m => m.LabAvisos) },
       { path: '**', loadComponent: () => import('./paginas/em-construcao').then(m => m.EmConstrucao) },
     ],

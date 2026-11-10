@@ -1,16 +1,16 @@
 .acs-cartao { view-transition-name: acs-cartao; position: relative; width: 100%; padding: 32px; border-radius: 18px; border: 1px solid var(--borda); background: var(--superficie-solida); box-shadow: var(--sombra); }
 .acs-cabecalho { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; margin-bottom: 24px; }
 .acs-titulo { margin-top: 12px; font-size: 20px; font-weight: 600; color: var(--acao); }
-.acs-subtitulo { font-size: 14px; color: var(--tinta-2); }
+.acs-subtitulo { font-size: 15px; color: var(--tinta-2); }
 .acs-form { display: flex; flex-direction: column; gap: 18px; }
-.acs-link { border: 0; background: transparent; padding: 0; color: var(--acao); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; text-decoration: none; transition: opacity .2s var(--curva); }
+.acs-link { border: 0; background: transparent; padding: 0; color: var(--acao); font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; text-decoration: none; transition: opacity .2s var(--curva); }
 .acs-link:hover { text-decoration: underline; }
 .acs-enviar { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 44px; margin-top: 4px; border: 0; border-radius: 10px; background: var(--primario); color: var(--primario-texto); font: inherit; font-weight: 600; cursor: pointer; transition: background .3s var(--curva), transform .12s var(--curva); }
 .acs-enviar:hover:not(:disabled) { background: var(--primario-hover); }
 .acs-enviar:disabled { opacity: .6; cursor: default; }
 .acs-enviar of-icone { font-size: 17px; }
-.acs-rodape { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--borda); text-align: center; font-size: 13px; color: var(--tinta-2); display: flex; flex-direction: column; gap: 6px; align-items: center; }
-.acs-rodape .acs-link { font-size: 13px; }
+.acs-rodape { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--borda); text-align: center; font-size: 14.5px; color: var(--tinta-2); display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.acs-rodape .acs-link { font-size: 14.5px; }
 .acs-voltar { display: inline-flex; align-items: center; gap: 6px; }
 .acs-sucesso { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
 .acs-sucesso-icone { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; background: var(--sucesso-fundo); color: var(--sucesso); }

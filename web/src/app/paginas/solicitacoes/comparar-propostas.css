@@ -1,23 +1,31 @@
-:host { display: flex; flex-direction: column; gap: 16px; }
-.cmp-aviso, .cmp-instrucao { color: var(--tinta-2); }
-.cmp-area { overflow-x: auto; border: 1px solid var(--borda); border-radius: var(--raio); }
+:host { display: flex; flex-direction: column; gap: 14px; }
+.cmp-aviso { color: var(--tinta-2); }
+.cmp-area { overflow-x: auto; border: 1px solid var(--borda); border-radius: 12px; background: var(--superficie-elevada); scrollbar-width: thin; }
 .cmp-matriz { width: 100%; border-collapse: collapse; min-width: 520px; }
-.cmp-matriz th, .cmp-matriz td { padding: 10px 14px; border-bottom: 1px solid var(--borda); text-align: left; vertical-align: top; }
-.cmp-matriz thead th { vertical-align: bottom; background: var(--superficie-solida); }
-.cmp-matriz tbody th { font-weight: 500; width: 30%; }
-.cmp-matriz tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--superficie-solida); border-right: 1px solid var(--borda); }
-.cmp-matriz small { display: block; font-size: 12px; font-weight: 400; color: var(--tinta-2); }
+.cmp-matriz th, .cmp-matriz td { padding: 11px 16px; border-bottom: 1px solid var(--borda); text-align: left; vertical-align: top; transition: background .15s var(--curva); }
+.cmp-matriz thead th { vertical-align: bottom; background: var(--neutro-fundo); border-bottom-color: var(--borda-forte); }
+.cmp-matriz tbody th { width: 30%; font-weight: 500; }
+.cmp-matriz tbody th of-icone { margin-right: 6px; font-size: 14px; color: var(--acao); vertical-align: -2px; }
+.cmp-matriz tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--superficie-elevada); border-right: 1px solid var(--borda); }
+.cmp-matriz thead tr > :first-child { background: var(--neutro-fundo); }
+.cmp-matriz small { display: block; font-size: 13.5px; font-weight: 400; color: var(--tinta-2); }
 .cmp-matriz tbody tr:last-child > * { border-bottom: 0; }
-.cmp-canto { font-size: 12px; font-weight: 500; color: var(--tinta-2); }
-.cmp-opcao { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
-.cmp-opcao input { accent-color: var(--acao); width: 16px; height: 16px; margin: 0; }
+.cmp-matriz tbody tr:hover > td:not(.cmp-escolhida) { background: var(--hover); }
+.cmp-canto { font-size: 12.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--acao); }
+.cmp-opcao { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 650; cursor: pointer; }
+.cmp-opcao input { position: absolute; opacity: 0; pointer-events: none; }
+.cmp-marca { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border: 1.5px solid var(--borda-forte); border-radius: 50%; background: var(--superficie-solida); color: transparent; font-size: 12px; transition: background .15s var(--curva), border-color .15s var(--curva), color .15s var(--curva); }
+.cmp-opcao:hover .cmp-marca { border-color: var(--acao); }
+.cmp-opcao input:checked + .cmp-marca { border-color: var(--primario); background: var(--primario); color: var(--primario-texto); }
+.cmp-opcao input:focus-visible + .cmp-marca { outline: 2px solid var(--acao); outline-offset: 2px; }
 .cmp-vencida .cmp-opcao { cursor: default; color: var(--tinta-2); }
-.cmp-selos { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; min-height: 22px; }
+.cmp-selos { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; min-height: 22px; }
 .cmp-matriz .cmp-escolhida { background: var(--ciano-fundo); }
+.cmp-matriz thead .cmp-escolhida { box-shadow: inset 0 3px 0 var(--acao); }
 .cmp-indisponivel { color: var(--tinta-2); font-style: italic; }
-.cmp-linha-resumo th, .cmp-linha-resumo td { font-size: 13px; }
-.cmp-linha-total th, .cmp-linha-total td { font-weight: 600; font-size: 15px; border-top: 1px solid var(--borda-forte); }
-.cmp-escolha { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--borda); border-radius: var(--raio); }
-.cmp-escolha h3 { font-size: 14px; font-weight: 600; }
-.cmp-sem-aprovador { color: var(--erro); }
+.cmp-linha-resumo th, .cmp-linha-resumo td { font-size: 14.5px; }
+.cmp-linha-total th, .cmp-linha-total td { font-size: 16px; font-weight: 700; border-top: 1px solid var(--borda-forte); }
+.cmp-escolha { display: flex; flex-direction: column; gap: 14px; margin-top: 6px; padding-top: 18px; border-top: 1px dashed var(--borda); }
+.cmp-sem-aprovador { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: var(--erro-fundo); color: var(--erro); }
+.cmp-sem-aprovador of-icone { flex: none; font-size: 20px; }
 .cmp-acoes { display: flex; justify-content: flex-end; }

@@ -90,6 +90,8 @@ export interface SolicitacaoItem {
   especificacao: string | null;
   quantidade: number;
   unidade: string;
+  link?: string | null;
+  imagem?: string | null;
 }
 
 export interface Solicitacao extends SolicitacaoResumo {
@@ -149,6 +151,14 @@ export interface Mensagem {
   texto: string;
   dataCriacao: string;
   minha: boolean;
+  mencionados: number[];
+}
+
+export interface Reacao {
+  idMensagem: number;
+  idUsuario: number;
+  usuario: string;
+  emoji: string;
 }
 
 export interface Participante {
@@ -160,6 +170,7 @@ export interface Participante {
 export interface Conversa {
   participantes: Participante[];
   mensagens: Mensagem[];
+  reacoes: Reacao[];
 }
 
 export interface Historico {

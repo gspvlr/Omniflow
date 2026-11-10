@@ -1,18 +1,23 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { ApplicationRef, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { AparenciaService } from '../core/aparencia';
 import { AuthService } from '../core/auth';
 import { MenuService } from '../core/menu';
 import { PerfilService } from '../core/perfil';
+import { PreferenciasService } from '../core/preferencias';
 import { TemaService } from '../core/tema';
 import { formatarTelefone, iniciais } from '../shared/formatos';
 import { Icone, iconeModulo } from '../shared/icone';
 import { Marca } from '../shared/marca';
 import { AlterarSenha } from './alterar-senha';
+import { CHAVE_PAGINA_INICIAL, Configuracoes, SecaoConfig } from './configuracoes';
+import { BuscaTela } from './busca-tela';
 import { FotoPerfil } from './foto-perfil';
 
 const CHAVE_GRUPOS = 'omniflow.menu.grupos';
+const CHAVE_MENU = 'menu.v1';
 
 function ler(chave: string): string | null {
   try {
@@ -39,20 +44,31 @@ function lerFechados(): string[] {
 
 @Component({
   selector: 'of-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Marca, AlterarSenha, Icone, FotoPerfil],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Marca, AlterarSenha, Icone, FotoPerfil, Configuracoes, BuscaTela],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
+  host: { '(document:keydown)': 'atalho($event)' },
 })
 export class Shell {
   protected readonly auth = inject(AuthService);
   protected readonly tema = inject(TemaService);
   protected readonly perfil = inject(PerfilService);
   private readonly menu = inject(MenuService);
+  private readonly aparencia = inject(AparenciaService);
   private readonly router = inject(Router);
   protected readonly menuAberto = signal(false);
   protected readonly contaAberta = signal(false);
   protected readonly senhaAberta = signal(false);
   protected readonly fotoAberta = signal(false);
+  protected readonly config = signal<SecaoConfig | null>(null);
+  protected readonly buscaAberta = signal(false);
+  protected readonly editando = signal(false);
+  protected readonly ocultos = signal<number[]>([]);
+  private readonly ordem = signal<number[]>([]);
+  protected readonly arrastando = signal<number | null>(null);
+  protected readonly soltarAntes = signal<number | null>(null);
+  private readonly preferencias = inject(PreferenciasService);
+  private readonly app = inject(ApplicationRef);
   protected readonly fixo = this.menu.fixo;
   protected readonly telefone = formatarTelefone;
   protected readonly iniciais = iniciais;
@@ -66,10 +82,35 @@ export class Shell {
   private readonly url = toSignal(this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(() => this.router.url)), { initialValue: this.router.url });
   private espera?: ReturnType<typeof setTimeout>;
 
-  protected alternarFixo(): void {
-    clearTimeout(this.espera);
-    this.menu.alternar();
-    this.expandido.set(false);
+  constructor() {
+    this.preferencias.lerJson<{ ocultos?: number[]; ordem?: number[] }>(CHAVE_MENU).then(m => {
+      this.ocultos.set(Array.isArray(m?.ocultos) ? m!.ocultos! : []);
+      this.ordem.set(Array.isArray(m?.ordem) ? m!.ordem! : []);
+    });
+    if (this.router.url === '/') {
+      this.preferencias.ler(CHAVE_PAGINA_INICIAL).then(url => {
+        if (url && url !== '/' && this.router.url === '/') this.router.navigateByUrl(url);
+      });
+    }
+  }
+
+  protected abrirConfig(secao: SecaoConfig): void {
+    this.contaAberta.set(false);
+    this.config.set(secao);
+  }
+
+  protected atalho(evento: KeyboardEvent): void {
+    if (!(evento.ctrlKey || evento.metaKey) || evento.altKey || evento.shiftKey) return;
+    const tecla = evento.key.toLowerCase();
+    if (tecla === 'k') {
+      evento.preventDefault();
+      this.buscaAberta.set(true);
+    } else if (tecla === 'b' && matchMedia('(min-width: 901px)').matches) {
+      evento.preventDefault();
+      clearTimeout(this.espera);
+      this.menu.alternar();
+      this.expandido.set(false);
+    }
   }
 
   protected abrirConta(): void {
@@ -93,9 +134,80 @@ export class Shell {
   }
 
   protected alternarGrupo(grupo: string): void {
-    this.fechados.update(l => (l.includes(grupo) ? l.filter(g => g !== grupo) : [...l, grupo]));
+    const abrindo = this.fechados().includes(grupo);
+    const outros = this.auth.menu().map(g => g.grupo).filter(g => g !== grupo);
+    this.fechados.update(l => (abrindo ? (this.aparencia.atual().variasPastas ? l.filter(g => g !== grupo) : outros) : [...l, grupo]));
     gravar(CHAVE_GRUPOS, JSON.stringify(this.fechados()));
   }
 
   protected readonly icone = iconeModulo;
+
+  protected itensDe<T extends { idModulo: number }>(grupo: { itens: T[] }): T[] {
+    const ordem = this.ordem();
+    const posicao = (id: number) => (ordem.includes(id) ? ordem.indexOf(id) : 1000 + id);
+    return [...grupo.itens].sort((a, b) => posicao(a.idModulo) - posicao(b.idModulo));
+  }
+
+  protected alternarOculto(id: number): void {
+    this.ocultos.update(l => (l.includes(id) ? l.filter(i => i !== id) : [...l, id]));
+    this.salvarMenu();
+  }
+
+  protected restaurarMenu(): void {
+    this.animar(() => {
+      this.ocultos.set([]);
+      this.ordem.set([]);
+    });
+    this.preferencias.gravar(CHAVE_MENU, null);
+  }
+
+  protected iniciarArrasto(evento: DragEvent, id: number): void {
+    evento.dataTransfer?.setData('text/plain', String(id));
+    if (evento.dataTransfer) evento.dataTransfer.effectAllowed = 'move';
+    this.arrastando.set(id);
+  }
+
+  protected sobreItem(evento: DragEvent, grupo: string, id: number): void {
+    const arrastado = this.arrastando();
+    if (arrastado === null || !this.grupoDe(arrastado, grupo)) return;
+    evento.preventDefault();
+    this.soltarAntes.set(id);
+  }
+
+  protected soltarItem(evento: DragEvent, grupo: string): void {
+    evento.preventDefault();
+    const id = this.arrastando();
+    const antes = this.soltarAntes();
+    const g = this.auth.menu().find(x => x.grupo === grupo);
+    if (id !== null && antes !== null && g && id !== antes) {
+      const ids = this.itensDe(g).map(i => i.idModulo).filter(i => i !== id);
+      ids.splice(ids.indexOf(antes), 0, id);
+      const outros = this.ordem().filter(i => !ids.includes(i));
+      this.animar(() => this.ordem.set([...outros, ...ids]));
+      this.salvarMenu();
+    }
+    this.terminarArrasto();
+  }
+
+  protected terminarArrasto(): void {
+    this.arrastando.set(null);
+    this.soltarAntes.set(null);
+  }
+
+  private grupoDe(id: number, grupo: string): boolean {
+    return this.auth.menu().find(g => g.grupo === grupo)?.itens.some(i => i.idModulo === id) ?? false;
+  }
+
+  private salvarMenu(): void {
+    this.preferencias.gravar(CHAVE_MENU, { ocultos: this.ocultos(), ordem: this.ordem() });
+  }
+
+  private animar(mudar: () => void): void {
+    if ('startViewTransition' in document && !matchMedia('(prefers-reduced-motion: reduce)').matches && !document.documentElement.classList.contains('sem-animacao')) {
+      document.startViewTransition(() => {
+        mudar();
+        this.app.tick();
+      }).ready.catch(() => {});
+    } else mudar();
+  }
 }

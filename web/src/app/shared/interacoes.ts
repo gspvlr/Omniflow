@@ -1,3 +1,4 @@
+import { caixaSemZoom, telaSemZoom } from '../core/aparencia';
 import { afterNextRender, Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 
 const CLICAVEL = 'button, a[href], [role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="radio"], [role="checkbox"], [role="switch"]';
@@ -32,9 +33,9 @@ interface Dica {
     .dic::after { content: ''; position: absolute; top: -6px; left: calc(var(--ax, 50%) - 6px); width: 10px; height: 10px; border-left: 1px solid var(--borda-forte); border-top: 1px solid var(--borda-forte); background: var(--superficie-elevada); transform: rotate(45deg); }
     .dic-acima::after { top: auto; bottom: -6px; border: 0; border-right: 1px solid var(--borda-forte); border-bottom: 1px solid var(--borda-forte); }
     .dic-texto { display: flex; flex-direction: column; gap: 2px; color: var(--tinta-2); }
-    .dic-texto strong { color: var(--tinta); font-size: 13px; font-weight: 600; }
+    .dic-texto strong { color: var(--tinta); font-size: 14.5px; font-weight: 600; }
     .dic-folha { width: 40px; flex: none; overflow: hidden; border: 1px solid var(--borda-forte); border-radius: 8px; background: var(--superficie-solida); text-align: center; animation: dic-folha .45s cubic-bezier(.2, .9, .3, 1) .05s both; }
-    .dic-mes { display: block; padding: 1px 0; background: var(--primario); color: var(--primario-texto); font-size: 9.5px; font-weight: 700; letter-spacing: .06em; }
+    .dic-mes { display: block; padding: 1px 0; background: var(--primario); color: var(--primario-texto); font-size: 11px; font-weight: 700; letter-spacing: .06em; }
     .dic-dia { display: block; padding: 2px 0 3px; color: var(--tinta); font-size: 17px; font-weight: 700; }
     @keyframes dic-folha { from { transform: perspective(200px) rotateX(-70deg); opacity: 0; } to { transform: none; opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { .dic, .dic-acima { transform: none; transition: opacity .12s; } .dic-folha { animation: none; } }
@@ -55,26 +56,15 @@ export class Interacoes {
       const pressionar = (e: PointerEvent) => this.pressionar(e, reduzido());
       const sobre = (e: PointerEvent) => this.sobre(e);
       const esconder = () => this.esconder();
-      const atalho = (e: KeyboardEvent) => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b' && !e.altKey && !e.shiftKey) {
-          const botao = document.querySelector<HTMLButtonElement>('.shl-recolher');
-          if (botao && getComputedStyle(botao).display !== 'none') {
-            e.preventDefault();
-            botao.click();
-          }
-        }
-      };
       document.addEventListener('pointerdown', pressionar, { capture: true, passive: true });
       document.addEventListener('pointerover', sobre, { passive: true });
       document.addEventListener('pointerdown', esconder, { capture: true, passive: true });
       document.addEventListener('scroll', esconder, { capture: true, passive: true });
-      document.addEventListener('keydown', atalho);
       destruir.onDestroy(() => {
         document.removeEventListener('pointerdown', pressionar, { capture: true });
         document.removeEventListener('pointerover', sobre);
         document.removeEventListener('pointerdown', esconder, { capture: true });
         document.removeEventListener('scroll', esconder, { capture: true });
-        document.removeEventListener('keydown', atalho);
       });
     });
   }
@@ -128,11 +118,12 @@ export class Interacoes {
     requestAnimationFrame(() => {
       if (this.alvo !== el) return;
       const balao = this.balao().nativeElement;
-      const caixa = el.getBoundingClientRect();
+      const caixa = caixaSemZoom(el);
+      const tela = telaSemZoom();
       const largura = balao.offsetWidth;
       const altura = balao.offsetHeight;
-      const acima = caixa.bottom + 10 + altura > innerHeight - 8;
-      const esquerda = Math.min(Math.max(8, caixa.left + caixa.width / 2 - largura / 2), innerWidth - largura - 8);
+      const acima = caixa.bottom + 10 + altura > tela.altura - 8;
+      const esquerda = Math.min(Math.max(8, caixa.left + caixa.width / 2 - largura / 2), tela.largura - largura - 8);
       const topo = acima ? caixa.top - altura - 10 : caixa.bottom + 10;
       const seta = Math.min(Math.max(14, caixa.left + caixa.width / 2 - esquerda), largura - 14);
       balao.style.left = `${esquerda}px`;
