@@ -7,9 +7,11 @@ public class UsuarioCredencialDto
     public string Email { get; init; } = "";
     public string SenhaHash { get; init; } = "";
     public bool TrocarSenha { get; init; }
+    public DateTime? BloqueadoAte { get; init; }
+    public Guid Carimbo { get; init; }
 }
 
-public record UsuarioAutenticadoDto(long Id, string Nome, bool TrocarSenha);
+public record UsuarioAutenticadoDto(long Id, string Nome, bool TrocarSenha, Guid Carimbo);
 
 public class TokenSenhaInfo
 {

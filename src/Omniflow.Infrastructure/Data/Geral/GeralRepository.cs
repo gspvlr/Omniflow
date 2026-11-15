@@ -51,6 +51,14 @@ public class GeralRepository(NpgsqlDataSource dataSource) : IGeralRepository
         return await conexao.QueryAsync<UsuarioOpcaoDto>("SELECT id, nome, login, cargo FROM ger_usuario WHERE ativo ORDER BY nome");
     }
 
+    public async Task<IEnumerable<long>> IdsFiliaisDoModuloAsync(long idUsuario, long idModulo)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        return await conexao.QueryAsync<long>(
+            "SELECT id_filial FROM ger_usuario_modulo WHERE id_usuario = @idUsuario AND id_modulo = @idModulo",
+            new { idUsuario, idModulo });
+    }
+
     public async Task<IEnumerable<OpcaoDto>> ListarFiliaisDoModuloAsync(long idUsuario, long idModulo)
     {
         await using var conexao = await dataSource.OpenConnectionAsync();
@@ -83,13 +91,13 @@ public class GeralRepository(NpgsqlDataSource dataSource) : IGeralRepository
     {
         await using var conexao = await dataSource.OpenConnectionAsync();
         return await conexao.QuerySingleOrDefaultAsync<FichaUsuarioDto>("""
-            SELECT u.id, u.nome, u.cargo, u.email, u.telefone, u.celular, u.foto,
+            SELECT u.id, u.nome, u.cargo, u.email, u.telefone, u.foto,
                    u.id_departamento, d.nome AS departamento, u.id_filial, f.nome AS filial, u.id_gestor, g.nome AS gestor
               FROM ger_usuario u
               LEFT JOIN ger_departamento d ON d.id = u.id_departamento
               LEFT JOIN ger_filial f ON f.id = u.id_filial
               LEFT JOIN ger_usuario g ON g.id = u.id_gestor
-             WHERE u.id = @id
+             WHERE u.id = @id AND u.ativo
             """, new { id });
     }
 

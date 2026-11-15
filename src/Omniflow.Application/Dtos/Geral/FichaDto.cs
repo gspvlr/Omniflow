@@ -7,7 +7,6 @@ public class FichaUsuarioDto
     public string? Cargo { get; init; }
     public string Email { get; init; } = "";
     public string? Telefone { get; init; }
-    public string? Celular { get; init; }
     public long? IdDepartamento { get; init; }
     public string? Departamento { get; init; }
     public long? IdFilial { get; init; }

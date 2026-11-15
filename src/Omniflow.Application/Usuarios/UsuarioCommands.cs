@@ -26,6 +26,7 @@ public class CriarUsuarioCommandHandler(AcessoUsuarios acesso, IUsuariosReposito
     {
         await acesso.GarantirAsync(request.IdUsuario);
         var dados = RegrasUsuario.Normalizar(request.Dados);
+        await acesso.GarantirPodeConcederAsync(request.IdUsuario, dados.Permissoes);
 
         if (await repository.CampoEmConflitoAsync(null, dados.Cpf, dados.Email, dados.Login) is { } campo)
             throw new RegraNegocioException($"Já existe um usuário com este {campo}.");
@@ -53,6 +54,11 @@ public class EditarUsuarioCommandHandler(AcessoUsuarios acesso, IUsuariosReposit
     {
         await acesso.GarantirAsync(request.IdUsuario);
         var dados = RegrasUsuario.Normalizar(request.Dados);
+        var alvo = await repository.ObterAsync(request.Id) ?? throw new NaoEncontradoException("Usuário não encontrado.");
+        await acesso.GarantirPodeGerenciarAsync(request.IdUsuario, alvo);
+        AcessoUsuarios.GarantirSemAutoPromocao(request.IdUsuario, alvo, dados);
+        if (alvo.Id != request.IdUsuario)
+            await acesso.GarantirPodeConcederAsync(request.IdUsuario, dados.Permissoes);
 
         if (dados.IdGestor == request.Id || dados.IdSupervisor == request.Id)
             throw new RegraNegocioException("O usuário não pode ser gestor ou supervisor de si mesmo.");
@@ -80,6 +86,9 @@ public class AlterarSituacaoUsuarioCommandHandler(AcessoUsuarios acesso, IUsuari
         if (!request.Ativo && request.Id == request.IdUsuario)
             throw new RegraNegocioException("Você não pode inativar o próprio usuário.");
 
+        var alvo = await repository.ObterAsync(request.Id) ?? throw new NaoEncontradoException("Usuário não encontrado.");
+        await acesso.GarantirPodeGerenciarAsync(request.IdUsuario, alvo);
+
         if (!await repository.AlterarSituacaoAsync(request.Id, request.Ativo, request.IdUsuario))
             throw new RegraNegocioException(request.Ativo ? "O usuário já está ativo." : "O usuário já está inativo.");
     }
@@ -94,6 +103,7 @@ public class ReenviarConviteCommandHandler(AcessoUsuarios acesso, IUsuariosRepos
     {
         await acesso.GarantirAsync(request.IdUsuario);
         var usuario = await repository.ObterAsync(request.Id) ?? throw new NaoEncontradoException("Usuário não encontrado.");
+        await acesso.GarantirPodeGerenciarAsync(request.IdUsuario, usuario);
 
         if (!usuario.Ativo)
             throw new RegraNegocioException("Ative o usuário antes de enviar o acesso.");

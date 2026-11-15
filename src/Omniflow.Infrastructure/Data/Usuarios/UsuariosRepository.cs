@@ -126,7 +126,7 @@ public class UsuariosRepository(NpgsqlDataSource dataSource) : IUsuariosReposito
         await using var transacao = await conexao.BeginTransactionAsync();
 
         var alteradas = await conexao.ExecuteAsync(
-            "UPDATE ger_usuario SET ativo = @ativo, data_alteracao = now() WHERE id = @id AND ativo <> @ativo",
+            "UPDATE ger_usuario SET ativo = @ativo, data_alteracao = now(), carimbo = gen_random_uuid() WHERE id = @id AND ativo <> @ativo",
             new { id, ativo }, transacao);
 
         if (alteradas == 0)

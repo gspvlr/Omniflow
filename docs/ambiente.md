@@ -27,6 +27,8 @@ docker --version
 
 ## Subir tudo pela primeira vez
 
+Para subir também a API e o front em contêiner (`docker compose --profile app up -d`), copie `.env.example` para `.env` e troque `JWT_KEY` por uma chave aleatória de 32 bytes ou mais (ex.: `openssl rand -base64 48`). A API em contêiner roda como Production: sem a chave ela não sobe. O `.env` fica fora do git. Banco, e-mail e API só aceitam conexão desta máquina (`127.0.0.1`); só o front (8080) fica aberto na rede.
+
 1. Na raiz do repositório, suba o banco e o e-mail:
 
    ```bash

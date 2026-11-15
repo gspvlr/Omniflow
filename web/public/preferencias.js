@@ -1,0 +1,2 @@
+try { var a = JSON.parse(localStorage.getItem('omniflow.aparencia') || '{}'), r = document.documentElement; if (a.tamanho) r.dataset.tamanho = a.tamanho; if (a.fonte) r.dataset.fonte = a.fonte; r.classList.toggle('menu-direita', a.lado === 'direita'); r.classList.toggle('menu-compacto', !!a.compacto); r.classList.toggle('sem-animacao', !!a.reduzirAnimacoes); } catch {}
+try { var t = localStorage.getItem('omniflow.tema'); if (t === 'escuro' || (t === 'sistema' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark'); } catch {}

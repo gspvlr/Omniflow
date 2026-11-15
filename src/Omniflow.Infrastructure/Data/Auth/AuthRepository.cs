@@ -9,7 +9,7 @@ namespace Omniflow.Infrastructure.Data.Auth;
 public class AuthRepository(NpgsqlDataSource dataSource) : IAuthRepository
 {
     private const string SqlCredencial = """
-        SELECT id, nome, email, senha_hash, trocar_senha
+        SELECT id, nome, email, senha_hash, trocar_senha, bloqueado_ate, carimbo
           FROM ger_usuario
          WHERE ativo
         """;
@@ -59,9 +59,11 @@ public class AuthRepository(NpgsqlDataSource dataSource) : IAuthRepository
         if (usado == 0)
             return false;
 
-        await conexao.ExecuteAsync(
-            "UPDATE ger_usuario SET senha_hash = @senhaHash, trocar_senha = FALSE WHERE id = @idUsuario",
-            new { idUsuario, senhaHash }, transacao);
+        await conexao.ExecuteAsync("""
+            UPDATE ger_usuario
+               SET senha_hash = @senhaHash, trocar_senha = FALSE, falhas_login = 0, bloqueado_ate = NULL, carimbo = gen_random_uuid()
+             WHERE id = @idUsuario
+            """, new { idUsuario, senhaHash }, transacao);
         await Auditoria.RegistrarAsync(conexao, transacao, "USUARIO", idUsuario, "SENHA_DEFINIDA", idUsuario, null, $"LINK {ip}");
         await transacao.CommitAsync();
         return true;
@@ -84,14 +86,33 @@ public class AuthRepository(NpgsqlDataSource dataSource) : IAuthRepository
     public async Task RegistrarAcessoAsync(long idUsuario)
     {
         await using var conexao = await dataSource.OpenConnectionAsync();
-        await conexao.ExecuteAsync("UPDATE ger_usuario SET ultimo_acesso = now() WHERE id = @idUsuario", new { idUsuario });
+        await conexao.ExecuteAsync(
+            "UPDATE ger_usuario SET ultimo_acesso = now(), falhas_login = 0, bloqueado_ate = NULL WHERE id = @idUsuario", new { idUsuario });
     }
 
-    public async Task AlterarSenhaAsync(long idUsuario, string senhaHash)
+    public async Task RegistrarFalhaAsync(long idUsuario, int limite, TimeSpan bloqueio)
     {
         await using var conexao = await dataSource.OpenConnectionAsync();
-        await conexao.ExecuteAsync(
-            "UPDATE ger_usuario SET senha_hash = @senhaHash, trocar_senha = FALSE WHERE id = @idUsuario",
+        await conexao.ExecuteAsync("""
+            UPDATE ger_usuario
+               SET falhas_login = CASE WHEN falhas_login + 1 >= @limite THEN 0 ELSE falhas_login + 1 END,
+                   bloqueado_ate = CASE WHEN falhas_login + 1 >= @limite THEN now() + @bloqueio ELSE bloqueado_ate END
+             WHERE id = @idUsuario
+            """, new { idUsuario, limite, bloqueio });
+    }
+
+    public async Task<bool> SessaoValidaAsync(long idUsuario, Guid carimbo)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        return await conexao.ExecuteScalarAsync<bool>(
+            "SELECT EXISTS (SELECT 1 FROM ger_usuario WHERE id = @idUsuario AND ativo AND carimbo = @carimbo)", new { idUsuario, carimbo });
+    }
+
+    public async Task<Guid> AlterarSenhaAsync(long idUsuario, string senhaHash)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        return await conexao.ExecuteScalarAsync<Guid>(
+            "UPDATE ger_usuario SET senha_hash = @senhaHash, trocar_senha = FALSE, carimbo = gen_random_uuid() WHERE id = @idUsuario RETURNING carimbo",
             new { idUsuario, senhaHash });
     }
 

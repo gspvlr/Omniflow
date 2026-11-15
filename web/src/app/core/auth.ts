@@ -57,7 +57,11 @@ export class AuthService {
   }
 
   async trocarSenha(senhaAtual: string, novaSenha: string): Promise<void> {
-    await firstValueFrom(this.http.post(`${API}/auth/trocar-senha`, { senhaAtual, novaSenha }));
+    const resposta = await firstValueFrom(this.http.post<LoginResposta>(`${API}/auth/trocar-senha`, { senhaAtual, novaSenha }));
+    this.token.set(resposta.token);
+    try {
+      sessionStorage.setItem(this.chave, JSON.stringify({ token: resposta.token, expiraEm: resposta.expiraEm }));
+    } catch {}
     this.usuario.update(u => (u ? { ...u, trocarSenha: false } : u));
   }
 

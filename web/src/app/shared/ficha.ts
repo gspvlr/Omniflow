@@ -40,7 +40,6 @@ function montar(tipo: TipoFicha, d: Record<string, any>): DadosFicha {
   const linhas: (Linha | false)[] =
     tipo === 'usuario' ? [
       !!d['email'] && { icone: 'email', rotulo: 'E-mail', valor: d['email'], link: `mailto:${d['email']}` },
-      !!d['celular'] && { icone: 'telefone', rotulo: 'Celular', valor: formatarTelefone(d['celular']), link: `tel:${d['celular']}` },
       !!d['telefone'] && { icone: 'telefone', rotulo: 'Telefone', valor: formatarTelefone(d['telefone']), link: `tel:${d['telefone']}` },
       !!d['departamento'] && { icone: 'camadas', rotulo: 'Departamento', valor: d['departamento'], alvo: alvo('departamento', d['idDepartamento']) },
       !!d['filial'] && { icone: 'predio', rotulo: 'Filial', valor: d['filial'], alvo: alvo('filial', d['idFilial']) },

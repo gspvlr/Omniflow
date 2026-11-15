@@ -10,6 +10,7 @@ public interface IGeralRepository
     Task<IEnumerable<OpcaoDto>> ListarDepartamentosAsync();
     Task<IEnumerable<UsuarioOpcaoDto>> ListarUsuariosAsync();
     Task<IEnumerable<OpcaoDto>> ListarFiliaisDoModuloAsync(long idUsuario, long idModulo);
+    Task<IEnumerable<long>> IdsFiliaisDoModuloAsync(long idUsuario, long idModulo);
     Task<IEnumerable<OpcaoDto>> BuscarFornecedoresAsync(string? busca);
     Task<FichaUsuarioDto?> FichaUsuarioAsync(long id);
     Task<FichaDepartamentoDto?> FichaDepartamentoAsync(long id);

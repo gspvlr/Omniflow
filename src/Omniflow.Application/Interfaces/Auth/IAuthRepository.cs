@@ -8,7 +8,9 @@ public interface IAuthRepository
     Task<UsuarioCredencialDto?> ObterCredencialPorIdAsync(long idUsuario);
     Task<UsuarioCredencialDto?> ObterCredencialPorLoginOuEmailAsync(string identificacao);
     Task RegistrarAcessoAsync(long idUsuario);
-    Task AlterarSenhaAsync(long idUsuario, string senhaHash);
+    Task RegistrarFalhaAsync(long idUsuario, int limite, TimeSpan bloqueio);
+    Task<bool> SessaoValidaAsync(long idUsuario, Guid carimbo);
+    Task<Guid> AlterarSenhaAsync(long idUsuario, string senhaHash);
     Task<UsuarioLogadoDto?> ObterUsuarioLogadoAsync(long idUsuario);
     Task CriarTokenSenhaAsync(long idUsuario, char finalidade, string tokenHash, DateTime expiraEm);
     Task<TokenSenhaInfo?> ObterTokenSenhaAsync(string tokenHash);
