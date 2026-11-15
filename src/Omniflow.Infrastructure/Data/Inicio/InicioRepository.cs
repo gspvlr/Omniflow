@@ -7,6 +7,13 @@ namespace Omniflow.Infrastructure.Data.Inicio;
 
 public class InicioRepository(NpgsqlDataSource dataSource) : IInicioRepository
 {
+    public async Task<IEnumerable<OrcamentoDepartamentoDto>> ListarOrcamentosAsync()
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        return await conexao.QueryAsync<OrcamentoDepartamentoDto>(
+            "SELECT id, orcamento_mensal FROM ger_departamento WHERE ativo AND orcamento_mensal IS NOT NULL");
+    }
+
     public async Task<IEnumerable<FavoritoDto>> ListarFavoritosAsync(long idUsuario)
     {
         await using var conexao = await dataSource.OpenConnectionAsync();

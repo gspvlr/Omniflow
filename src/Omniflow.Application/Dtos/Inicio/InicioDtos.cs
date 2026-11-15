@@ -9,3 +9,5 @@ public class FavoritoDto
 }
 
 public record PendenciaDto(string Chave, string Titulo, int Quantidade, string Url);
+
+public record OrcamentoDepartamentoDto(long Id, decimal OrcamentoMensal);

@@ -7,7 +7,6 @@ public class UsuarioCredencialDto
     public string Email { get; init; } = "";
     public string SenhaHash { get; init; } = "";
     public bool TrocarSenha { get; init; }
-    public DateTime? BloqueadoAte { get; init; }
     public Guid Carimbo { get; init; }
 }
 

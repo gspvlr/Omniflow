@@ -55,6 +55,7 @@ interface OrdemResumoApi {
   idSolicitacao: number;
   numeroSolicitacao: number;
   titulo: string;
+  departamento: string;
   idFilial: number;
   filial: string;
   idFornecedor: number;
@@ -69,7 +70,6 @@ interface OrdemResumoApi {
 }
 
 interface OrdemDetalheApi extends OrdemResumoApi {
-  departamento: string;
   emailFornecedor: string | null;
   contatoFornecedor: string | null;
   condicaoPagamento: string | null;
@@ -151,14 +151,7 @@ export class OrdensService {
       if (!resumos.length) {
         return [];
       }
-      const detalhes = await Promise.all(
-        resumos.map(r =>
-          firstValueFrom(this.http.get<OrdemDetalheApi>(`${API}/ordens/${r.id}`))
-            .then(d => this.mapearDetalheDaApi(d))
-            .catch(() => this.mapearResumoDaApi(r))
-        )
-      );
-      return detalhes;
+      return resumos.map(r => this.mapearResumoDaApi(r));
     }
   }
 
@@ -186,63 +179,6 @@ export class OrdensService {
     return firstValueFrom(this.http.post<void>(`${API}/ordens/${id}/aceitar-divergencia`, null));
   }
 
-  private mapearDetalheDaApi(api: OrdemDetalheApi): OrdemCompraDetalhe {
-    const { statusRotulo, tom } = this.mapearSituacao(api.situacao);
-    return {
-      id: api.id,
-      codigo: numeroOc(api.numero),
-      dataCurta: this.formatarDataCurta(api.dataEmissao),
-      fornecedor: api.fornecedor,
-      iniciaisFornecedor: this.extrairIniciais(api.fornecedor),
-      contatoNome: api.contatoFornecedor || '',
-      contatoEmail: api.emailFornecedor || '',
-      contatoCampo: api.contatoFornecedor || '',
-      condicaoPagamento: api.condicaoPagamento || '',
-      formaPagamento: api.formaPagamento || '',
-      frete: api.valorFrete,
-      desconto: api.valorDesconto,
-      subtotal: api.valorSubtotal,
-      valorAprovado: api.valorAprovado,
-      previsaoEntrega: api.previsaoEntrega
-        ? this.formatarDataBr(api.previsaoEntrega)
-        : '',
-      codigoSolicitacao: numeroSc(api.numeroSolicitacao),
-      departamento: api.departamento || '',
-      filial: api.filial,
-      situacaoCodigo: api.situacao,
-      statusRotulo,
-      tom,
-      itens: api.itens.map(item => {
-        const confirmado = item.quantidadeConfirmada !== null && item.quantidadeConfirmada !== undefined;
-        const divergente = confirmado && item.quantidadeConfirmada !== item.quantidade;
-        return {
-          id: item.id,
-          sequencia: item.sequencia,
-          nome: item.descricao,
-          detalhe: item.marcaModelo || '',
-          quantidade: item.quantidade,
-          unidade: `${item.unidade.toLowerCase()}.`,
-          valorUnitario: item.valorUnitario,
-          valorDesconto: item.valorDesconto,
-          valorTotal: item.valorTotal,
-          statusResposta: divergente
-            ? 'divergente'
-            : confirmado
-              ? 'confirmado'
-              : 'aguardando',
-          tituloResposta: divergente
-            ? `Confirmado parcial (${item.quantidadeConfirmada} ${item.unidade.toLowerCase()}.)`
-            : confirmado
-              ? 'Confirmado'
-              : 'Aguardando resposta',
-          detalheResposta: item.prazoEntrega
-            ? `Entrega em ${this.formatarDataBr(item.prazoEntrega)}`
-            : '—',
-        };
-      }),
-    };
-  }
-
   private mapearResumoDaApi(api: OrdemResumoApi): OrdemCompraDetalhe {
     const { statusRotulo, tom } = this.mapearSituacao(api.situacao);
     return {
@@ -264,7 +200,7 @@ export class OrdensService {
         ? this.formatarDataBr(api.previsaoEntrega)
         : '',
       codigoSolicitacao: numeroSc(api.numeroSolicitacao),
-      departamento: '',
+      departamento: api.departamento,
       filial: api.filial,
       situacaoCodigo: api.situacao,
       statusRotulo,

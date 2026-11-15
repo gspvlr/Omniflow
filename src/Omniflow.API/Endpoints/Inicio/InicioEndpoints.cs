@@ -23,5 +23,8 @@ public class InicioEndpoints : ICarterModule
         grupo.MapGet("/pendencias", async (ClaimsPrincipal usuario, ISender sender) =>
             Results.Ok(await sender.Send(new ListarPendenciasQuery(usuario.IdUsuario()))))
             .WithSummary("O que espera o usuário hoje");
+
+        grupo.MapGet("/orcamentos", async (ISender sender) => Results.Ok(await sender.Send(new ListarOrcamentosQuery())))
+            .WithSummary("Orçamento mensal por departamento para os gráficos do Início");
     }
 }

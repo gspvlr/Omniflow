@@ -6,7 +6,10 @@ using Omniflow.Application.Interfaces.Auth;
 
 namespace Omniflow.Application.Auth.Commands;
 
-public record LoginCommand(string Login, string Senha) : IRequest<UsuarioAutenticadoDto?>;
+public record LoginCommand(string Login, string Senha) : IRequest<UsuarioAutenticadoDto?>
+{
+    public string Ip { get; init; } = "";
+}
 
 public class LoginCommandValidator : AbstractValidator<LoginCommand>
 {
@@ -32,17 +35,17 @@ public class LoginCommandHandler(IAuthRepository repository) : IRequestHandler<L
             return null;
         }
 
-        if (usuario.BloqueadoAte > DateTime.UtcNow)
+        if (await repository.BloqueadoAteAsync(usuario.Id, request.Ip) is { } ate)
             throw new RegraNegocioException(
-                $"Muitas tentativas com senha errada. Tente de novo em {Math.Max(1, (int)Math.Ceiling((usuario.BloqueadoAte.Value - DateTime.UtcNow).TotalMinutes))} min ou use \"Esqueci minha senha\".");
+                $"Muitas tentativas com senha errada. Tente de novo em {Math.Max(1, (int)Math.Ceiling((ate - DateTime.UtcNow).TotalMinutes))} min ou use \"Esqueci minha senha\".");
 
         if (!SenhaHasher.Verificar(request.Senha, usuario.SenhaHash))
         {
-            await repository.RegistrarFalhaAsync(usuario.Id, TentativasAntesDoBloqueio, Bloqueio);
+            await repository.RegistrarFalhaAsync(usuario.Id, request.Ip, TentativasAntesDoBloqueio, Bloqueio);
             return null;
         }
 
-        await repository.RegistrarAcessoAsync(usuario.Id);
+        await repository.RegistrarAcessoAsync(usuario.Id, request.Ip);
         return new UsuarioAutenticadoDto(usuario.Id, usuario.Nome, usuario.TrocarSenha, usuario.Carimbo);
     }
 }

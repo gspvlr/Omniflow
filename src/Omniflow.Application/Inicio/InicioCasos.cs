@@ -67,3 +67,11 @@ public class ListarPendenciasQueryHandler(
         return lista.Where(p => p.Quantidade > 0);
     }
 }
+
+public record ListarOrcamentosQuery : IRequest<IEnumerable<OrcamentoDepartamentoDto>>;
+
+public class ListarOrcamentosQueryHandler(IInicioRepository repository) : IRequestHandler<ListarOrcamentosQuery, IEnumerable<OrcamentoDepartamentoDto>>
+{
+    public Task<IEnumerable<OrcamentoDepartamentoDto>> Handle(ListarOrcamentosQuery request, CancellationToken cancellationToken) =>
+        repository.ListarOrcamentosAsync();
+}

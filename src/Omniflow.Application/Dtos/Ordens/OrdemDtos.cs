@@ -8,6 +8,7 @@ public class OrdemResumoDto
     public long IdSolicitacao { get; init; }
     public long NumeroSolicitacao { get; init; }
     public string Titulo { get; init; } = "";
+    public string Departamento { get; init; } = "";
     public long IdFilial { get; init; }
     public string Filial { get; init; } = "";
     public long IdFornecedor { get; init; }
@@ -25,7 +26,6 @@ public class OrdemResumoDto
 
 public class OrdemDto : OrdemResumoDto
 {
-    public string Departamento { get; init; } = "";
     public string? RazaoSocialFornecedor { get; init; }
     public string? DocumentoFornecedor { get; init; }
     public string? TelefoneFornecedor { get; init; }

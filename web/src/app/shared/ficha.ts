@@ -54,7 +54,7 @@ function montar(tipo: TipoFicha, d: Record<string, any>): DadosFicha {
     ];
   return {
     titulo: d['nome'],
-    subtitulo: tipo === 'usuario' ? d['cargo'] ?? '' : tipo === 'departamento' ? d['sigla'] ?? 'Departamento' : d['razaoSocial'],
+    subtitulo: tipo === 'usuario' ? [d['cargo'], d['ativo'] === false ? 'Inativo' : null].filter(Boolean).join(' · ') : tipo === 'departamento' ? d['sigla'] ?? 'Departamento' : d['razaoSocial'],
     foto: d['foto'] ?? null,
     icone: tipo === 'usuario' ? null : tipo === 'departamento' ? 'camadas' : 'predio',
     linhas: linhas.filter((l): l is Linha => !!l),

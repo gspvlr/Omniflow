@@ -25,6 +25,16 @@ node --version
 docker --version
 ```
 
+## Banco já criado: aplicar scripts novos
+
+Os scripts de `database/init` só rodam quando o banco é criado. Se você já tinha o banco e entrou um script novo (ex.: `10-seguranca.sql`, que o login usa), aplique-o uma vez, sem perder dados:
+
+```bash
+docker exec -i omniflow-db psql -U omniflow -d omniflow -v ON_ERROR_STOP=1 < database/init/10-seguranca.sql
+```
+
+Os scripts novos são idempotentes (podem rodar de novo sem erro). Para recriar tudo do zero: `docker compose down -v` e `docker compose up -d`.
+
 ## Subir tudo pela primeira vez
 
 Para subir também a API e o front em contêiner (`docker compose --profile app up -d`), copie `.env.example` para `.env` e troque `JWT_KEY` por uma chave aleatória de 32 bytes ou mais (ex.: `openssl rand -base64 48`). A API em contêiner roda como Production: sem a chave ela não sobe. O `.env` fica fora do git. Banco, e-mail e API só aceitam conexão desta máquina (`127.0.0.1`); só o front (8080) fica aberto na rede.

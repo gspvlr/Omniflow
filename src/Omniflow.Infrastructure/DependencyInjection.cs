@@ -41,6 +41,7 @@ public static class DependencyInjection
         DefaultTypeMap.MatchNamesWithUnderscores = true;
         services.AddSingleton(NpgsqlDataSource.Create(configuration.GetConnectionString("Omniflow")!));
         services.AddScoped<IGeralRepository, GeralRepository>();
+        services.AddSingleton<CacheSessoes>();
         services.AddScoped<IAuthRepository, AuthRepository>();
         services.AddScoped<ISolicitacoesRepository, SolicitacoesRepository>();
         services.AddScoped<IConversasRepository, ConversasRepository>();

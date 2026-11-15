@@ -14,7 +14,6 @@ import { Icone, iconeModulo, NomeIcone } from '../../shared/icone';
 import { Painel } from '../../shared/painel';
 import { numeroOc, numeroSc, SeloSituacao } from '../../shared/situacoes';
 import { prazoDe } from '../solicitacoes/apresentacao';
-import { DepartamentosService } from '../departamentos/departamentos.service';
 import { Bloco, encaixar, limitar, linhasDe, PADRAO, PORCHAVE, resolver, validar, Widget, WIDGETS } from './catalogo';
 
 interface OrdemResumo {
@@ -59,7 +58,6 @@ export class Inicio implements OnInit {
   private readonly router = inject(Router);
   private readonly http = inject(HttpClient);
   private readonly preferencias = inject(PreferenciasService);
-  private readonly departamentos = inject(DepartamentosService);
   private readonly app = inject(ApplicationRef);
 
   protected readonly widgets = WIDGETS;
@@ -229,7 +227,7 @@ export class Inicio implements OnInit {
     });
     this.favoritos.carregar().catch(() => {});
     this.favoritos.pendencias().then(p => this.pendencias.set(p)).catch(() => this.pendencias.set([]));
-    this.departamentos.listar().then(lista => this.orcamentos.set(new Map(lista.filter(d => d.orcamentoMensal).map(d => [d.id, d.orcamentoMensal!])))).catch(() => {});
+    firstValueFrom(this.http.get<{ id: number; orcamentoMensal: number }[]>(`${API}/inicio/orcamentos`)).then(lista => this.orcamentos.set(new Map(lista.map(d => [d.id, d.orcamentoMensal])))).catch(() => {});
     const [solicitacoes, ordens] = await Promise.allSettled([
       firstValueFrom(this.http.get<SolicitacaoResumo[]>(`${API}/solicitacoes`, { params: { todas: true } })),
       firstValueFrom(this.http.get<OrdemResumo[]>(`${API}/ordens`)),

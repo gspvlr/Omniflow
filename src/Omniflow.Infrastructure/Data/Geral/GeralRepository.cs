@@ -91,13 +91,13 @@ public class GeralRepository(NpgsqlDataSource dataSource) : IGeralRepository
     {
         await using var conexao = await dataSource.OpenConnectionAsync();
         return await conexao.QuerySingleOrDefaultAsync<FichaUsuarioDto>("""
-            SELECT u.id, u.nome, u.cargo, u.email, u.telefone, u.foto,
+            SELECT u.id, u.nome, u.cargo, u.ativo, CASE WHEN u.ativo THEN u.email ELSE '' END AS email, CASE WHEN u.ativo THEN u.telefone END AS telefone, u.foto,
                    u.id_departamento, d.nome AS departamento, u.id_filial, f.nome AS filial, u.id_gestor, g.nome AS gestor
               FROM ger_usuario u
               LEFT JOIN ger_departamento d ON d.id = u.id_departamento
               LEFT JOIN ger_filial f ON f.id = u.id_filial
               LEFT JOIN ger_usuario g ON g.id = u.id_gestor
-             WHERE u.id = @id AND u.ativo
+             WHERE u.id = @id
             """, new { id });
     }
 

@@ -19,7 +19,7 @@ type Formato = 'csv' | 'xlsx' | 'pdf';
 const ACAO: [number, number, number] = [43, 107, 120];
 const TINTA: [number, number, number] = [42, 47, 51];
 const TINTA_2: [number, number, number] = [93, 102, 110];
-const BORDA: [number, number, number] = [222, 226, 229];
+const BORDA: [number, number, number] = [236, 236, 237];
 const CIANO = '#55D8F2';
 
 function nomeArquivo(nome: string, extensao: string): string {
@@ -67,7 +67,7 @@ async function baixarXlsx(dados: Exportacao, usuario: string): Promise<void> {
     ...dados.linhas.map((l, n) => l.map((v, i) => ({
       value: v ?? undefined,
       format: moeda[i] && typeof v === 'number' ? '#,##0.00' : undefined,
-      backgroundColor: n % 2 ? '#F4F6F7' : undefined,
+      backgroundColor: n % 2 ? '#F1F3F5' : undefined,
     }))),
   ];
   await writeXlsxFile(
@@ -117,7 +117,7 @@ async function baixarPdf(dados: Exportacao, usuario: string): Promise<void> {
     body: dados.linhas.map(l => l.map(texto)),
     styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 5, textColor: TINTA, lineColor: BORDA, lineWidth: { bottom: 0.5 } },
     headStyles: { fillColor: ACAO, textColor: [255, 255, 255], fontStyle: 'bold' },
-    alternateRowStyles: { fillColor: [246, 248, 249] },
+    alternateRowStyles: { fillColor: [241, 243, 245] },
     columnStyles: Object.fromEntries(moeda.flatMap((m, i) => (m ? [[i, { halign: 'right' as const }]] : []))),
     margin: { top: 80, left: 40, right: 40, bottom: 40 },
     didDrawPage: () => cabecalho(),

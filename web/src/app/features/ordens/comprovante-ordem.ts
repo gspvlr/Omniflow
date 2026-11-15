@@ -143,6 +143,7 @@ export class ComprovanteOrdem {
     const o = this.ordem();
     if (!o || this.ocupado() || !o.telefoneFornecedor) return;
     const janela = window.open('about:blank', '_blank');
+    if (janela) janela.opener = null;
     this.ocupado.set(true);
     try {
       const envio = await this.servico.enviar(o.id, 'whatsapp');

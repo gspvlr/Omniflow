@@ -4,11 +4,12 @@ using Npgsql;
 using Omniflow.Application.Dtos.Geral;
 using Omniflow.Application.Dtos.Usuarios;
 using Omniflow.Application.Interfaces.Usuarios;
+using Omniflow.Infrastructure.Data.Auth;
 using Omniflow.Infrastructure.Data.Base;
 
 namespace Omniflow.Infrastructure.Data.Usuarios;
 
-public class UsuariosRepository(NpgsqlDataSource dataSource) : IUsuariosRepository
+public class UsuariosRepository(NpgsqlDataSource dataSource, CacheSessoes sessoes) : IUsuariosRepository
 {
     private const string Entidade = "USUARIO";
 
@@ -134,6 +135,7 @@ public class UsuariosRepository(NpgsqlDataSource dataSource) : IUsuariosReposito
 
         await Auditoria.RegistrarAsync(conexao, transacao, Entidade, id, ativo ? "ATIVACAO" : "INATIVACAO", idUsuarioLogado);
         await transacao.CommitAsync();
+        sessoes.Esquecer(id);
         return true;
     }
 

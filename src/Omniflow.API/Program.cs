@@ -39,10 +39,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             OnTokenValidated = async contexto =>
             {
                 var principal = contexto.Principal!;
-                var valido = long.TryParse(principal.IdUsuarioOuNulo(), out var id)
-                    && Guid.TryParse(principal.FindFirst(TokenService.ClaimCarimbo)?.Value, out var carimbo)
-                    && await contexto.HttpContext.RequestServices.GetRequiredService<IAuthRepository>().SessaoValidaAsync(id, carimbo);
-                if (!valido)
+                if (!long.TryParse(principal.IdUsuarioOuNulo(), out var id)
+                    || !Guid.TryParse(principal.FindFirst(TokenService.ClaimCarimbo)?.Value, out var carimbo))
+                {
+                    contexto.Fail("Sessão encerrada.");
+                    return;
+                }
+
+                if (!await contexto.HttpContext.RequestServices.GetRequiredService<IAuthRepository>().SessaoValidaAsync(id, carimbo))
                     contexto.Fail("Sessão encerrada.");
             }
         };

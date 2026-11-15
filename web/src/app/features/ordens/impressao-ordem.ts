@@ -34,11 +34,11 @@ export function imprimirOrdem(o: OrdemCompleta): void {
     .sub { color: #5D666E; }
     .situacao { display: inline-block; margin-top: 4px; padding: 1px 8px; border: 1px solid #5D666E; border-radius: 999px; font-size: 11px; }
     .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; margin: 14px 0; }
-    .caixa { padding: 10px 12px; border: 1px solid #C9CED2; border-radius: 6px; }
+    .caixa { padding: 10px 12px; border: 1px solid rgba(42, 47, 51, .09); border-radius: 6px; }
     .rot { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #5D666E; }
     table { width: 100%; border-collapse: collapse; margin-top: 6px; }
     th { padding: 6px 8px; border-bottom: 1px solid #2A2F33; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; text-align: left; }
-    td { padding: 7px 8px; border-bottom: 1px solid #E1E4E7; vertical-align: top; }
+    td { padding: 7px 8px; border-bottom: 1px solid rgba(42, 47, 51, .09); vertical-align: top; }
     .d { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
     small { color: #5D666E; }
     .totais { display: flex; justify-content: flex-end; gap: 28px; margin-top: 10px; }
