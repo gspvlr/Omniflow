@@ -1,0 +1,627 @@
+<div
+  class="relative h-full max-h-screen w-full overflow-hidden flex flex-col bg-[#F6F9FB] dark:bg-[#0E1418] bg-[radial-gradient(60rem_40rem_at_0%_0%,rgba(85,216,242,0.10),transparent_60%),radial-gradient(50rem_35rem_at_100%_10%,rgba(195,166,247,0.09),transparent_60%),radial-gradient(50rem_40rem_at_40%_100%,rgba(111,230,193,0.08),transparent_60%)] text-[#22272B] dark:text-[#E6EDF2] font-['Inter',system-ui,sans-serif] text-[14px] leading-normal antialiased rounded-[14px] px-5 py-4 lg:px-7 lg:py-5 isolate"
+>
+  @if (mensagemIlha()) {
+    <div
+      role="status"
+      aria-live="polite"
+      class="fixed top-3.5 left-1/2 -translate-x-1/2 z-50 min-w-[330px] max-w-[92vw] flex items-center gap-3 pl-2.5 pr-4 py-2 overflow-hidden rounded-full border border-[#13805E]/25 dark:border-[#5EE3B4]/30 bg-white/95 dark:bg-[#161E23]/95 text-[#22272B] dark:text-[#E6EDF2] shadow-[0_12px_36px_rgba(30,62,53,0.18)] backdrop-blur-xl motion-safe:animate-[surgir_200ms_cubic-bezier(0.22,1,0.36,1)_both]"
+    >
+      <span
+        aria-hidden="true"
+        class="relative w-[30px] h-[30px] shrink-0 grid place-items-center rounded-full bg-[#E3F5EE] dark:bg-[#12342A] text-[#13805E] dark:text-[#5EE3B4]"
+      >
+        <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 32 32">
+          <circle
+            cx="16"
+            cy="16"
+            r="13.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-opacity="0.22"
+            stroke-width="2.2"
+          />
+          <circle
+            cx="16"
+            cy="16"
+            r="13.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-dasharray="85"
+            stroke-dashoffset="20"
+            class="motion-safe:animate-spin motion-safe:[animation-duration:3.6s]"
+          />
+        </svg>
+        <svg
+          fill="none"
+          height="14"
+          viewBox="0 0 24 24"
+          width="14"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2.2"
+        >
+          <path d="m5 12 4 4L19 6" />
+        </svg>
+      </span>
+      <div class="flex flex-col min-w-0 mr-2">
+        <strong class="text-[13px] font-semibold leading-tight text-[#13805E] dark:text-[#5EE3B4]">
+          Concluído
+        </strong>
+        <small class="text-[13px] text-[#22272B] dark:text-[#E6EDF2] truncate">
+          {{ mensagemIlha() }}
+        </small>
+      </div>
+      <button
+        type="button"
+        aria-label="Fechar notificação"
+        (click)="fecharIlha()"
+        class="ml-auto text-[#5B6670] dark:text-[#9AA7B2] hover:text-[#22272B] dark:hover:text-[#E6EDF2] text-[16px] leading-none px-1 cursor-pointer"
+      >
+        ×
+      </button>
+    </div>
+  }
+
+  <header class="shrink-0 flex flex-wrap items-end justify-between gap-4 mb-4">
+    <div>
+      <div
+        class="flex items-center gap-2 mb-1.5 text-[#5B6670] dark:text-[#9AA7B2] font-['JetBrains_Mono',monospace] text-[12px] lg:text-[13px] font-semibold tracking-[1.15px] uppercase"
+      >
+        <span class="w-[22px] h-px bg-[#55D8F2]" aria-hidden="true"></span>
+        <span>CENTRAL DE COMPRAS</span>
+      </div>
+      <h1
+        class="font-['JetBrains_Mono',monospace] uppercase text-[#0B7A99] dark:text-[#55D8F2] text-[25px] lg:text-[30px] font-semibold tracking-[-1.1px] leading-[1.15]"
+      >
+        ORDENS DE COMPRA
+      </h1>
+      <p class="mt-1 text-[#5B6670] dark:text-[#9AA7B2] text-[14px] leading-relaxed">
+        Acompanhe pedidos, respostas e condições acordadas com fornecedores.
+      </p>
+    </div>
+
+    <div
+      class="flex items-center gap-3.5 px-3.5 py-2 rounded-[10px] border border-[#22272B]/10 dark:border-white/10 bg-white/75 dark:bg-white/6 backdrop-blur-xl shadow-[0_8px_20px_rgba(34,39,43,0.045)]"
+    >
+      <span
+        class="inline-flex items-center gap-2 text-[#6B4FC7] dark:text-[#C3A6F7] text-[13px] font-semibold"
+      >
+        <i
+          aria-hidden="true"
+          class="w-1.5 h-1.5 rounded-full bg-[#6B4FC7] dark:bg-[#C3A6F7] shadow-[0_0_0_3px_rgba(107,79,199,0.15)]"
+        ></i>
+        {{ totalAguardandoEnvio() }}
+        {{ totalAguardandoEnvio() === 1 ? 'aguardando envio' : 'aguardando envio' }}
+      </span>
+      <strong
+        class="pl-3.5 border-l border-[#22272B]/10 dark:border-white/10 font-['JetBrains_Mono',monospace] text-[14px] font-semibold text-[#22272B] dark:text-[#E6EDF2]"
+      >
+        {{ totalOrdensFormatado() }} ordens
+      </strong>
+    </div>
+  </header>
+
+  <section
+    aria-label="Gestão de ordens de compra"
+    class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(280px,0.76fr)_minmax(540px,2fr)] gap-3.5 overflow-hidden"
+  >
+    <aside
+      aria-label="Lista de ordens de compra"
+      class="min-h-0 flex flex-col overflow-hidden rounded-[14px] border border-[#22272B]/10 dark:border-white/10 bg-white/75 dark:bg-white/6 backdrop-blur-xl shadow-[0_12px_36px_rgba(34,39,43,0.055)]"
+    >
+      <div class="shrink-0 p-3.5 border-b border-[#22272B]/10 dark:border-white/10">
+        <div class="flex items-center justify-between">
+          <strong class="text-[14px] font-bold text-[#22272B] dark:text-[#E6EDF2]">
+            Ordens de compra
+          </strong>
+          <span
+            class="font-['JetBrains_Mono',monospace] text-[13px] text-[#5B6670] dark:text-[#9AA7B2]"
+          >
+            {{ ordensFiltradas().length }}
+            {{ ordensFiltradas().length === 1 ? 'registro' : 'registros' }}
+          </span>
+        </div>
+
+        <div
+          role="group"
+          aria-label="Filtrar ordens por situação"
+          class="grid grid-cols-4 gap-0.5 mt-2.5 p-1 rounded-lg border border-[#22272B]/10 dark:border-white/10 bg-[#EEF1F4]/70 dark:bg-white/5"
+        >
+          @for (itemFiltro of filtros; track itemFiltro) {
+            <button
+              type="button"
+              (click)="definirFiltro(itemFiltro)"
+              [class]="
+                filtroAtivo() === itemFiltro
+                  ? 'px-1.5 py-1 rounded-[5px] text-[12px] font-semibold text-[#0B7A99] dark:text-[#55D8F2] bg-white dark:bg-[#161E23] shadow-[0_2px_7px_rgba(45,69,77,0.07)] truncate cursor-pointer motion-safe:transition-all motion-safe:duration-200'
+                  : 'px-1.5 py-1 rounded-[5px] text-[12px] font-medium text-[#5B6670] dark:text-[#9AA7B2] hover:text-[#22272B] dark:hover:text-[#E6EDF2] truncate cursor-pointer motion-safe:transition-all motion-safe:duration-200'
+              "
+            >
+              {{ itemFiltro }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="flex-1 min-h-0 overflow-y-auto p-2 space-y-1.5">
+        @for (ordem of ordensFiltradas(); track ordem.id) {
+          <button
+            type="button"
+            (click)="selecionarOrdem(ordem)"
+            [class]="
+              ordemSelecionada()?.id === ordem.id
+                ? 'w-full min-h-[88px] p-3 rounded-[9px] border border-[#0B7A99]/35 dark:border-[#55D8F2]/40 bg-[#55D8F2]/11 dark:bg-[#55D8F2]/12 shadow-[inset_3px_0_#0B7A99] dark:shadow-[inset_3px_0_#55D8F2] flex flex-col justify-between text-left cursor-pointer motion-safe:transition-all motion-safe:duration-200'
+                : 'w-full min-h-[88px] p-3 rounded-[9px] border border-transparent hover:border-[#0B7A99]/20 dark:hover:border-[#55D8F2]/25 bg-white/85 dark:bg-white/5 flex flex-col justify-between text-left cursor-pointer motion-safe:transition-all motion-safe:duration-200'
+            "
+          >
+            <div class="flex items-center justify-between gap-2 w-full">
+              <strong
+                class="font-['JetBrains_Mono',monospace] text-[14px] font-semibold text-[#0B7A99] dark:text-[#55D8F2]"
+              >
+                {{ ordem.codigo }}
+              </strong>
+              <span
+                class="font-['JetBrains_Mono',monospace] text-[12px] text-[#5B6670] dark:text-[#9AA7B2]"
+              >
+                {{ ordem.dataCurta }}
+              </span>
+            </div>
+
+            <p class="my-1.5 text-[14px] font-semibold text-[#22272B] dark:text-[#E6EDF2] truncate">
+              {{ ordem.fornecedor }}
+            </p>
+
+            <div class="flex items-center justify-between gap-2 w-full">
+              <span [class]="classesStatusOrdem(ordem.tom)">
+                {{ ordem.statusRotulo }}
+              </span>
+              <strong
+                class="font-['JetBrains_Mono',monospace] text-[13px] font-semibold text-[#22272B] dark:text-[#E6EDF2]"
+              >
+                {{ totalDaOrdemLista(ordem) }}
+              </strong>
+            </div>
+          </button>
+        }
+      </div>
+    </aside>
+
+    @if (ordemSelecionada(); as selecionada) {
+      <article
+        aria-label="Detalhes da ordem de compra selecionada"
+        class="min-h-0 flex flex-col overflow-hidden rounded-[14px] border border-[#22272B]/10 dark:border-white/10 bg-white/75 dark:bg-white/6 backdrop-blur-xl shadow-[0_12px_36px_rgba(34,39,43,0.055)]"
+      >
+        <header
+          class="shrink-0 min-h-[66px] px-4 py-2.5 border-b border-[#22272B]/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-3"
+        >
+          <div class="flex items-center gap-3">
+            <span [class]="classesStatusOrdem(selecionada.tom)">
+              {{ selecionada.statusRotulo }}
+            </span>
+            <div class="flex flex-col">
+              <span
+                class="font-['JetBrains_Mono',monospace] text-[11px] font-semibold tracking-[0.6px] uppercase text-[#5B6670] dark:text-[#9AA7B2]"
+              >
+                ORDEM DE COMPRA
+              </span>
+              <h2
+                class="font-['JetBrains_Mono',monospace] text-[16px] font-bold text-[#0B7A99] dark:text-[#55D8F2]"
+              >
+                {{ selecionada.codigo }}
+              </h2>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              (click)="copiarLinkFornecedor()"
+              class="min-h-[35px] px-3 rounded-lg border border-[#22272B]/12 dark:border-white/12 bg-white/80 dark:bg-white/6 hover:border-[#0B7A99]/35 dark:hover:border-[#55D8F2]/40 text-[#0B7A99] dark:text-[#55D8F2] text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer motion-safe:transition-colors motion-safe:duration-200"
+            >
+              <svg
+                aria-hidden="true"
+                fill="none"
+                height="15"
+                viewBox="0 0 24 24"
+                width="15"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+              >
+                <rect x="5" y="4" width="14" height="17" rx="2" />
+                <path d="M9 4.5V3h6v1.5M9 10h6M9 14h6M9 18h4" />
+              </svg>
+              <span>Copiar link</span>
+            </button>
+
+            <button
+              type="button"
+              (click)="abrirPortalFornecedor()"
+              class="min-h-[35px] px-3 rounded-lg border border-[#22272B]/12 dark:border-white/12 bg-white/80 dark:bg-white/6 hover:border-[#0B7A99]/35 dark:hover:border-[#55D8F2]/40 text-[#0B7A99] dark:text-[#55D8F2] text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer motion-safe:transition-colors motion-safe:duration-200"
+            >
+              <svg
+                aria-hidden="true"
+                fill="none"
+                height="15"
+                viewBox="0 0 24 24"
+                width="15"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+              >
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" />
+              </svg>
+              <span>Ver portal</span>
+            </button>
+
+            <button
+              type="button"
+              [disabled]="enviando() || selecionada.tom === 'cancelled'"
+              (click)="enviarAoFornecedor()"
+              class="min-h-[35px] px-3.5 rounded-lg bg-[#55D8F2] hover:bg-[#3FCFEB] text-[#22272B] text-[13px] font-bold shadow-[0_6px_14px_rgba(31,161,188,0.16)] inline-flex items-center gap-1.5 disabled:opacity-55 cursor-pointer motion-safe:transition-colors motion-safe:duration-200"
+            >
+              <svg
+                aria-hidden="true"
+                fill="none"
+                height="15"
+                viewBox="0 0 24 24"
+                width="15"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+              >
+                <path d="M5 12h14M14 7l5 5-5 5" />
+              </svg>
+              <span>{{ enviando() ? 'Enviando…' : 'Enviar ao fornecedor' }}</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
+          <section
+            aria-label="Dados do fornecedor"
+            class="grid grid-cols-1 sm:grid-cols-[40px_1.3fr_1.2fr_1fr] items-center gap-3 p-3 rounded-[10px] border border-[#22272B]/10 dark:border-white/10 bg-white/85 dark:bg-white/5"
+          >
+            <div
+              aria-hidden="true"
+              class="w-10 h-10 rounded-[10px] bg-[#E2F8FD] dark:bg-[#0F2E37] text-[#0B7A99] dark:text-[#55D8F2] font-['JetBrains_Mono',monospace] text-[13px] font-bold grid place-items-center"
+            >
+              {{ selecionada.iniciaisFornecedor }}
+            </div>
+
+            <div class="flex flex-col min-w-0">
+              <span
+                class="font-['JetBrains_Mono',monospace] text-[11px] font-semibold tracking-[0.55px] uppercase text-[#5B6670] dark:text-[#9AA7B2]"
+              >
+                FORNECEDOR
+              </span>
+              <strong
+                class="mt-0.5 text-[14px] font-semibold text-[#22272B] dark:text-[#E6EDF2] truncate"
+              >
+                {{ selecionada.fornecedor }}
+              </strong>
+              <small class="text-[12px] text-[#5B6670] dark:text-[#9AA7B2] truncate">
+                CNPJ {{ selecionada.cnpjFornecedor }}
+              </small>
+            </div>
+
+            <div
+              class="flex flex-col min-w-0 sm:pl-3 sm:border-l border-[#22272B]/10 dark:border-white/10"
+            >
+              <span
+                class="font-['JetBrains_Mono',monospace] text-[11px] font-semibold tracking-[0.55px] uppercase text-[#5B6670] dark:text-[#9AA7B2]"
+              >
+                CONTATO PRINCIPAL
+              </span>
+              <strong
+                class="mt-0.5 text-[14px] font-semibold text-[#22272B] dark:text-[#E6EDF2] truncate"
+              >
+                {{ selecionada.contatoNome }}
+              </strong>
+              <small class="text-[12px] text-[#5B6670] dark:text-[#9AA7B2] truncate">
+                {{ selecionada.contatoEmail }}
+              </small>
+            </div>
+
+            <div
+              class="flex flex-col min-w-0 sm:pl-3 sm:border-l border-[#22272B]/10 dark:border-white/10"
+            >
+              <span
+                class="font-['JetBrains_Mono',monospace] text-[11px] font-semibold tracking-[0.55px] uppercase text-[#5B6670] dark:text-[#9AA7B2]"
+              >
+                VALOR APROVADO
+              </span>
+              <strong
+                class="mt-0.5 font-['JetBrains_Mono',monospace] text-[14px] font-semibold text-[#22272B] dark:text-[#E6EDF2] truncate"
+              >
+                {{ formatarMoeda(selecionada.valorAprovado) }}
+              </strong>
+              <small class="text-[12px] text-[#5B6670] dark:text-[#9AA7B2] truncate">
+                Solicitação {{ selecionada.codigoSolicitacao }}
+              </small>
+            </div>
+          </section>
+
+          <section
+            aria-label="Condições editáveis da ordem"
+            class="p-3.5 rounded-[10px] border border-[#22272B]/10 dark:border-white/10 bg-white/85 dark:bg-white/5"
+          >
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span
+                  class="w-[25px] h-[25px] rounded-[7px] bg-[#55D8F2]/15 text-[#0B7A99] dark:text-[#55D8F2] font-['JetBrains_Mono',monospace] text-[12px] font-bold grid place-items-center"
+                >
+                  01
+                </span>
+                <div class="flex flex-col">
+                  <strong class="text-[14px] font-semibold text-[#22272B] dark:text-[#E6EDF2]">
+                    Condições da ordem
+                  </strong>
+                  <small class="text-[12px] text-[#5B6670] dark:text-[#9AA7B2]">
+                    Revise os dados antes do envio
+                  </small>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                [disabled]="salvando()"
+                (click)="salvarAlteracoes()"
+                class="text-[#0B7A99] dark:text-[#55D8F2] text-[13px] font-bold hover:underline cursor-pointer disabled:opacity-55"
+              >
+                {{ salvando() ? 'Salvando…' : 'Salvar alterações' }}
+              </button>
+            </div>
+
+            <div
+              class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[1.35fr_1fr_0.7fr_0.7fr_0.85fr] gap-2.5"
+            >
+              <label class="flex flex-col min-w-0">
+                <span class="mb-1 text-[12px] font-medium text-[#5B6670] dark:text-[#9AA7B2]">
+                  Contato do fornecedor
+                </span>
+                <input
+                  type="text"
+                  [value]="contatoEdicao()"
+                  (input)="contatoEdicao.set($any($event.target).value)"
+                  class="h-[36px] px-2.5 rounded-lg border border-[#22272B]/15 dark:border-white/15 bg-white dark:bg-[#161E23] text-[#22272B] dark:text-[#E6EDF2] text-[13px] focus:outline-none focus:border-[#0B7A99] dark:focus:border-[#55D8F2]"
+                />
+              </label>
+
+              <label class="flex flex-col min-w-0">
+                <span class="mb-1 text-[12px] font-medium text-[#5B6670] dark:text-[#9AA7B2]">
+                  Condição de pagamento
+                </span>
+                <select
+                  [value]="condicaoPagamentoEdicao()"
+                  (change)="condicaoPagamentoEdicao.set($any($event.target).value)"
+                  class="h-[36px] px-2.5 rounded-lg border border-[#22272B]/15 dark:border-white/15 bg-white dark:bg-[#161E23] text-[#22272B] dark:text-[#E6EDF2] text-[13px] focus:outline-none focus:border-[#0B7A99] dark:focus:border-[#55D8F2]"
+                >
+                  <option value="30 dias após emissão">30 dias após emissão</option>
+                  <option value="À vista">À vista</option>
+                  <option value="45 dias">45 dias</option>
+                  <option value="28 / 56 dias">28 / 56 dias</option>
+                </select>
+              </label>
+
+              <label class="flex flex-col min-w-0">
+                <span class="mb-1 text-[12px] font-medium text-[#5B6670] dark:text-[#9AA7B2]">
+                  Frete
+                </span>
+                <div
+                  class="flex items-center h-[36px] px-2.5 rounded-lg border border-[#22272B]/15 dark:border-white/15 bg-white dark:bg-[#161E23] focus-within:border-[#0B7A99] dark:focus-within:border-[#55D8F2]"
+                >
+                  <span
+                    class="mr-1.5 font-['JetBrains_Mono',monospace] text-[12px] text-[#5B6670] dark:text-[#9AA7B2]"
+                  >
+                    R$
+                  </span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="10"
+                    [value]="freteEdicao()"
+                    (input)="atualizarFrete($any($event.target).value)"
+                    class="w-full min-w-0 bg-transparent font-['JetBrains_Mono',monospace] text-[13px] text-[#22272B] dark:text-[#E6EDF2] focus:outline-none"
+                  />
+                </div>
+              </label>
+
+              <label class="flex flex-col min-w-0">
+                <span class="mb-1 text-[12px] font-medium text-[#5B6670] dark:text-[#9AA7B2]">
+                  Desconto
+                </span>
+                <div
+                  class="flex items-center h-[36px] px-2.5 rounded-lg border border-[#22272B]/15 dark:border-white/15 bg-white dark:bg-[#161E23] focus-within:border-[#0B7A99] dark:focus-within:border-[#55D8F2]"
+                >
+                  <span
+                    class="mr-1.5 font-['JetBrains_Mono',monospace] text-[12px] text-[#5B6670] dark:text-[#9AA7B2]"
+                  >
+                    R$
+                  </span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="10"
+                    [value]="descontoEdicao()"
+                    (input)="atualizarDesconto($any($event.target).value)"
+                    class="w-full min-w-0 bg-transparent font-['JetBrains_Mono',monospace] text-[13px] text-[#22272B] dark:text-[#E6EDF2] focus:outline-none"
+                  />
+                </div>
+              </label>
+
+              <label class="flex flex-col min-w-0">
+                <span class="mb-1 text-[12px] font-medium text-[#5B6670] dark:text-[#9AA7B2]">
+                  Previsão de entrega
+                </span>
+                <input
+                  type="text"
+                  [value]="previsaoEntregaEdicao()"
+                  (input)="previsaoEntregaEdicao.set($any($event.target).value)"
+                  class="h-[36px] px-2.5 rounded-lg border border-[#22272B]/15 dark:border-white/15 bg-white dark:bg-[#161E23] font-['JetBrains_Mono',monospace] text-[#22272B] dark:text-[#E6EDF2] text-[13px] focus:outline-none focus:border-[#0B7A99] dark:focus:border-[#55D8F2]"
+                />
+              </label>
+            </div>
+          </section>
+
+          <section
+            aria-label="Itens do pedido e resposta do fornecedor"
+            class="p-3.5 rounded-[10px] border border-[#22272B]/10 dark:border-white/10 bg-white/85 dark:bg-white/5 overflow-x-auto"
+          >
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span
+                  class="w-[25px] h-[25px] rounded-[7px] bg-[#55D8F2]/15 text-[#0B7A99] dark:text-[#55D8F2] font-['JetBrains_Mono',monospace] text-[12px] font-bold grid place-items-center"
+                >
+                  02
+                </span>
+                <div class="flex flex-col">
+                  <strong class="text-[14px] font-semibold text-[#22272B] dark:text-[#E6EDF2]">
+                    Itens do pedido
+                  </strong>
+                  <small class="text-[12px] text-[#5B6670] dark:text-[#9AA7B2]">
+                    {{ selecionada.itens.length }}
+                    {{ selecionada.itens.length === 1 ? 'item' : 'itens' }} ·
+                    {{ totalUnidadesPedido() }} unidades
+                  </small>
+                </div>
+              </div>
+            </div>
+
+            <div class="min-w-[580px]">
+              <div
+                class="grid grid-cols-[1.65fr_0.45fr_0.7fr_0.75fr_1.15fr] items-center gap-3 min-h-[30px] px-2.5 rounded-md bg-[#EEF1F4] dark:bg-[#1E272D] font-['JetBrains_Mono',monospace] text-[11px] font-semibold tracking-[0.5px] uppercase text-[#5B6670] dark:text-[#9AA7B2]"
+              >
+                <span>ITEM</span>
+                <span>QTD.</span>
+                <span>VALOR UNIT.</span>
+                <span>TOTAL</span>
+                <span>RESPOSTA DO FORNECEDOR</span>
+              </div>
+
+              @for (item of selecionada.itens; track item.id) {
+                <div
+                  class="grid grid-cols-[1.65fr_0.45fr_0.7fr_0.75fr_1.15fr] items-center gap-3 min-h-[56px] px-2.5 py-2 border-b last:border-b-0 border-[#22272B]/10 dark:border-white/10 text-[13px]"
+                >
+                  <div class="flex flex-col min-w-0">
+                    <strong class="font-semibold text-[#22272B] dark:text-[#E6EDF2] truncate">
+                      {{ item.nome }}
+                    </strong>
+                    <small class="mt-0.5 text-[12px] text-[#5B6670] dark:text-[#9AA7B2] truncate">
+                      {{ item.detalhe }}
+                    </small>
+                  </div>
+
+                  <span
+                    class="font-['JetBrains_Mono',monospace] text-[#5B6670] dark:text-[#9AA7B2]"
+                  >
+                    {{ item.quantidade }} {{ item.unidade }}
+                  </span>
+
+                  <span
+                    class="font-['JetBrains_Mono',monospace] text-[#5B6670] dark:text-[#9AA7B2]"
+                  >
+                    {{ formatarMoeda(item.valorUnitario) }}
+                  </span>
+
+                  <strong
+                    class="font-['JetBrains_Mono',monospace] font-semibold text-[#22272B] dark:text-[#E6EDF2]"
+                  >
+                    {{ formatarMoeda(item.valorTotal) }}
+                  </strong>
+
+                  <div [class]="classesRespostaItem(item.statusResposta)">
+                    <span
+                      [class]="classesPontoResposta(item.statusResposta)"
+                      aria-hidden="true"
+                    ></span>
+                    <span>{{ item.tituloResposta }}</span>
+                    <small
+                      class="mt-0.5 font-normal text-[12px] text-[#5B6670] dark:text-[#9AA7B2] truncate"
+                    >
+                      {{ item.detalheResposta }}
+                    </small>
+                  </div>
+                </div>
+              }
+            </div>
+          </section>
+        </div>
+
+        <footer
+          class="shrink-0 min-h-[52px] px-4 py-2 border-t border-[#22272B]/10 dark:border-white/10 bg-white dark:bg-[#161E23] flex flex-wrap items-center justify-end gap-6"
+        >
+          <div class="flex flex-col">
+            <span
+              class="font-['JetBrains_Mono',monospace] text-[11px] font-semibold tracking-[0.55px] uppercase text-[#5B6670] dark:text-[#9AA7B2]"
+            >
+              SUBTOTAL
+            </span>
+            <strong
+              class="font-['JetBrains_Mono',monospace] text-[14px] font-semibold text-[#22272B] dark:text-[#E6EDF2]"
+            >
+              {{ formatarMoeda(selecionada.subtotal) }}
+            </strong>
+          </div>
+
+          @if (freteEdicao() > 0) {
+            <div class="flex flex-col">
+              <span
+                class="font-['JetBrains_Mono',monospace] text-[11px] font-semibold tracking-[0.55px] uppercase text-[#5B6670] dark:text-[#9AA7B2]"
+              >
+                FRETE
+              </span>
+              <strong
+                class="font-['JetBrains_Mono',monospace] text-[14px] font-semibold text-[#22272B] dark:text-[#E6EDF2]"
+              >
+                + {{ formatarMoeda(freteEdicao()) }}
+              </strong>
+            </div>
+          }
+
+          <div class="flex flex-col">
+            <span
+              class="font-['JetBrains_Mono',monospace] text-[11px] font-semibold tracking-[0.55px] uppercase text-[#5B6670] dark:text-[#9AA7B2]"
+            >
+              DESCONTO
+            </span>
+            <strong
+              class="font-['JetBrains_Mono',monospace] text-[14px] font-semibold text-[#13805E] dark:text-[#5EE3B4]"
+            >
+              − {{ formatarMoeda(descontoEdicao()) }}
+            </strong>
+          </div>
+
+          <div
+            class="flex flex-col min-w-[130px] pl-5 border-l border-[#22272B]/10 dark:border-white/10"
+          >
+            <span
+              class="font-['JetBrains_Mono',monospace] text-[11px] font-semibold tracking-[0.55px] uppercase text-[#5B6670] dark:text-[#9AA7B2]"
+            >
+              TOTAL DA ORDEM
+            </span>
+            <strong
+              class="font-['JetBrains_Mono',monospace] text-[15px] font-bold text-[#0B7A99] dark:text-[#55D8F2]"
+            >
+              {{ formatarMoeda(totalCalculado()) }}
+            </strong>
+          </div>
+        </footer>
+      </article>
+    } @else {
+      <div class="min-h-0 flex flex-col items-center justify-center gap-2 rounded-[14px] border border-dashed border-[#22272B]/15 dark:border-white/10 p-10 text-center text-[#5B6670] dark:text-[#9AA7B2]">
+        <strong class="text-[#22272B] dark:text-[#E6EDF2] font-medium">Nenhuma ordem de compra ainda</strong>
+        <span>As ordens aparecem aqui quando uma solicitação aprovada vira OC.</span>
+      </div>
+    }
+  </section>
+</div>
