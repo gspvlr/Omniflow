@@ -59,7 +59,7 @@
                 <td>
                   @if (f.categoria) { <span class="frn-categoria"><of-icone nome="etiqueta" /> {{ f.categoria }}</span> } @else { <span class="frn-sub">—</span> }
                 </td>
-                <td class="mono frn-opcional frn-nowrap">{{ formatarDocumento(f.documento) }}</td>
+                <td class="codigo frn-opcional frn-nowrap">{{ formatarDocumento(f.documento) }}</td>
                 <td class="frn-opcional">
                   <span class="frn-nome">{{ f.contato || '—' }}</span>
                   <span class="frn-sub num">{{ f.telefone ? formatarTelefone(f.telefone) : f.email || '' }}</span>
@@ -94,7 +94,7 @@
         <div class="form-grade">
           <label class="campo obrigatorio fg-2" [class.invalido]="invalido('documento')">
             <span>CPF ou CNPJ</span>
-            <input formControlName="documento" class="mono" inputmode="numeric" placeholder="Só os números" (input)="mascarar('documento', $event)" />
+            <input formControlName="documento" class="codigo" inputmode="numeric" placeholder="Só os números" (input)="mascarar('documento', $event)" />
             @if (erro('documento')) { <small class="erro-campo">{{ erro('documento') }}</small> }
           </label>
           <label class="campo obrigatorio fg-4" [class.invalido]="invalido('razaoSocial')">
@@ -108,7 +108,7 @@
           </label>
           <label class="campo fg-2" [class.invalido]="invalido('inscricaoEstadual')">
             <span>Inscrição estadual</span>
-            <input formControlName="inscricaoEstadual" class="mono" maxlength="20" autocomplete="off" placeholder="Ou ISENTO" />
+            <input formControlName="inscricaoEstadual" class="codigo" maxlength="20" autocomplete="off" placeholder="Ou ISENTO" />
             @if (erro('inscricaoEstadual')) { <small class="erro-campo">{{ erro('inscricaoEstadual') }}</small> }
           </label>
         </div>
@@ -176,7 +176,7 @@
           <span class="frn-previa-avatar">{{ (p.nomeFantasia || p.razaoSocial || '?').charAt(0).toUpperCase() }}</span>
           <div>
             <strong>{{ p.nomeFantasia || p.razaoSocial || 'Nome do fornecedor' }}</strong>
-            <span class="mono">{{ p.documento ? formatarDocumento(p.documento) : 'CPF ou CNPJ' }}</span>
+            <span class="codigo">{{ p.documento ? formatarDocumento(p.documento) : 'CPF ou CNPJ' }}</span>
           </div>
         </div>
         @if (p.categoria) { <span class="frn-categoria"><of-icone nome="etiqueta" /> {{ p.categoria }}</span> }

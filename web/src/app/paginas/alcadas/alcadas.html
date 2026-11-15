@@ -12,7 +12,7 @@
       <of-filtro-busca placeholder="Buscar aprovador, login, departamento ou filial" [(valor)]="busca" />
       <span class="alc-chips">
         <of-barra-filtros chave="cadastros.alcadas" [podeLimpar]="temFiltro()" (limpar)="limparFiltros()">
-          <of-filtro-chip chave="departamento" rotulo="Departamento" icone="camadas" dica="Área que pediu a compra" [resumo]="resumo(opcoesDepartamento(), departamentos())" (limpar)="departamentos.set([])">
+          <of-filtro-chip chave="departamento" rotulo="Departamento" icone="camadas" dica="Onde a alçada vale" [resumo]="resumo(opcoesDepartamento(), departamentos())" (limpar)="departamentos.set([])">
             <of-filtro-opcoes [opcoes]="opcoesDepartamento()" [(marcados)]="departamentos" />
           </of-filtro-chip>
           <of-filtro-chip chave="filial" rotulo="Filial" icone="predio" dica="Unidade da empresa" [resumo]="resumo(opcoesFilial(), filiais())" (limpar)="filiais.set([])">
@@ -83,7 +83,7 @@
 </section>
 
 <of-dialogo [titulo]="aberto() ? 'Alçadas de ' + aberto()!.nome : 'Aprovador'"
-  [subtitulo]="aberto() ? detalheAprovador(aberto()!.idUsuario, aberto()!.regras.length) : null" [medio]="true" [aberto]="!!aberto()" (fechado)="idAberto.set(null)">
+  [subtitulo]="aberto() ? detalheAprovador(aberto()!.idUsuario) : null" [medio]="true" [aberto]="!!aberto()" (fechado)="idAberto.set(null)">
   @if (aberto(); as a) {
     <div class="alc-faixa">
       <div><small>Teto máximo</small><span><b class="num">{{ moeda(a.teto) }}</b> @if (menorValor(a) !== a.teto) { <em>menor: {{ moeda(menorValor(a)) }}</em> }</span></div>
@@ -104,8 +104,6 @@
           @if (aberta) {
             <div class="alc-regra-detalhe">
               <dl>
-                <div><dt>Departamento</dt><dd>{{ r.departamento }}</dd></div>
-                <div><dt>Filial</dt><dd>{{ r.filial }}</dd></div>
                 <div><dt>Última atualização</dt><dd class="num">{{ (r.dataEdicao ?? r.dataCriacao) | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
               </dl>
               <div class="alc-regra-acoes">
@@ -143,7 +141,7 @@
   </ng-container>
 </of-dialogo>
 
-<of-dialogo titulo="Editar alçada" [subtitulo]="editando() ? editando()!.usuario + ' · ' + editando()!.departamento + ' · ' + editando()!.filial : null" [medio]="true"
+<of-dialogo titulo="Editar alçada" [medio]="true"
   [aberto]="!!editando()" (fechado)="editando.set(null)">
   @if (editando(); as r) {
     <section class="alc-sec">

@@ -19,7 +19,7 @@
     </div>
     <div class="ini-acoes">
       @if (veOutros()) {
-        <div class="ini-escopo" role="radiogroup" aria-label="De quem são as solicitações">
+        <div class="escopo" role="radiogroup" aria-label="De quem são as solicitações">
           <button type="button" role="radio" [attr.aria-checked]="escopo() === 'minhas'" (click)="escopo.set('minhas')">Minhas</button>
           <button type="button" role="radio" [attr.aria-checked]="escopo() === 'todas'" (click)="escopo.set('todas')">Todas que vejo</button>
         </div>
@@ -120,7 +120,7 @@
                   <ul class="ini-lista">
                     @for (x of prazosSemana(); track x.s.id) {
                       <li><button type="button" class="ini-item" (click)="abrirSolicitacao(x.s.id)">
-                        <span class="ini-item-texto"><small class="mono">{{ numeroSc(x.s.numero) }}</small>{{ x.s.titulo }}</span>
+                        <span class="ini-item-texto"><small class="codigo">{{ numeroSc(x.s.numero) }}</small>{{ x.s.titulo }}</span>
                         <span class="ini-prazo" [class.ini-prazo-vencido]="x.dias < 0" [class.ini-prazo-perto]="x.dias >= 0 && x.dias <= 1">
                           {{ x.dias < 0 ? 'há ' + -x.dias + 'd' : x.dias === 0 ? 'hoje' : x.dias === 1 ? 'amanhã' : 'em ' + x.dias + 'd' }}
                         </span>
@@ -159,7 +159,7 @@
                   <ul class="ini-lista">
                     @for (o of ultimasOrdens(); track o.id) {
                       <li><button type="button" class="ini-item" (click)="abrirSolicitacao(o.idSolicitacao)">
-                        <span class="ini-item-texto"><small class="mono">{{ numeroOc(o.numero) }}</small>{{ o.fornecedor }}</span>
+                        <span class="ini-item-texto"><small class="codigo">{{ numeroOc(o.numero) }}</small>{{ o.fornecedor }}</span>
                         <span class="ini-item-valor num">{{ moeda(o.valorTotal) }}</span>
                         <of-selo-situacao tipo="ordem" [situacao]="o.situacao" />
                       </button></li>
@@ -215,7 +215,6 @@
       <div class="ini-vazio">
         <of-icone nome="grade" />
         <strong>Seu painel está vazio</strong>
-        <span>Adicione os elementos que você quer acompanhar.</span>
         <div>
           <button type="button" class="btn btn-primario" (click)="catalogoAberto.set(true)"><of-icone nome="mais" /> Adicionar elemento</button>
           <button type="button" class="btn" (click)="restaurar()"><of-icone nome="restaurar" /> Usar o padrão</button>
@@ -252,7 +251,7 @@
   <ul class="ini-lista">
     @for (s of itens; track s.id) {
       <li><button type="button" class="ini-item" (click)="abrirSolicitacao(s.id)">
-        <span class="ini-item-texto"><small class="mono">{{ numeroSc(s.numero) }}</small>{{ s.titulo }}</span>
+        <span class="ini-item-texto"><small class="codigo">{{ numeroSc(s.numero) }}</small>{{ s.titulo }}</span>
         <of-selo-situacao [situacao]="s.situacao" />
       </button></li>
     }

@@ -231,7 +231,7 @@ export class Inicio implements OnInit {
     this.favoritos.pendencias().then(p => this.pendencias.set(p)).catch(() => this.pendencias.set([]));
     this.departamentos.listar().then(lista => this.orcamentos.set(new Map(lista.filter(d => d.orcamentoMensal).map(d => [d.id, d.orcamentoMensal!])))).catch(() => {});
     const [solicitacoes, ordens] = await Promise.allSettled([
-      firstValueFrom(this.http.get<SolicitacaoResumo[]>(`${API}/solicitacoes`)),
+      firstValueFrom(this.http.get<SolicitacaoResumo[]>(`${API}/solicitacoes`, { params: { todas: true } })),
       firstValueFrom(this.http.get<OrdemResumo[]>(`${API}/ordens`)),
     ]);
     if (solicitacoes.status === 'fulfilled') this.solicitacoes.set(solicitacoes.value);

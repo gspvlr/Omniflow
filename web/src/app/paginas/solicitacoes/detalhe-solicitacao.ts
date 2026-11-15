@@ -112,6 +112,7 @@ export class DetalheSolicitacao {
   readonly abaInicial = input<AbaDetalhe>('resumo');
   readonly decisao = input<DecisaoPendente | null>(null);
   readonly rota = input<EtapaAprovacao[]>([]);
+  protected readonly aprovadorPendente = computed(() => this.rota().find(e => e.situacao === 'P')?.aprovador ?? null);
   protected readonly fotoAberta = signal<SolicitacaoItem | null>(null);
   readonly acao = output<AcaoDetalhe>();
   readonly naoLidasMudou = output<number>();
@@ -219,7 +220,7 @@ export class DetalheSolicitacao {
 
   protected readonly valor = computed(() => this.escolhida()?.valorTotal ?? this.propostas().find(p => p.menorValor)?.valorTotal ?? null);
 
-  protected readonly alerta = computed<{ tom: 'erro' | 'atencao' | 'acao'; titulo: string; texto: string; botao?: AcaoDetalhe } | null>(() => {
+  protected readonly alerta = computed<{ tom: 'erro' | 'atencao' | 'acao'; titulo: string; texto?: string; botao?: AcaoDetalhe } | null>(() => {
     const s = this.solicitacao();
     const d = this.decisao();
     if (d && s.situacao === 'E') {
@@ -239,9 +240,9 @@ export class DetalheSolicitacao {
     if (s.situacao === 'R') return { tom: 'acao', titulo: 'Ainda é um rascunho', texto: 'Ninguém vê esta solicitação até você enviar para cotação.', botao: 'enviar' };
     const atraso = this.atraso();
     if (atraso > 0 && ABERTAS.includes(s.situacao)) {
-      return { tom: 'erro', titulo: `Prazo vencido há ${atraso} ${atraso === 1 ? 'dia' : 'dias'}`, texto: 'A data de necessidade já passou. Combine com o comprador pela conversa.' };
+      return { tom: 'erro', titulo: `Prazo vencido há ${atraso} ${atraso === 1 ? 'dia' : 'dias'}`, texto: 'Combine com o comprador pela conversa.' };
     }
-    if (atraso === 0 && ABERTAS.includes(s.situacao)) return { tom: 'atencao', titulo: 'Vence hoje', texto: 'A data de necessidade é hoje.' };
+    if (atraso === 0 && ABERTAS.includes(s.situacao)) return { tom: 'atencao', titulo: 'Vence hoje' };
     return null;
   });
 

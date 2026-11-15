@@ -67,7 +67,13 @@ export class Solicitacoes implements OnInit {
   protected readonly resumo = resumoOpcoes;
   protected readonly opcoesPrioridade: OpcaoFiltro[] = Object.entries(prioridades).map(([id, texto]) => ({ id, texto }));
 
-  protected readonly lista = signal<SolicitacaoResumo[]>([]);
+  private readonly recebidas = signal<SolicitacaoResumo[]>([]);
+  private readonly eu = computed(() => this.auth.usuario()?.id ?? 0);
+  protected readonly veOutros = computed(() => this.recebidas().some(s => s.idSolicitante !== this.eu()));
+  protected readonly escopoEscolhido = signal<'minhas' | 'todas' | null>(null);
+  protected readonly escopo = computed(() => this.escopoEscolhido() ?? (this.recebidas().some(s => s.idSolicitante === this.eu()) ? 'minhas' : 'todas'));
+  protected readonly lista = computed(() => (this.escopo() === 'minhas' ? this.recebidas().filter(s => s.idSolicitante === this.eu()) : this.recebidas()));
+  protected readonly tituloPagina = computed(() => (this.escopo() === 'minhas' ? 'Minhas solicitações' : 'Solicitações'));
   protected readonly carregando = signal(true);
   protected readonly busca = signal('');
   protected readonly filtroDepartamentos = signal<string[]>([]);
@@ -102,7 +108,7 @@ export class Solicitacoes implements OnInit {
       noPeriodo(s.dataCriacao, this.periodo()));
   });
   protected readonly abas = computed<Aba[]>(() =>
-    visoes.map(v => ({ id: v.id, rotulo: v.rotulo, destaque: v.destaque, quantidade: this.base().filter(s => !v.situacoes || v.situacoes.includes(s.situacao)).length })));
+    visoes.map(v => ({ id: v.id, rotulo: v.id === 'decidir' && this.escopo() === 'todas' ? 'Aguardando escolha' : v.rotulo, destaque: v.destaque, quantidade: this.base().filter(s => !v.situacoes || v.situacoes.includes(s.situacao)).length })));
   protected readonly aba = computed(() =>
     this.escolhida() ?? this.visao() ?? (this.lista().some(s => s.situacao === 'S') ? 'decidir' : 'todas'));
   protected readonly filtrada = computed(() => {
@@ -127,9 +133,9 @@ export class Solicitacoes implements OnInit {
   protected readonly salvando = signal(false);
   protected readonly erros = signal<Record<string, string>>({});
   protected readonly etapasForm = [
-    { n: 1, titulo: 'Identificação', descricao: 'O quê, para quando e onde' },
-    { n: 2, titulo: 'Itens', descricao: 'O que comprar e quanto' },
-    { n: 3, titulo: 'Revisão', descricao: 'Conferir e enviar' },
+    { n: 1, titulo: 'Identificação' },
+    { n: 2, titulo: 'Itens' },
+    { n: 3, titulo: 'Revisão' },
   ];
   protected readonly etapa = signal(1);
   protected readonly etapaMaxima = signal(1);
@@ -203,7 +209,7 @@ export class Solicitacoes implements OnInit {
   protected async carregar(): Promise<void> {
     this.carregando.set(true);
     try {
-      this.lista.set(await this.servico.listar(''));
+      this.recebidas.set(await this.servico.listar('', true));
       this.carregarNaoLidas();
     } catch (erro) {
       this.avisos.erro(erro);
@@ -250,7 +256,7 @@ export class Solicitacoes implements OnInit {
 
   protected readonly dadosExportacao = (): Exportacao => ({
     nome: `solicitacoes-${this.aba()}`,
-    titulo: `Minhas solicitações · ${this.abas().find(a => a.id === this.aba())?.rotulo ?? ''}`,
+    titulo: `${this.tituloPagina()} · ${this.abas().find(a => a.id === this.aba())?.rotulo ?? ''}`,
     cabecalhos: ['Número', 'Título', 'Departamento', 'Filial', 'Prioridade', 'Necessidade', 'Criada em', 'Situação'],
     linhas: (this.modo() === 'quadro' ? this.base() : this.filtrada()).map(s => [numeroSc(s.numero), s.titulo, s.departamento, s.filial, prioridades[s.prioridade],
       s.dataNecessidade?.slice(0, 10).split('-').reverse().join('/'), s.dataCriacao.slice(0, 10).split('-').reverse().join('/'), situacoesSolicitacao[s.situacao]?.rotulo ?? s.situacao]),

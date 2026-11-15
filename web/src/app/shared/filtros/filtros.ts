@@ -1,4 +1,4 @@
-import { ApplicationRef, Component, computed, DestroyRef, effect, ElementRef, forwardRef, inject, input, model, output, signal, untracked } from '@angular/core';
+import { afterNextRender, ApplicationRef, Component, computed, DestroyRef, effect, ElementRef, forwardRef, inject, Injector, input, model, output, signal, untracked } from '@angular/core';
 import { PreferenciasService } from '../../core/preferencias';
 import { CampoData } from '../campo-data';
 import { caixaSemZoom, telaSemZoom } from '../../core/aparencia';
@@ -134,6 +134,7 @@ export class FiltroChip {
   readonly chamado = signal(false);
   protected readonly posicao = signal({ top: 0, left: 0 });
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
   protected readonly visivel = computed(() => !this.barra || !this.chave() || this.barra.naBarra(this) || !!this.resumo() || this.chamado());
 
   constructor() {
@@ -143,12 +144,16 @@ export class FiltroChip {
   }
 
   abrir(chamado = true): void {
-    const caixa = caixaSemZoom(this.host);
-    const tela = telaSemZoom().largura;
-    const largura = tela <= 700 ? tela - 32 : 300;
-    this.posicao.set({ top: caixa.bottom + 6, left: Math.max(16, Math.min(caixa.left, tela - largura - 16)) });
     if (chamado) this.chamado.set(true);
-    this.aberto.set(true);
+    const posicionar = () => {
+      const caixa = caixaSemZoom(this.host);
+      const tela = telaSemZoom().largura;
+      const largura = tela <= 700 ? tela - 32 : 300;
+      this.posicao.set({ top: caixa.bottom + 6, left: Math.max(16, Math.min(caixa.left, tela - largura - 16)) });
+      this.aberto.set(true);
+    };
+    if (this.host.getClientRects().length) posicionar();
+    else afterNextRender({ read: posicionar }, { injector: this.injector });
   }
 
   protected fechar(): void {

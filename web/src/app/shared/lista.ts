@@ -151,7 +151,7 @@ Auto mostra exatamente as linhas que cabem na tela, sem rolagem.">
           <button type="button" class="pgn-btn" aria-label="Página anterior" [disabled]="atual() === 1" (click)="pagina.set(atual() - 1)"><of-icone nome="esquerda" /></button>
           @for (p of botoes(); track $index) {
             @if (p === 0) { <span class="pgn-gap">…</span> }
-            @else { <button type="button" class="pgn-btn mono" [class.pgn-atual]="p === atual()" [attr.aria-current]="p === atual() ? 'page' : null" (click)="pagina.set(p)">{{ p }}</button> }
+            @else { <button type="button" class="pgn-btn codigo" [class.pgn-atual]="p === atual()" [attr.aria-current]="p === atual() ? 'page' : null" (click)="pagina.set(p)">{{ p }}</button> }
           }
           <button type="button" class="pgn-btn" aria-label="Próxima página" [disabled]="atual() === paginas()" (click)="pagina.set(atual() + 1)"><of-icone nome="direita" /></button>
         </span>

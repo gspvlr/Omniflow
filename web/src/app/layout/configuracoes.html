@@ -58,7 +58,7 @@
                     </div>
                   </div>
                 </div>
-                <div class="cfg-linha"><span class="cfg-rot">Login</span><span class="cfg-valor mono">{{ p.login }}</span></div>
+                <div class="cfg-linha"><span class="cfg-rot">Login</span><span class="cfg-valor codigo">{{ p.login }}</span></div>
                 <div class="cfg-linha">
                   <span class="cfg-rot">E-mail <span class="cfg-ajuda" tabindex="0" data-dica="Para trocar, peça ao administrador em Cadastros › Usuários.">?</span></span>
                   <span class="cfg-valor">{{ p.email }}</span>
@@ -88,7 +88,7 @@
             <section class="cfg-secao">
               <h3>Segurança</h3>
               <div class="cfg-linha">
-                <span class="cfg-rot">Senha <span class="cfg-ajuda" tabindex="0" data-dica="Troque digitando a senha atual ou receba um link no seu e-mail.">?</span></span>
+                <span class="cfg-rot">Senha</span>
                 <div class="cfg-seg" role="group" aria-label="Como trocar a senha">
                   <button type="button" [class.cfg-seg-on]="!porEmail()" [attr.aria-pressed]="!porEmail()" (click)="porEmail.set(false)"><of-icone nome="chave" /> Senha atual</button>
                   <button type="button" [class.cfg-seg-on]="porEmail()" [attr.aria-pressed]="porEmail()" (click)="porEmail.set(true)"><of-icone nome="email" /> Por e-mail</button>
@@ -139,7 +139,7 @@
                 }
               </div>
 
-              <span class="cfg-rot cfg-rot-topo"><span class="cfg-ico"><of-icone nome="recolher" /></span>Posição do menu <span class="cfg-ajuda" tabindex="0" data-dica="Em que lado da tela o menu fica.">?</span></span>
+              <span class="cfg-rot cfg-rot-topo"><span class="cfg-ico"><of-icone nome="recolher" /></span>Posição do menu</span>
               <div class="cfg-cartoes" role="radiogroup" aria-label="Posição do menu">
                 @for (l of lados; track l.id) {
                   <button type="button" role="radio" class="cfg-cartao" [attr.aria-checked]="a.lado === l.id" (click)="aparencia.definir({ lado: l.id })">

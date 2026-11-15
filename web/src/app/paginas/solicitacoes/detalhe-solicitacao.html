@@ -3,9 +3,8 @@
   <header class="dts-topo">
     <div class="dts-titulos">
       <div class="dts-eyebrow">
-        <span class="dts-codigo mono">{{ numeroSc(s.numero) }}</span>
+        <span class="dts-codigo codigo">{{ numeroSc(s.numero) }}</span>
         <of-selo-situacao [situacao]="s.situacao" />
-        <span>{{ s.filial }} · {{ s.departamento }} · {{ s.solicitante }}</span>
       </div>
       <h2>{{ s.titulo }}</h2>
     </div>
@@ -50,7 +49,7 @@
   <nav class="dts-etapas" aria-label="Etapas da solicitação">
     @for (e of etapas(); track e.rotulo; let i = $index) {
       <span class="dts-etapa" [class]="'dts-etapa dts-' + e.estado" [attr.aria-current]="e.estado === 'atual' || e.estado === 'erro' ? 'step' : null">
-        <span class="dts-etapa-n mono">
+        <span class="dts-etapa-n codigo">
           @if (e.estado === 'feita') { <of-icone nome="check" /> } @else { {{ '0' + (i + 1) }} }
         </span>
         <span class="dts-etapa-txt">
@@ -64,7 +63,7 @@
   @if (alerta(); as a) {
     <div class="dts-alerta" [class]="'dts-alerta dts-alerta-' + a.tom" [attr.role]="a.tom === 'erro' ? 'alert' : null">
       <span class="dts-alerta-icone"><of-icone [nome]="a.tom === 'acao' ? 'info-cheio' : 'alerta-cheio'" /></span>
-      <span class="dts-alerta-txt"><strong>{{ a.titulo }}</strong><span>{{ a.texto }}</span></span>
+      <span class="dts-alerta-txt"><strong>{{ a.titulo }}</strong>@if (a.texto) { <span>{{ a.texto }}</span> }</span>
       @if (a.botao; as b) { <button type="button" class="btn btn-primario" (click)="executar(b)">{{ rotulos[b].texto }}</button> }
     </div>
   }
@@ -125,8 +124,7 @@
         <button type="button" role="tab" [class.dts-aba-ativa]="aba() === 'historico'" [attr.aria-selected]="aba() === 'historico'" (click)="aba.set('historico')">
           <of-icone nome="relogio" /> Histórico <span class="dts-n num">{{ historico().length }}</span>
         </button>
-        <button type="button" class="dts-abrir-conversa" aria-haspopup="dialog" (click)="conversaAberta.set(true)"
-          data-dica="Conversa&#10;Abre num painel por cima do card, sem perder o que está aberto">
+        <button type="button" class="dts-abrir-conversa" aria-haspopup="dialog" (click)="conversaAberta.set(true)">
           <of-icone nome="conversa" /> Conversa
           @if (contadorConversa() > 0) { <span class="dts-n dts-n-quente num" [attr.aria-label]="contadorConversa() + ' mensagens não lidas'">{{ contadorConversa() }}</span> }
           <of-icone class="dts-abrir-seta" nome="direita" />
@@ -139,8 +137,7 @@
             <div class="dts-aba-conteudo">
             <div class="dts-blocos">
               <div class="dts-bloco"><span class="dts-bloco-icone"><of-icone nome="seta" /></span><span>Próximo passo</span><b>{{ momento().proximo }}</b></div>
-              <div class="dts-bloco"><span class="dts-bloco-icone"><of-icone nome="usuario" /></span><span>Com quem está</span><b>{{ momento().comQuem(s) }}</b></div>
-              <div class="dts-bloco"><span class="dts-bloco-icone"><of-icone nome="relogio" /></span><span>Na etapa atual</span><b class="num">{{ tempoNaEtapa() }}</b></div>
+              <div class="dts-bloco"><span class="dts-bloco-icone"><of-icone nome="usuario" /></span><span>Com quem está</span><b>{{ s.situacao === 'E' ? (aprovadorPendente() ?? 'Aprovação') : momento().comQuem(s) }}</b></div>
             </div>
             @if (s.motivoEscolha) { <p class="dts-texto"><b>Motivo da escolha:</b> {{ s.motivoEscolha }}</p> }
             @if (rota().length) {
@@ -247,7 +244,7 @@
 <of-painel rotulo="Conversa da solicitação" [aberto]="conversaAberta()" [voltar]="true" [estreito]="true" (fechado)="conversaAberta.set(false)">
   @if (conversaAberta()) {
     <header class="dts-conversa-topo">
-      <span class="dts-codigo mono">{{ numeroSc(s.numero) }}</span>
+      <span class="dts-codigo codigo">{{ numeroSc(s.numero) }}</span>
       <h2>Conversa</h2>
       <p>{{ s.titulo }}</p>
     </header>

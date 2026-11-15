@@ -49,7 +49,7 @@
                   <span class="fil-nome">{{ f.nome }}</span>
                   <span class="fil-sub">{{ f.razaoSocial }}</span>
                 </td>
-                <td class="mono fil-opcional fil-nowrap">{{ formatarCnpj(f.cnpj) }}</td>
+                <td class="codigo fil-opcional fil-nowrap">{{ formatarCnpj(f.cnpj) }}</td>
                 <td>
                   @if (f.cidade) {
                     <span class="fil-nome">{{ f.cidade }}{{ f.uf ? '/' + f.uf : '' }}</span>
@@ -88,7 +88,7 @@
           </label>
           <label class="campo obrigatorio fg-3" [class.invalido]="invalido('cnpj')">
             <span>CNPJ</span>
-            <input formControlName="cnpj" class="mono" inputmode="numeric" placeholder="00.000.000/0000-00" (input)="mascararCnpj($event)" />
+            <input formControlName="cnpj" class="codigo" inputmode="numeric" placeholder="00.000.000/0000-00" (input)="mascararCnpj($event)" />
             @if (erro('cnpj')) { <small class="erro-campo">{{ erro('cnpj') }}</small> }
           </label>
           <label class="campo obrigatorio fg-4" [class.invalido]="invalido('razaoSocial')">
@@ -98,7 +98,7 @@
           </label>
           <label class="campo fg-2" [class.invalido]="invalido('inscricaoEstadual')">
             <span>Inscrição estadual</span>
-            <input formControlName="inscricaoEstadual" class="mono" maxlength="20" autocomplete="off" placeholder="Ou ISENTO" />
+            <input formControlName="inscricaoEstadual" class="codigo" maxlength="20" autocomplete="off" placeholder="Ou ISENTO" />
             @if (erro('inscricaoEstadual')) { <small class="erro-campo">{{ erro('inscricaoEstadual') }}</small> }
           </label>
         </div>
@@ -138,7 +138,7 @@
       <div class="fil-previa-folha">
         <span class="fil-previa-titulo">Faturar e entregar para</span>
         <strong>{{ p.razaoSocial || 'Razão social' }}</strong>
-        <span class="mono">CNPJ {{ p.cnpj ? formatarCnpj(p.cnpj) : '00.000.000/0000-00' }}{{ p.inscricaoEstadual ? ' · IE ' + p.inscricaoEstadual : '' }}</span>
+        <span class="codigo">CNPJ {{ p.cnpj ? formatarCnpj(p.cnpj) : '00.000.000/0000-00' }}{{ p.inscricaoEstadual ? ' · IE ' + p.inscricaoEstadual : '' }}</span>
         <span>{{ linhaEndereco(p) || 'Endereço da filial' }}</span>
         @if (p.emailNf || p.telefone) { <span>{{ p.emailNf }}{{ p.emailNf && p.telefone ? ' · ' : '' }}{{ p.telefone ? formatarTelefone(p.telefone) : '' }}</span> }
         @if (p.instrucoesEntrega) { <span class="fil-previa-obs"><of-icone nome="caminhao" /> {{ p.instrucoesEntrega }}</span> }

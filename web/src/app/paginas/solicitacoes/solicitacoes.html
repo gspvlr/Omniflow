@@ -1,5 +1,11 @@
 <section class="sol surgir">
-  <of-cabecalho eyebrow="Compras" titulo="Minhas solicitações" [modulo]="1">
+  <of-cabecalho eyebrow="Compras" [titulo]="tituloPagina()" [modulo]="1">
+    @if (veOutros()) {
+      <div class="escopo" role="radiogroup" aria-label="De quem são as solicitações">
+        <button type="button" role="radio" [attr.aria-checked]="escopo() === 'minhas'" (click)="escopoEscolhido.set('minhas')">Minhas</button>
+        <button type="button" role="radio" [attr.aria-checked]="escopo() === 'todas'" (click)="escopoEscolhido.set('todas')">Todas que vejo</button>
+      </div>
+    }
     <of-exportar [dados]="dadosExportacao" [desabilitado]="(modo() === 'quadro' ? base() : filtrada()).length === 0" />
     <button type="button" class="btn btn-primario" (click)="novo()"><of-icone nome="mais" /> Nova solicitação</button>
   </of-cabecalho>
@@ -62,7 +68,7 @@
             <tbody>
               @for (s of paginaAtual(); track s.id) {
                 <tr tabindex="0" (click)="abrir(s.id)" (keydown.enter)="abrir(s.id)" (mouseenter)="mostrarPrevia($event, s)" (mouseleave)="esconderPrevia()">
-                  <td class="mono sol-numero sol-c-numero">
+                  <td class="codigo sol-numero sol-c-numero">
                     {{ numeroSc(s.numero) }}
                     <span class="sol-micro">{{ s.dataCriacao | date: 'dd/MM/yyyy' }}</span>
                   </td>
@@ -142,8 +148,8 @@
       @for (e of etapasForm; track e.n) {
         <button type="button" class="asl-etapa" [class.asl-atual]="etapa() === e.n" [class.asl-feita]="e.n < etapa() || (e.n <= etapaMaxima() && e.n !== etapa())"
           [disabled]="e.n > etapaMaxima()" [attr.aria-current]="etapa() === e.n ? 'step' : null" (click)="irPara(e.n)">
-          <span class="asl-n mono">@if (e.n < etapaMaxima() && e.n !== etapa()) { <of-icone nome="check" /> } @else { {{ '0' + e.n }} }</span>
-          <span class="asl-txt"><strong>{{ e.titulo }}</strong><small>{{ e.descricao }}</small></span>
+          <span class="asl-n codigo">@if (e.n < etapaMaxima() && e.n !== etapa()) { <of-icone nome="check" /> } @else { {{ '0' + e.n }} }</span>
+          <span class="asl-txt"><strong>{{ e.titulo }}</strong></span>
         </button>
       }
     </nav>
@@ -221,7 +227,7 @@
               @let ref = referencias(item);
               <div class="asl-item" [formGroupName]="i">
                 <div class="asl-item-linha">
-                  <span class="asl-item-n mono">{{ i + 1 }}</span>
+                  <span class="asl-item-n codigo">{{ i + 1 }}</span>
                   <label class="campo" [class.invalido]="(tentouEtapa() && item.get('descricao')?.invalid) || erro('itens.' + i + '.descricao')">
                     <span class="sr-only">Descrição do item {{ i + 1 }}</span>
                     <input formControlName="descricao" maxlength="250" placeholder="O que comprar, ex.: Monitor 27 polegadas" />
@@ -298,7 +304,7 @@
     </form>
   </div>
   <ng-container rodape>
-    <span class="asl-passo"><span class="asl-passo-n mono">Etapa {{ etapa() }} de 3</span> {{ etapasForm[etapa() - 1].titulo }}</span>
+    <span class="asl-passo"><span class="asl-passo-n codigo">Etapa {{ etapa() }} de 3</span> {{ etapasForm[etapa() - 1].titulo }}</span>
     <button type="button" class="btn btn-fantasma" (click)="formAberto.set(false)">Cancelar</button>
     @if (etapa() > 1) { <button type="button" class="btn" (click)="voltar()"><of-icone nome="esquerda" /> Voltar</button> }
     <button type="button" class="btn" [disabled]="salvando()" (click)="salvar(false)">Salvar rascunho</button>

@@ -89,11 +89,11 @@ export class Usuarios implements OnInit {
   });
 
   protected readonly etapas = [
-    { n: 1, titulo: 'Dados pessoais', dica: 'Nome, CPF e admissão' },
-    { n: 2, titulo: 'Contato e acesso', dica: 'E-mail, login e telefones' },
-    { n: 3, titulo: 'Organização', dica: 'Filial, departamento e gestor' },
-    { n: 4, titulo: 'Permissões', dica: 'Módulos por filial' },
-    { n: 5, titulo: 'Revisão', dica: 'Conferir e salvar' },
+    { n: 1, titulo: 'Dados pessoais' },
+    { n: 2, titulo: 'Contato e acesso' },
+    { n: 3, titulo: 'Organização' },
+    { n: 4, titulo: 'Permissões' },
+    { n: 5, titulo: 'Revisão' },
   ];
   protected readonly etapa = signal(1);
   protected readonly etapaMaxima = signal(1);

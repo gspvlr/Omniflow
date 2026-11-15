@@ -133,6 +133,31 @@ public class OrdensTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Envio_por_whatsapp_gera_link_sem_email_e_fica_no_historico()
+    {
+        var idOrdem = await EmitidaAsync(await AprovadaAsync());
+        var bruno = await api.ClienteAsync("bruno");
+        var antes = api.Emails.Enviados.Count;
+
+        var envio = await (await bruno.PostAsJsonAsync($"/ordens/{idOrdem}/enviar", new { canal = "whatsapp" })).JsonAsync();
+        var token = envio.GetProperty("link").GetString()!.Split('/')[^1];
+
+        Assert.Equal(antes, api.Emails.Enviados.Count);
+        Assert.Equal("F", await SituacaoAsync(idOrdem));
+        Assert.Equal(HttpStatusCode.OK, (await api.CreateClient().GetAsync($"/publico/oc/{token}")).StatusCode);
+
+        var ordem = await (await bruno.GetAsync($"/ordens/{idOrdem}")).JsonAsync();
+        Assert.Equal("Carla Souza", ordem.GetProperty("aprovadoPor").GetString());
+        Assert.False(string.IsNullOrEmpty(ordem.GetProperty("filialCnpj").GetString()));
+
+        var historico = (await (await bruno.GetAsync($"/ordens/{idOrdem}/historico")).JsonAsync()).EnumerateArray().ToList();
+        Assert.Contains(historico, h => (h.GetProperty("detalhes").GetString() ?? "").Contains("WhatsApp"));
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity,
+            (await bruno.PostAsJsonAsync($"/ordens/{idOrdem}/enviar", new { canal = "pombo" })).StatusCode);
+    }
+
+    [Fact]
     public async Task Fornecedor_confirma_tudo_e_o_solicitante_recebe()
     {
         var (idOrdem, token) = await EnviadaAsync();

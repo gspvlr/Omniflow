@@ -34,7 +34,7 @@ import { Icone, iconeModulo, NomeIcone } from '../shared/icone';
     .bst::backdrop { background: rgba(14, 20, 24, .28); backdrop-filter: blur(2px); }
     .bst-campo { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 12px; border-bottom: 1px solid var(--borda); color: var(--tinta-2); font-size: 16px; }
     .bst-campo input { flex: 1; min-width: 0; border: 0; background: none; color: var(--tinta); font: inherit; font-size: 15px; outline: none; }
-    .bst-campo kbd { padding: 2px 6px; border: 1px solid var(--borda-forte); border-radius: 6px; font: 600 11px var(--fonte-mono); color: var(--tinta-2); }
+    .bst-campo kbd { padding: 2px 6px; border: 1px solid var(--borda-forte); border-radius: 6px; font: 600 11px var(--fonte); color: var(--tinta-2); }
     .bst-lista { max-height: 50vh; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; }
     .bst-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--tinta); font: inherit; text-align: left; cursor: pointer; }
     .bst-ativa { background: var(--hover); }

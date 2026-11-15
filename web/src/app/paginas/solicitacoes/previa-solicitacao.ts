@@ -26,14 +26,13 @@ export interface Previa {
   template: `
     @let s = previa().s;
     <div class="prv-topo">
-      <span class="prv-codigo mono">{{ numeroSc(s.numero) }}</span>
+      <span class="prv-codigo codigo">{{ numeroSc(s.numero) }}</span>
       <of-selo-situacao [situacao]="s.situacao" />
     </div>
     <strong class="prv-titulo">{{ s.titulo }}</strong>
     <div class="prv-etapas" aria-hidden="true">
       @for (e of etapas(); track e.rotulo) { <span [class]="'prv-etapa prv-' + e.estado" [title]="e.rotulo"></span> }
     </div>
-    <span class="prv-etapa-atual">{{ etapaAtual() }}</span>
     <dl class="prv-dados">
       <div><dt>Valor</dt><dd class="num">{{ valorTexto(s) }}</dd></div>
       <div><dt>Itens</dt><dd class="num">{{ s.quantidadeItens }}</dd></div>
@@ -44,7 +43,6 @@ export interface Previa {
     @if (naoLidas() > 0) {
       <span class="prv-conversa"><of-icone nome="conversa" /> {{ naoLidas() }} {{ naoLidas() === 1 ? 'mensagem nova' : 'mensagens novas' }}</span>
     }
-    <span class="prv-dica">Clique para abrir o card</span>
   `,
   styles: `
     :host { position: fixed; z-index: 60; width: 320px; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 1px solid var(--borda-forte); border-radius: 14px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); pointer-events: none; animation: prv-entrar .16s cubic-bezier(.2, .9, .3, 1.2) both; transform-origin: 24px 0; }
@@ -58,7 +56,6 @@ export interface Previa {
     .prv-atual { background: var(--acao); }
     .prv-erro { background: var(--erro); }
     .prv-parada { background: var(--borda-forte); }
-    .prv-etapa-atual { margin-top: -4px; font-size: 13px; color: var(--tinta-2); }
     .prv-dados { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin: 2px 0 0; padding-top: 10px; border-top: 1px solid var(--borda); }
     .prv-dados dt { font-size: 12.5px; color: var(--tinta-2); }
     .prv-dados dd { margin: 1px 0 0; font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
@@ -66,7 +63,6 @@ export interface Previa {
     .prv-atrasada { color: var(--erro); }
     .prv-vence { color: var(--atencao); }
     .prv-conversa { display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; border-radius: 8px; background: var(--ciano-fundo); color: var(--acao); font-size: 13.5px; font-weight: 600; }
-    .prv-dica { font-size: 12.5px; color: var(--tinta-2); }
     @keyframes prv-entrar { from { opacity: 0; transform: translateY(6px) scale(.97); } }
     @keyframes prv-entrar-acima { from { opacity: 0; transform: translateY(-6px) scale(.97); } }
     @media (prefers-reduced-motion: reduce) { :host, :host(.prv-acima) { animation: none; } }
@@ -78,11 +74,5 @@ export class PreviaSolicitacao {
   protected readonly numeroSc = numeroSc;
   protected readonly valorTexto = valorTexto;
   protected readonly etapas = computed(() => progressoEtapas(this.previa().s.situacao));
-  protected readonly etapaAtual = computed(() => {
-    const atual = this.etapas().find(e => e.estado === 'atual' || e.estado === 'erro');
-    if (this.previa().s.situacao === 'K') return 'Solicitação cancelada';
-    if (this.previa().s.situacao === 'O') return 'Concluída: ordem de compra emitida';
-    return atual ? `Etapa atual: ${atual.rotulo}` : '';
-  });
   protected readonly prazo = computed(() => prazoDe(this.previa().s));
 }

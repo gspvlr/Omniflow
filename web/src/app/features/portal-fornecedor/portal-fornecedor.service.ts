@@ -1,3 +1,4 @@
+import { formatarCnpj } from '../../shared/formatos';
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -111,15 +112,15 @@ export class PortalFornecedorService {
     );
     return {
       numeroOc: numeroOc(api.numero),
-      empresaCompradora: api.filialRazaoSocial || 'Omniflow Equipamentos Ltda',
+      empresaCompradora: api.filialRazaoSocial || '',
       filial: api.filialNome,
-      cnpjCompradora: api.filialCnpj,
+      cnpjCompradora: formatarCnpj(api.filialCnpj),
       fornecedor: api.fornecedor,
       valorTotalFormatado: moeda.format(api.valorTotal),
       condicaoPagamento:
         [api.condicaoPagamento, api.formaPagamento].filter(Boolean).join(' · ') || 'A combinar',
       previsaoEntrega: api.previsaoEntrega ? this.formatarDataCurta(api.previsaoEntrega) : 'A confirmar',
-      contatoComprador: api.contatoFornecedor || 'Equipe de Compras',
+      contatoComprador: api.contatoFornecedor || '',
       validadeTitulo: `Link válido por mais ${diasRestantes} ${diasRestantes === 1 ? 'dia' : 'dias'}`,
       validadeDetalhe: `Expira em ${this.formatarDataCompleta(api.expiraEm)}`,
       respondida: api.respondida,
@@ -127,7 +128,7 @@ export class PortalFornecedorService {
         id: item.id,
         numero: String(item.sequencia ?? idx + 1).padStart(2, '0'),
         nome: item.descricao,
-        detalhe: item.marcaModelo || 'Conforme especificação da ordem de compra',
+        detalhe: item.marcaModelo || '',
         unidade: `${item.unidade.toUpperCase()}.`,
         quantidadeSolicitada: item.quantidade,
         quantidadeConfirmada: item.quantidadeConfirmada ?? item.quantidade,

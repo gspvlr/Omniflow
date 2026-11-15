@@ -15,13 +15,14 @@ import { Icone } from './icone';
             </div>
             @if (subtitulo()) { <p class="dlg-sub">{{ subtitulo() }}</p> }
           </div>
+          <div class="dlg-acoes"><ng-content select="[acoes]" /></div>
           <button type="button" class="dlg-fechar" aria-label="Fechar" title="Fechar (Esc)" (click)="dialogo.close()"><of-icone nome="x" /></button>
         </header>
         <div class="dlg-conteudo"><ng-content /></div>
         <footer class="dlg-rodape">
           @if (modo() || obrigatorios()) {
             <span class="dlg-meta">
-              @if (modo()) { <span class="dlg-modo mono">{{ modo() }}</span> }
+              @if (modo()) { <span class="dlg-modo codigo">{{ modo() }}</span> }
               @if (obrigatorios()) { <span class="dlg-nota">Campos com <b>*</b> são obrigatórios</span> }
             </span>
           }
@@ -44,6 +45,8 @@ import { Icone } from './icone';
     .dlg-topo h2 { font-size: 17px; font-weight: 650; }
     .dlg-selo { padding: 2px 9px; border-radius: 999px; background: var(--ciano-fundo); color: var(--acao); font-size: 13px; font-weight: 600; white-space: nowrap; }
     .dlg-sub { font-size: 14px; color: var(--tinta-2); }
+    .dlg-acoes { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+    .dlg-acoes:empty { display: none; }
     .dlg-fechar { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border: 1px solid var(--borda-forte); border-radius: 9px; background: transparent; color: var(--tinta-2); font-size: 15px; cursor: pointer; transition: background .15s var(--curva), color .15s var(--curva), border-color .15s var(--curva); }
     .dlg-fechar:hover { background: var(--hover); color: var(--tinta); border-color: var(--tinta-2); }
     .dlg-conteudo { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; scrollbar-width: thin; }
@@ -56,6 +59,9 @@ import { Icone } from './icone';
     @media (max-width: 600px) {
       .dlg, .dlg-medio, .dlg-largo, .dlg-amplo { width: calc(100vw / var(--zoom, 1)); max-height: calc(100dvh / var(--zoom, 1)); height: calc(100dvh / var(--zoom, 1)); border-radius: 0; border: 0; }
       .dlg-nota { display: none; }
+      .dlg-topo { flex-wrap: wrap; }
+      .dlg-titulos { flex: 1; }
+      .dlg-acoes { order: 3; flex: 1 1 100%; justify-content: flex-start; margin-left: 0; }
     }
     @media (prefers-reduced-motion: reduce) { .dlg[open] { animation: none; } }
   `,

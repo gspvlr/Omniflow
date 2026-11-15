@@ -15,7 +15,7 @@
         <of-filtro-chip chave="filial" rotulo="Filial" icone="predio" dica="Unidade da empresa" [resumo]="resumo(opcoesFilial(), filiais())" (limpar)="filiais.set([])">
           <of-filtro-opcoes [opcoes]="opcoesFilial()" [(marcados)]="filiais" />
         </of-filtro-chip>
-        <of-filtro-chip chave="departamento" rotulo="Departamento" icone="camadas" dica="Área que pediu a compra" [resumo]="resumo(opcoesDepartamento(), departamentos())" (limpar)="departamentos.set([])">
+        <of-filtro-chip chave="departamento" rotulo="Departamento" icone="camadas" dica="Onde a pessoa está lotada" [resumo]="resumo(opcoesDepartamento(), departamentos())" (limpar)="departamentos.set([])">
           <of-filtro-opcoes [opcoes]="opcoesDepartamento()" [(marcados)]="departamentos" />
         </of-filtro-chip>
         <of-filtro-chip chave="cargo" rotulo="Cargo" icone="usuario" dica="Função da pessoa" [resumo]="resumo(opcoesCargo(), cargos())" (limpar)="cargos.set([])">
@@ -58,7 +58,7 @@
                   </span>
                 </div>
               </td>
-              <td class="mono usr-opcional">{{ formatarCpf(u.cpf) || '—' }}</td>
+              <td class="codigo usr-opcional">{{ formatarCpf(u.cpf) || '—' }}</td>
               <td class="usr-c-cargo">
                 <span>{{ u.cargo || '—' }}</span>
                 <span class="usr-sub">{{ u.departamento }}</span>
@@ -85,8 +85,8 @@
     @for (e of etapas; track e.n) {
       <button type="button" class="usr-etapa" [class.usr-atual]="etapa() === e.n" [class.usr-feita]="e.n < etapaMaxima() && e.n !== etapa()"
         [disabled]="e.n > etapaMaxima()" [attr.aria-current]="etapa() === e.n ? 'step' : null" (click)="irPara(e.n)">
-        <span class="usr-n mono">@if (e.n < etapaMaxima() && e.n !== etapa()) { <of-icone nome="check" /> } @else { {{ '0' + e.n }} }</span>
-        <span class="usr-etapa-texto"><b>{{ e.titulo }}</b><small>{{ e.dica }}</small></span>
+        <span class="usr-n codigo">@if (e.n < etapaMaxima() && e.n !== etapa()) { <of-icone nome="check" /> } @else { {{ '0' + e.n }} }</span>
+        <span class="usr-etapa-texto"><b>{{ e.titulo }}</b></span>
       </button>
     }
   </nav>
@@ -230,9 +230,9 @@
     <section class="usr-secao">
       <dl class="usr-revisao">
         <div><dt>Nome</dt><dd>{{ form.value.nome || '—' }}</dd></div>
-        <div><dt>CPF</dt><dd class="mono">{{ form.value.cpf || '—' }}</dd></div>
+        <div><dt>CPF</dt><dd class="codigo">{{ form.value.cpf || '—' }}</dd></div>
         <div><dt>E-mail</dt><dd>{{ form.value.email || '—' }}</dd></div>
-        <div><dt>Login</dt><dd class="mono">{{ form.value.login || '—' }}</dd></div>
+        <div><dt>Login</dt><dd class="codigo">{{ form.value.login || '—' }}</dd></div>
         <div><dt>Filial</dt><dd>{{ nomeFilial() }}</dd></div>
         <div><dt>Departamento</dt><dd>{{ nomeDepartamento() }}</dd></div>
         <div><dt>Cargo</dt><dd>{{ form.value.cargo || '—' }}</dd></div>
@@ -260,7 +260,7 @@
         <button type="button" class="btn" (click)="reenviarAcesso(u)">Reenviar acesso</button>
       }
     }
-    <span class="usr-passo"><span class="usr-passo-n mono">Etapa {{ etapa() }} de {{ etapas.length }}</span> {{ etapas[etapa() - 1].titulo }}</span>
+    <span class="usr-passo"><span class="usr-passo-n codigo">Etapa {{ etapa() }} de {{ etapas.length }}</span> {{ etapas[etapa() - 1].titulo }}</span>
     <button type="button" class="btn" (click)="dialogoAberto.set(false)">Cancelar</button>
     @if (etapa() > 1) { <button type="button" class="btn" (click)="irPara(etapa() - 1)"><of-icone nome="esquerda" /> Voltar</button> }
     @if (etapa() < etapas.length && !editando()) {

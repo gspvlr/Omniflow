@@ -63,7 +63,6 @@
 .asl-feita .asl-n { background: var(--ciano-fundo); color: var(--acao); }
 .asl-txt { display: flex; flex-direction: column; min-width: 0; }
 .asl-txt strong { font-size: 14px; font-weight: 600; color: var(--acao); }
-.asl-txt small { font-size: 13px; color: var(--tinta-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .asl-pendencias { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--erro); border-radius: 10px; background: var(--erro-fundo); }
 .asl-pendencias-icone { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--superficie-solida); color: var(--erro); font-size: 17px; }
@@ -112,7 +111,6 @@
   .asl-lado { grid-template-columns: 1fr; }
   .asl-grade { grid-template-columns: 1fr 1fr; }
   .asl-revisao { grid-template-columns: 1fr; }
-  .asl-txt small { display: none; }
 }
 @media (max-width: 600px) {
   .asl-grade, .asl-resumo { grid-template-columns: 1fr; }

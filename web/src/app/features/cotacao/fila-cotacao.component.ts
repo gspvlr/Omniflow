@@ -1,17 +1,27 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { AvisosService } from '../../core/avisos';
+import { Cabecalho } from '../../shared/cabecalho';
+import { contem, FiltroBusca } from '../../shared/filtros/filtros';
+import { Icone } from '../../shared/icone';
+import { Aba, Abas, LinhasQueCabem, pagina, Paginacao, tamanhoPagina } from '../../shared/lista';
 import { CotacaoFilaItem, CotacaoService, TomPrioridade } from './cotacao.service';
 
 export type FiltroFila = 'todas' | 'urgentes';
 
+const SELO_PRIORIDADE: Record<TomPrioridade, string> = {
+  urgent: 'selo selo-erro',
+  high: 'selo selo-atencao',
+  normal: 'selo selo-neutro',
+  low: 'selo selo-neutro',
+};
+
 @Component({
   selector: 'of-fila-cotacao',
   standalone: true,
+  imports: [Cabecalho, Abas, FiltroBusca, Icone, LinhasQueCabem, Paginacao],
   templateUrl: './fila-cotacao.component.html',
+  styleUrl: './fila-cotacao.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {
-    class: 'block h-full max-h-screen w-full overflow-hidden',
-  },
 })
 export class FilaCotacaoComponent implements OnInit {
   private readonly cotacaoService = inject(CotacaoService);
@@ -19,25 +29,33 @@ export class FilaCotacaoComponent implements OnInit {
 
   protected readonly cotacoes = signal<CotacaoFilaItem[]>([]);
   protected readonly filtroAtivo = signal<FiltroFila>('todas');
+  protected readonly busca = signal('');
   protected readonly carregando = signal<boolean>(false);
   protected readonly assumindoId = signal<string | null>(null);
   protected readonly cotacaoSelecionada = signal<CotacaoFilaItem | null>(null);
-
-  protected readonly cotacoesFiltradas = computed(() => {
-    const lista = this.cotacoes();
-    if (this.filtroAtivo() === 'urgentes') {
-      return lista.filter(item => item.tone === 'urgent');
-    }
-    return lista;
-  });
 
   protected readonly totalUrgentes = computed(
     () => this.cotacoes().filter(item => item.tone === 'urgent').length
   );
 
-  protected readonly totalPendentesFormatado = computed(() =>
-    String(this.cotacoes().length).padStart(2, '0')
-  );
+  protected readonly abas = computed<Aba[]>(() => [
+    { id: 'todas', rotulo: 'Todas', quantidade: this.cotacoes().length },
+    { id: 'urgentes', rotulo: 'Urgentes', quantidade: this.totalUrgentes(), destaque: true },
+  ]);
+
+  protected readonly cotacoesFiltradas = computed(() => {
+    const busca = this.busca().trim();
+    const urgentes = this.filtroAtivo() === 'urgentes';
+    return this.cotacoes().filter(item =>
+      (!urgentes || item.tone === 'urgent') &&
+      (!busca || [item.id, item.title, item.summary, item.department].some(t => contem(t, busca))));
+  });
+
+  protected readonly pagina = signal(1);
+  protected readonly porPagina = signal(0);
+  protected readonly linhasAuto = signal(0);
+  protected readonly paginaAtual = computed(() =>
+    pagina(this.cotacoesFiltradas(), this.pagina(), tamanhoPagina(this.porPagina(), this.linhasAuto())));
 
   async ngOnInit(): Promise<void> {
     await this.carregarFila();
@@ -55,8 +73,9 @@ export class FilaCotacaoComponent implements OnInit {
     }
   }
 
-  protected definirFiltro(filtro: FiltroFila): void {
-    this.filtroAtivo.set(filtro);
+  protected definirFiltro(filtro: string): void {
+    this.filtroAtivo.set(filtro as FiltroFila);
+    this.pagina.set(1);
   }
 
   protected selecionarCotacao(item: CotacaoFilaItem): void {
@@ -77,31 +96,7 @@ export class FilaCotacaoComponent implements OnInit {
     }
   }
 
-  protected classesSeloPrioridade(tone: TomPrioridade): string {
-    const base =
-      'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[13px] font-semibold';
-    switch (tone) {
-      case 'urgent':
-        return `${base} border-[#C2374B]/20 bg-[#FBE9EC] dark:bg-[#3A1A20] text-[#C2374B] dark:text-[#FF7A8A]`;
-      case 'high':
-        return `${base} border-[#6B4FC7]/20 bg-[#EFE8FD] dark:bg-[#2A2440] text-[#6B4FC7] dark:text-[#C3A6F7]`;
-      case 'low':
-        return `${base} border-[#22272B]/10 dark:border-white/10 bg-[#EEF1F4] dark:bg-[#1E272D] text-[#5B6670] dark:text-[#9AA7B2]`;
-      default:
-        return `${base} border-[#0B7A99]/20 bg-[#E2F8FD] dark:bg-[#0F2E37] text-[#0B7A99] dark:text-[#55D8F2]`;
-    }
-  }
-
-  protected classesPontoPrioridade(tone: TomPrioridade): string {
-    switch (tone) {
-      case 'urgent':
-        return 'w-1.5 h-1.5 rounded-full bg-[#C2374B] dark:bg-[#FF7A8A]';
-      case 'high':
-        return 'w-1.5 h-1.5 rounded-full bg-[#6B4FC7] dark:bg-[#C3A6F7]';
-      case 'low':
-        return 'w-1.5 h-1.5 rounded-full bg-[#5B6670] dark:bg-[#9AA7B2]';
-      default:
-        return 'w-1.5 h-1.5 rounded-full bg-[#0B7A99] dark:bg-[#55D8F2]';
-    }
+  protected seloPrioridade(tone: TomPrioridade): string {
+    return SELO_PRIORIDADE[tone];
   }
 }

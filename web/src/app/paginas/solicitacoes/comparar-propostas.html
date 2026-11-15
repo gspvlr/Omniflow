@@ -93,7 +93,7 @@
 
   @if (escolhida(); as e) {
     <section class="cmp-escolha surgir">
-      <h3 class="form-titulo"><span class="form-indice">2</span>Quem aprova<small class="num">{{ e.fornecedor }} · {{ e.valorTotal | currency: 'BRL' }}</small></h3>
+      <h3 class="form-titulo"><span class="form-indice">2</span>Quem aprova</h3>
       @if (carregandoElegiveis()) {
         <p class="cmp-aviso">Buscando aprovadores…</p>
       } @else if (elegiveis().length === 0) {

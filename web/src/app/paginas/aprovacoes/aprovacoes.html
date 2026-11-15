@@ -10,7 +10,7 @@
     <div class="apr-filtros">
       <of-filtro-busca placeholder="Buscar número, título, solicitante ou fornecedor" [(valor)]="busca" />
       @if (filtrada().length) {
-        <span class="apr-total num">{{ filtrada().length }} {{ filtrada().length === 1 ? 'solicitação' : 'solicitações' }} · {{ moeda(totalFiltrado()) }}</span>
+        <span class="apr-total num">Total {{ moeda(totalFiltrado()) }}</span>
       }
       <span class="apr-chips">
         <of-barra-filtros chave="compras.aprovacoes" [podeLimpar]="temFiltro()" (limpar)="limparFiltros()">
@@ -60,7 +60,7 @@
               <tr tabindex="0" (click)="abrir(a)" (keydown.enter)="abrir(a)">
                 <td>
                   <span class="apr-titulo">
-                    <small class="mono">{{ numeroSc(a.numero) }}</small>
+                    <small class="codigo">{{ numeroSc(a.numero) }}</small>
                     <strong>{{ a.titulo }}</strong>
                     <small class="apr-quem">{{ a.solicitante }} · {{ a.departamento }}</small>
                   </span>

@@ -1,6 +1,7 @@
 using Dapper;
 using Npgsql;
 using Omniflow.Application.Dtos.Ordens;
+using Omniflow.Application.Dtos.Solicitacoes;
 using Omniflow.Application.Interfaces.Ordens;
 using Omniflow.Domain;
 using Omniflow.Infrastructure.Data.Base;
@@ -18,7 +19,10 @@ public class OrdensRepository(NpgsqlDataSource dataSource) : IOrdensRepository
                o.previsao_entrega, o.data_emissao, o.data_envio_fornecedor, o.data_resposta,
                d.nome AS departamento, o.email_fornecedor, o.contato_fornecedor, o.condicao_pagamento, o.forma_pagamento,
                o.valor_subtotal, o.valor_desconto, o.valor_frete, o.observacao, o.resposta_fornecedor,
-               o.motivo_cancelamento, o.data_recebimento, ur.nome AS recebido_por
+               o.motivo_cancelamento, o.data_recebimento, ur.nome AS recebido_por,
+               fo.razao_social AS razao_social_fornecedor, fo.documento AS documento_fornecedor, fo.telefone AS telefone_fornecedor,
+               f.razao_social AS filial_razao_social, f.cnpj AS filial_cnpj, f.endereco AS filial_endereco,
+               us.nome AS solicitante, ap.nome AS aprovado_por, ap.data_decisao AS data_aprovacao
           FROM cmp_ordem o
           JOIN cmp_solicitacao s ON s.id = o.id_solicitacao
           JOIN ger_filial f ON f.id = o.id_filial
@@ -26,6 +30,13 @@ public class OrdensRepository(NpgsqlDataSource dataSource) : IOrdensRepository
           JOIN cmp_fornecedor fo ON fo.id = o.id_fornecedor
           JOIN ger_usuario uc ON uc.id = o.id_comprador
           LEFT JOIN ger_usuario ur ON ur.id = o.recebido_por
+          JOIN ger_usuario us ON us.id = s.id_solicitante
+          LEFT JOIN LATERAL (SELECT u.nome, a.data_decisao
+                               FROM cmp_aprovacao a
+                               JOIN ger_usuario u ON u.id = coalesce(a.id_decidido_por, a.id_aprovador)
+                              WHERE a.id_solicitacao = s.id AND a.situacao = 'A'
+                              ORDER BY a.nivel DESC
+                              LIMIT 1) ap ON TRUE
         """;
 
     private const string SqlItens = """
@@ -167,9 +178,9 @@ public class OrdensRepository(NpgsqlDataSource dataSource) : IOrdensRepository
         return true;
     }
 
-    public Task<bool> EnviarAsync(long id, char situacaoAtual, string tokenHash, string email, DateTime expiraEm, long idUsuario) =>
+    public Task<bool> EnviarAsync(long id, char situacaoAtual, string tokenHash, string email, DateTime expiraEm, long idUsuario, string detalhes) =>
         TransicionarAsync(id, situacaoAtual, SituacaoOrdem.EnviadaFornecedor, idUsuario,
-            situacaoAtual == SituacaoOrdem.Emitida ? "ENVIO_FORNECEDOR" : "REENVIO_FORNECEDOR", $"Link enviado para {email}",
+            situacaoAtual == SituacaoOrdem.Emitida ? "ENVIO_FORNECEDOR" : "REENVIO_FORNECEDOR", detalhes,
             campos: ", data_envio_fornecedor = now()",
             extras: new { tokenHash, email, expiraEm },
             comandos:
@@ -208,6 +219,18 @@ public class OrdensRepository(NpgsqlDataSource dataSource) : IOrdensRepository
                 """
             ],
             tituloNotificacao: "Ordem de compra cancelada");
+
+    public async Task<IEnumerable<HistoricoDto>> ListarHistoricoAsync(long id)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        return await conexao.QueryAsync<HistoricoDto>("""
+            SELECT l.data_hora, l.acao, u.nome AS usuario, l.detalhes
+              FROM ger_log l
+              LEFT JOIN ger_usuario u ON u.id = l.id_usuario
+             WHERE l.entidade = @entidade AND l.id_registro = @id
+             ORDER BY l.id
+            """, new { id, entidade = Entidade });
+    }
 
     public async Task<LinkFornecedorInfo?> ObterLinkAsync(string tokenHash)
     {

@@ -14,9 +14,9 @@ public class SolicitacoesEndpoints : ICarterModule
     {
         var grupo = app.MapGroup("/solicitacoes").RequireAuthorization().WithTags("Solicitações");
 
-        grupo.MapGet("/", async (char? situacao, ClaimsPrincipal usuario, ISender sender) =>
-            Results.Ok(await sender.Send(new ListarMinhasSolicitacoesQuery(usuario.IdUsuario(), situacao))))
-            .WithSummary("Minhas solicitações, opcionalmente filtradas pela situação");
+        grupo.MapGet("/", async (char? situacao, bool? todas, ClaimsPrincipal usuario, ISender sender) =>
+            Results.Ok(await sender.Send(new ListarMinhasSolicitacoesQuery(usuario.IdUsuario(), situacao, todas ?? false))))
+            .WithSummary("Minhas solicitações ou, com todas=true, todas que o usuário pode ver");
 
         grupo.MapGet("/{id:long}", async (long id, ClaimsPrincipal usuario, ISender sender) =>
             Results.Ok(await sender.Send(new ObterSolicitacaoQuery(id, usuario.IdUsuario()))))

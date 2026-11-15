@@ -6,7 +6,7 @@ export const routes: Routes = [
   { path: 'esqueci-senha', loadComponent: () => import('./paginas/acesso/esqueci-senha').then(m => m.EsqueciSenha) },
   { path: 'alterar-senha', loadComponent: () => import('./paginas/acesso/alterar-senha-acesso').then(m => m.AlterarSenhaAcesso) },
   { path: 'definir-senha/:token', loadComponent: () => import('./paginas/acesso/redefinir-senha').then(m => m.RedefinirSenha) },
-  { path: 'publico/oc/:token', loadComponent: () => import('./features/portal-fornecedor/portal-fornecedor.component').then(m => m.PortalFornecedorComponent) },
+  { path: 'fornecedor/:token', loadComponent: () => import('./features/portal-fornecedor/portal-fornecedor.component').then(m => m.PortalFornecedorComponent) },
   {
     path: '',
     canActivate: [autenticadoGuard],

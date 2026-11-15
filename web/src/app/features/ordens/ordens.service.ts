@@ -29,7 +29,6 @@ export interface OrdemCompraDetalhe {
   dataCurta: string;
   fornecedor: string;
   iniciaisFornecedor: string;
-  cnpjFornecedor: string;
   contatoNome: string;
   contatoEmail: string;
   contatoCampo: string;
@@ -46,7 +45,6 @@ export interface OrdemCompraDetalhe {
   situacaoCodigo: string;
   statusRotulo: string;
   tom: TomSituacaoOrdem;
-  linkToken: string;
   itens: ItemOrdemCompra[];
 }
 
@@ -97,6 +95,49 @@ interface OrdemDetalheApi extends OrdemResumoApi {
   }[];
 }
 
+export interface OrdemCompleta extends OrdemDetalheApi {
+  razaoSocialFornecedor: string | null;
+  documentoFornecedor: string | null;
+  telefoneFornecedor: string | null;
+  filialRazaoSocial: string | null;
+  filialCnpj: string | null;
+  filialEndereco: string | null;
+  solicitante: string | null;
+  aprovadoPor: string | null;
+  dataAprovacao: string | null;
+  respostaFornecedor: string | null;
+  motivoCancelamento: string | null;
+  dataEnvioFornecedor: string | null;
+  dataResposta: string | null;
+  dataRecebimento: string | null;
+  recebidoPor: string | null;
+}
+
+export interface HistoricoOrdem {
+  dataHora: string;
+  acao: string;
+  usuario: string | null;
+  detalhes: string | null;
+}
+
+export interface EnvioOrdem {
+  link: string;
+  expiraEm: string;
+  email: string;
+  emailEnviado: boolean;
+}
+
+export interface DadosOrdem {
+  emailFornecedor: string | null;
+  contatoFornecedor: string | null;
+  condicaoPagamento: string | null;
+  formaPagamento: string | null;
+  valorDesconto: number;
+  valorFrete: number;
+  previsaoEntrega: string | null;
+  observacao: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class OrdensService {
   private readonly http = inject(HttpClient);
@@ -121,33 +162,28 @@ export class OrdensService {
     }
   }
 
-  async salvarCondicoes(
-    ordem: OrdemCompraDetalhe,
-    dados: {
-      contatoCampo: string;
-      condicaoPagamento: string;
-      frete: number;
-      desconto: number;
-      previsaoEntrega: string;
-    }
-  ): Promise<void> {
-    const payload = {
-      emailFornecedor: ordem.contatoEmail,
-      contatoFornecedor: dados.contatoCampo.trim() || null,
-      condicaoPagamento: dados.condicaoPagamento,
-      formaPagamento: ordem.formaPagamento,
-      valorDesconto: Number(dados.desconto) || 0,
-      valorFrete: Number(dados.frete) || 0,
-      previsaoEntrega: this.converterDataParaIso(dados.previsaoEntrega),
-      observacao: null,
-    };
-    await firstValueFrom(this.http.put(`${API}/ordens/${ordem.id}`, payload));
+  obter(id: number): Promise<OrdemCompleta> {
+    return firstValueFrom(this.http.get<OrdemCompleta>(`${API}/ordens/${id}`));
   }
 
-  async enviarAoFornecedor(idOrdem: number): Promise<{ link?: string }> {
-    return await firstValueFrom(
-      this.http.post<{ link?: string }>(`${API}/ordens/${idOrdem}/enviar`, null)
-    );
+  historico(id: number): Promise<HistoricoOrdem[]> {
+    return firstValueFrom(this.http.get<HistoricoOrdem[]>(`${API}/ordens/${id}/historico`));
+  }
+
+  enviar(id: number, canal: 'email' | 'whatsapp' | 'manual'): Promise<EnvioOrdem> {
+    return firstValueFrom(this.http.post<EnvioOrdem>(`${API}/ordens/${id}/enviar`, { canal }));
+  }
+
+  editar(id: number, dados: DadosOrdem): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${API}/ordens/${id}`, dados));
+  }
+
+  receber(id: number): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${API}/ordens/${id}/receber`, null));
+  }
+
+  aceitarDivergencia(id: number): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${API}/ordens/${id}/aceitar-divergencia`, null));
   }
 
   private mapearDetalheDaApi(api: OrdemDetalheApi): OrdemCompraDetalhe {
@@ -158,26 +194,24 @@ export class OrdensService {
       dataCurta: this.formatarDataCurta(api.dataEmissao),
       fornecedor: api.fornecedor,
       iniciaisFornecedor: this.extrairIniciais(api.fornecedor),
-      cnpjFornecedor: '22.333.444/0001-10',
-      contatoNome: api.contatoFornecedor || 'Equipe Comercial',
-      contatoEmail: api.emailFornecedor || 'comercial@fornecedor.com.br',
-      contatoCampo: api.contatoFornecedor || 'Equipe Comercial',
-      condicaoPagamento: api.condicaoPagamento || '30 dias após emissão',
-      formaPagamento: api.formaPagamento || 'Boleto bancário',
+      contatoNome: api.contatoFornecedor || '',
+      contatoEmail: api.emailFornecedor || '',
+      contatoCampo: api.contatoFornecedor || '',
+      condicaoPagamento: api.condicaoPagamento || '',
+      formaPagamento: api.formaPagamento || '',
       frete: api.valorFrete,
       desconto: api.valorDesconto,
       subtotal: api.valorSubtotal,
       valorAprovado: api.valorAprovado,
       previsaoEntrega: api.previsaoEntrega
         ? this.formatarDataBr(api.previsaoEntrega)
-        : '14/11/2026',
+        : '',
       codigoSolicitacao: numeroSc(api.numeroSolicitacao),
-      departamento: api.departamento || 'Compras',
+      departamento: api.departamento || '',
       filial: api.filial,
       situacaoCodigo: api.situacao,
       statusRotulo,
       tom,
-      linkToken: `oc-${api.numero}`,
       itens: api.itens.map(item => {
         const confirmado = item.quantidadeConfirmada !== null && item.quantidadeConfirmada !== undefined;
         const divergente = confirmado && item.quantidadeConfirmada !== item.quantidade;
@@ -185,7 +219,7 @@ export class OrdensService {
           id: item.id,
           sequencia: item.sequencia,
           nome: item.descricao,
-          detalhe: item.marcaModelo || 'Conforme especificação da solicitação',
+          detalhe: item.marcaModelo || '',
           quantidade: item.quantidade,
           unidade: `${item.unidade.toLowerCase()}.`,
           valorUnitario: item.valorUnitario,
@@ -217,26 +251,24 @@ export class OrdensService {
       dataCurta: this.formatarDataCurta(api.dataEmissao),
       fornecedor: api.fornecedor,
       iniciaisFornecedor: this.extrairIniciais(api.fornecedor),
-      cnpjFornecedor: '22.333.444/0001-10',
-      contatoNome: 'Equipe Comercial',
-      contatoEmail: 'comercial@fornecedor.com.br',
-      contatoCampo: 'Equipe Comercial',
-      condicaoPagamento: '30 dias após emissão',
-      formaPagamento: 'Boleto bancário',
+      contatoNome: '',
+      contatoEmail: '',
+      contatoCampo: '',
+      condicaoPagamento: '',
+      formaPagamento: '',
       frete: 0,
       desconto: 0,
       subtotal: api.valorTotal,
       valorAprovado: api.valorAprovado,
       previsaoEntrega: api.previsaoEntrega
         ? this.formatarDataBr(api.previsaoEntrega)
-        : '14/11/2026',
+        : '',
       codigoSolicitacao: numeroSc(api.numeroSolicitacao),
-      departamento: 'Compras',
+      departamento: '',
       filial: api.filial,
       situacaoCodigo: api.situacao,
       statusRotulo,
       tom,
-      linkToken: `oc-${api.numero}`,
       itens: [],
     };
   }
@@ -278,15 +310,5 @@ export class OrdensService {
     const data = new Date(iso);
     if (Number.isNaN(data.getTime())) return iso;
     return data.toLocaleDateString('pt-BR');
-  }
-
-  private converterDataParaIso(valor: string): string | null {
-    const limpo = valor.trim();
-    const partes = limpo.split('/');
-    if (partes.length === 3) {
-      const [dia, mes, ano] = partes;
-      return `${ano}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`;
-    }
-    return null;
   }
 }

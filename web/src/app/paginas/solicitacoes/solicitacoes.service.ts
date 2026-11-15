@@ -8,8 +8,10 @@ import { AprovadorElegivel, Conversa, Cotacao, EtapaAprovacao, Historico, Opcao,
 export class SolicitacoesService {
   private readonly http = inject(HttpClient);
 
-  listar(situacao: string): Promise<SolicitacaoResumo[]> {
-    const params = situacao ? new HttpParams().set('situacao', situacao) : undefined;
+  listar(situacao: string, todas = false): Promise<SolicitacaoResumo[]> {
+    let params = new HttpParams();
+    if (situacao) params = params.set('situacao', situacao);
+    if (todas) params = params.set('todas', true);
     return firstValueFrom(this.http.get<SolicitacaoResumo[]>(`${API}/solicitacoes`, { params }));
   }
 

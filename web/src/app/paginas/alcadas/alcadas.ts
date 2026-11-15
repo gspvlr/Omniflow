@@ -238,10 +238,9 @@ export class Alcadas implements OnInit {
     if (valor !== null && !Number.isNaN(valor)) this.valorEdicao.set(formatarDecimal(valor));
   }
 
-  protected detalheAprovador(id: number, quantidade?: number): string {
+  protected detalheAprovador(id: number): string {
     const extra = this.extras().get(id);
-    const alcadas = quantidade === undefined ? '' : `${quantidade} ${quantidade === 1 ? 'alçada' : 'alçadas'}`;
-    return [extra?.login, extra?.cargo, alcadas].filter(Boolean).join(' · ');
+    return [extra?.login, extra?.cargo].filter(Boolean).join(' · ');
   }
 
   protected async alternarRegra(r: Alcada): Promise<void> {

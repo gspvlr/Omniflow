@@ -49,7 +49,7 @@
                 <td>
                   <span class="dep-nome">
                     <strong>{{ d.nome }}</strong>
-                    @if (d.sigla) { <span class="dep-sigla mono">{{ d.sigla }}</span> }
+                    @if (d.sigla) { <span class="dep-sigla codigo">{{ d.sigla }}</span> }
                   </span>
                 </td>
                 <td>
@@ -57,7 +57,7 @@
                     <span class="dep-pessoa"><span class="dep-avatar">{{ iniciais(d.responsavel) }}</span>{{ d.responsavel }}</span>
                   } @else { <span class="dep-nada">Sem responsável</span> }
                 </td>
-                <td class="mono dep-opcional">{{ d.centroCusto || '—' }}</td>
+                <td class="codigo dep-opcional">{{ d.centroCusto || '—' }}</td>
                 <td class="num dep-direita">{{ d.pessoas }}</td>
                 <td class="num dep-direita dep-opcional">{{ d.orcamentoMensal ? moeda(d.orcamentoMensal) : '—' }}</td>
                 <td class="dep-c-situacao">
@@ -88,12 +88,12 @@
         </label>
         <label class="campo fg-2" [class.invalido]="invalido('sigla')">
           <span>Sigla</span>
-          <input formControlName="sigla" class="mono" maxlength="10" autocomplete="off" placeholder="TI" (input)="maiusculas()" />
+          <input formControlName="sigla" class="codigo" maxlength="10" autocomplete="off" placeholder="TI" (input)="maiusculas()" />
           @if (erro('sigla')) { <small class="erro-campo">{{ erro('sigla') }}</small> }
         </label>
         <label class="campo fg-3" [class.invalido]="invalido('centroCusto')">
           <span>Centro de custo padrão</span>
-          <input formControlName="centroCusto" class="mono" maxlength="30" autocomplete="off" placeholder="TI-001" />
+          <input formControlName="centroCusto" class="codigo" maxlength="30" autocomplete="off" placeholder="TI-001" />
           @if (erro('centroCusto')) { <small class="erro-campo">{{ erro('centroCusto') }}</small> } @else { <small class="form-ajuda">Sugerido nas solicitações deste departamento</small> }
         </label>
       </div>

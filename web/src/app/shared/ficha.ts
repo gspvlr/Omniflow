@@ -17,7 +17,7 @@ interface Linha {
   rotulo: string;
   valor: string;
   link?: string;
-  mono?: boolean;
+  codigo?: boolean;
   alvo?: Alvo | null;
 }
 
@@ -46,10 +46,10 @@ function montar(tipo: TipoFicha, d: Record<string, any>): DadosFicha {
       !!d['filial'] && { icone: 'predio', rotulo: 'Filial', valor: d['filial'], alvo: alvo('filial', d['idFilial']) },
       { icone: 'usuarios', rotulo: 'Gestor imediato', valor: d['gestor'] || 'Sem gestor cadastrado', alvo: alvo('usuario', d['idGestor']) },
     ] : tipo === 'departamento' ? [
-      !!d['centroCusto'] && { icone: 'etiqueta', rotulo: 'Centro de custo', valor: d['centroCusto'], mono: true },
+      !!d['centroCusto'] && { icone: 'etiqueta', rotulo: 'Centro de custo', valor: d['centroCusto'], codigo: true },
       { icone: 'usuario', rotulo: 'Responsável pelo departamento', valor: d['responsavel'] || 'Sem responsável cadastrado', alvo: alvo('usuario', d['idResponsavel']) },
     ] : [
-      { icone: 'arquivo', rotulo: 'CNPJ', valor: formatarCnpj(d['cnpj']), mono: true },
+      { icone: 'arquivo', rotulo: 'CNPJ', valor: formatarCnpj(d['cnpj']), codigo: true },
       !!d['telefone'] && { icone: 'telefone', rotulo: 'Telefone', valor: formatarTelefone(d['telefone']), link: `tel:${d['telefone']}` },
       !!d['cidade'] && { icone: 'mapa', rotulo: 'Cidade', valor: [d['cidade'], d['uf']].filter(Boolean).join('/') },
     ];
@@ -88,8 +88,8 @@ function montar(tipo: TipoFicha, d: Record<string, any>): DadosFicha {
               <dd>
                 <small>{{ l.rotulo }}</small>
                 @if (l.alvo; as a) { <button type="button" class="fch-ir" (click)="ir(a)">{{ l.valor }} <of-icone nome="direita" /></button> }
-                @else if (l.link) { <a [href]="l.link" [class.mono]="l.mono">{{ l.valor }}</a> }
-                @else { <span [class.mono]="l.mono">{{ l.valor }}</span> }
+                @else if (l.link) { <a [href]="l.link" [class.codigo]="l.codigo">{{ l.valor }}</a> }
+                @else { <span [class.codigo]="l.codigo">{{ l.valor }}</span> }
               </dd>
             </div>
           }

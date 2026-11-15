@@ -26,6 +26,15 @@ public class OrdemResumoDto
 public class OrdemDto : OrdemResumoDto
 {
     public string Departamento { get; init; } = "";
+    public string? RazaoSocialFornecedor { get; init; }
+    public string? DocumentoFornecedor { get; init; }
+    public string? TelefoneFornecedor { get; init; }
+    public string? FilialRazaoSocial { get; init; }
+    public string? FilialCnpj { get; init; }
+    public string? FilialEndereco { get; init; }
+    public string? Solicitante { get; init; }
+    public string? AprovadoPor { get; init; }
+    public DateTime? DataAprovacao { get; init; }
     public string? EmailFornecedor { get; init; }
     public string? ContatoFornecedor { get; init; }
     public string? CondicaoPagamento { get; init; }
@@ -71,6 +80,8 @@ public record OrdemDadosInput(
 public record OrdemCriadaDto(long Id, long Numero);
 
 public record LinkFornecedorDto(string Link, DateTime ExpiraEm, string Email, bool EmailEnviado);
+
+public record EnvioOrdemRequest(string? Canal);
 
 public class LinkFornecedorInfo
 {

@@ -7,6 +7,10 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
+import { Carregando } from '../../shared/carregando';
+import { Dialogo } from '../../shared/dialogo';
+import { Icone } from '../../shared/icone';
+import { Marca } from '../../shared/marca';
 import {
   ItemPortalFornecedor,
   OrdemPortalFornecedor,
@@ -18,12 +22,10 @@ export type EstadoPortalFornecedor = 'formulario' | 'enviada' | 'recusada';
 @Component({
   selector: 'of-portal-fornecedor',
   standalone: true,
+  imports: [Carregando, Dialogo, Icone, Marca],
   templateUrl: './portal-fornecedor.component.html',
+  styleUrl: './portal-fornecedor.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {
-    class: 'block h-full max-h-screen w-full overflow-hidden',
-    '(document:keydown.escape)': 'fecharRecusa()',
-  },
 })
 export class PortalFornecedorComponent implements OnInit {
   private readonly servico = inject(PortalFornecedorService);

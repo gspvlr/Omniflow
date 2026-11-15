@@ -1,6 +1,7 @@
 import { Component, ElementRef, input, model, signal, viewChild } from '@angular/core';
 import { Icone, NomeIcone } from '../../shared/icone';
 
+const medeCampo = typeof CSS !== 'undefined' && CSS.supports('field-sizing', 'content');
 const seguraNativa = typeof CSS !== 'undefined' && CSS.supports('-webkit-text-security', 'disc');
 
 @Component({
@@ -31,6 +32,7 @@ const seguraNativa = typeof CSS !== 'undefined' && CSS.supports('-webkit-text-se
           (focus)="focado.set(true); moverCursor()"
           (blur)="focado.set(false)" />
         <span #espelho class="cac-espelho" [class.cac-espelho-oculto]="senha() && !visivel()" aria-hidden="true"></span>
+        <input #regua class="cac-regua" tabindex="-1" aria-hidden="true" readonly [type]="senha() && !visivel() ? 'password' : 'text'" />
         <span class="cac-cursor" [class.cac-cursor-visivel]="focado() && !selecionando()" [class.cac-digitando]="digitando()"
           [style.transform]="'translateX(' + cursorX() + 'px)'" aria-hidden="true"></span>
         @if (senha()) {
@@ -58,6 +60,7 @@ const seguraNativa = typeof CSS !== 'undefined' && CSS.supports('-webkit-text-se
     .cac-invalido input { border-color: var(--erro); }
     .cac-espelho { position: absolute; left: 0; top: 0; visibility: hidden; white-space: pre; font: inherit; pointer-events: none; }
     .cac-espelho-oculto { -webkit-text-security: disc; }
+    .cac-caixa .cac-regua { position: absolute; left: 0; top: 0; width: auto; min-width: 0; height: auto; padding: 0; border: 0; font: inherit; letter-spacing: inherit; field-sizing: content; visibility: hidden; pointer-events: none; box-shadow: none; transition: none; }
     .cac-cursor { position: absolute; left: 0; top: calc(50% - 9px); width: 2px; height: 18px; border-radius: 2px; background: var(--acao); opacity: 0; pointer-events: none; transition: transform .18s var(--curva), opacity .25s var(--curva); }
     .cac-cursor-visivel { opacity: 1; animation: cac-piscar 1.2s ease-in-out .5s infinite; }
     .cac-cursor-visivel.cac-digitando { animation: none; }
@@ -91,6 +94,7 @@ export class CampoAcesso {
 
   private readonly campo = viewChild.required<ElementRef<HTMLInputElement>>('campo');
   private readonly espelho = viewChild.required<ElementRef<HTMLSpanElement>>('espelho');
+  private readonly regua = viewChild.required<ElementRef<HTMLInputElement>>('regua');
   private pausa?: ReturnType<typeof setTimeout>;
 
   protected alternarVisivel(): void {
@@ -105,11 +109,20 @@ export class CampoAcesso {
       const fim = el.selectionEnd ?? inicio;
       const oculto = el.type === 'password';
       const antes = el.value.slice(0, inicio);
-      this.espelho().nativeElement.textContent = oculto && !seguraNativa ? '•'.repeat(antes.length) : antes;
+      let largura: number;
+      if (medeCampo) {
+        const regua = this.regua().nativeElement;
+        regua.type = el.type;
+        regua.value = antes;
+        largura = antes ? regua.getBoundingClientRect().width : 0;
+      } else {
+        this.espelho().nativeElement.textContent = oculto && !seguraNativa ? '•'.repeat(antes.length) : antes;
+        largura = this.espelho().nativeElement.offsetWidth;
+      }
       const estilo = getComputedStyle(el);
       const esquerda = parseFloat(estilo.paddingLeft);
       const limite = el.clientWidth - parseFloat(estilo.paddingRight);
-      const x = el.clientLeft + esquerda + this.espelho().nativeElement.offsetWidth - el.scrollLeft;
+      const x = el.clientLeft + esquerda + largura - el.scrollLeft;
       this.cursorX.set(Math.min(Math.max(x, el.clientLeft + esquerda), el.clientLeft + limite));
       this.selecionando.set(inicio !== fim);
       this.digitando.set(true);

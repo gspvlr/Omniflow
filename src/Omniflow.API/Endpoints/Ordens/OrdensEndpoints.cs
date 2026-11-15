@@ -38,9 +38,13 @@ public class OrdensEndpoints : ICarterModule
         })
             .WithSummary("Ajusta contato, pagamento, frete, desconto e previsão (total nunca acima do aprovado)");
 
-        grupo.MapPost("/ordens/{id:long}/enviar", async (long id, ClaimsPrincipal usuario, ISender sender) =>
-            Results.Ok(await sender.Send(new EnviarOrdemCommand(id, usuario.IdUsuario()))))
-            .WithSummary("Gera o link mágico e envia por e-mail ao fornecedor (reenviar revoga o anterior)");
+        grupo.MapPost("/ordens/{id:long}/enviar", async (long id, EnvioOrdemRequest? corpo, ClaimsPrincipal usuario, ISender sender) =>
+            Results.Ok(await sender.Send(new EnviarOrdemCommand(id, usuario.IdUsuario(), corpo?.Canal ?? CanaisEnvio.Email))))
+            .WithSummary("Gera o link mágico e envia ao fornecedor por e-mail, WhatsApp ou entrega manual (reenviar revoga o anterior)");
+
+        grupo.MapGet("/ordens/{id:long}/historico", async (long id, ClaimsPrincipal usuario, ISender sender) =>
+            Results.Ok(await sender.Send(new ListarHistoricoOrdemQuery(id, usuario.IdUsuario()))))
+            .WithSummary("Histórico de eventos da OC");
 
         grupo.MapPost("/ordens/{id:long}/aceitar-divergencia", async (long id, ClaimsPrincipal usuario, ISender sender) =>
         {

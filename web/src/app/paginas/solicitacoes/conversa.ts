@@ -116,10 +116,10 @@ function diaDe(data: string): string {
           </div>
         }
         <button type="button" class="cnv-ferramenta" aria-label="Inserir emoji" data-dica="Emojis" [attr.aria-expanded]="emojisAberto()" (click)="emojisAberto.set(!emojisAberto())">🙂</button>
-        <button type="button" class="cnv-ferramenta cnv-arroba" aria-label="Mencionar alguém" data-dica="Mencionar&#10;Ou digite @ e o nome" (click)="inserir('@')">&#64;</button>
+        <button type="button" class="cnv-ferramenta cnv-arroba" aria-label="Mencionar alguém" data-dica="Mencionar" (click)="inserir('@')">&#64;</button>
         <textarea #campo rows="1" maxlength="2000" placeholder="Escreva uma mensagem… use @ para mencionar" aria-label="Mensagem"
           [value]="texto()" (input)="digitar($event)" (keydown)="tecla($event)" (keydown.enter)="enter($any($event))"></textarea>
-        <button type="submit" class="cnv-enviar" [class.cnv-pronto]="!!texto().trim()" aria-label="Enviar mensagem" title="Enviar (Enter)" [disabled]="!texto().trim() || enviando()">
+        <button type="submit" class="cnv-enviar" [class.cnv-pronto]="!!texto().trim()" aria-label="Enviar mensagem" [disabled]="!texto().trim() || enviando()">
           <of-icone nome="enviar" />
         </button>
       </form>
@@ -141,7 +141,7 @@ function diaDe(data: string): string {
     .cnv-avatar-espaco { width: 24px; flex: none; }
     .cnv-lista { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; margin: 0 -16px; padding: 12px 20px; border-top: 1px solid var(--borda); border-bottom: 1px solid var(--borda); background: color-mix(in srgb, var(--neutro-fundo) 60%, var(--superficie-solida)) url('/papel-conversa-claro.svg') 0 0 / 600px; scroll-behavior: smooth; scrollbar-width: thin; }
     :host-context(.dark) .cnv-lista { background-image: url('/papel-conversa-escuro.svg'); }
-    .cnv-dia { display: flex; align-items: center; gap: 12px; margin: 12px 0 8px; font-family: var(--fonte-mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--tinta-2); }
+    .cnv-dia { display: flex; align-items: center; gap: 12px; margin: 12px 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); }
     .cnv-dia::before { content: ''; flex: 1; height: 1px; background: linear-gradient(to right, transparent, var(--borda-forte)); }
     .cnv-dia::after { content: ''; flex: 1; height: 1px; background: linear-gradient(to left, transparent, var(--borda-forte)); }
     .cnv-msg { display: flex; align-items: flex-start; gap: 7px; max-width: min(72%, 540px); margin-top: 2px; animation: cnv-chegar .18s ease-out; }
@@ -153,7 +153,7 @@ function diaDe(data: string): string {
     .cnv-minha .cnv-balao.cnv-primeira { border-top-left-radius: 10px; border-top-right-radius: 3px; }
     .cnv-autor { display: block; font-size: 13px; font-weight: 650; color: var(--tinta-2); }
     .cnv-texto { margin: 0; font-size: 14.5px; line-height: 1.42; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .cnv-hora { float: right; display: inline-flex; align-items: center; gap: 3px; margin: 5px 0 0 12px; font-family: var(--fonte-mono); font-size: 11.5px; line-height: 1; color: var(--tinta-2); }
+    .cnv-hora { float: right; display: inline-flex; align-items: center; gap: 3px; margin: 5px 0 0 12px; font-variant-numeric: tabular-nums; font-size: 11.5px; line-height: 1; color: var(--tinta-2); }
     .cnv-check { font-size: 13.5px; color: var(--acao); }
     .cnv-coluna { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
     .cnv-minha .cnv-coluna { align-items: flex-end; }

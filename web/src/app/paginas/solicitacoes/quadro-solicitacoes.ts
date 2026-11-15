@@ -41,7 +41,7 @@ const POR_COLUNA = 20;
                   <div class="qdr-aviso" [class]="'qdr-aviso qdr-aviso-' + alerta.tom"><of-icone [nome]="alerta.icone" /> {{ alerta.texto }}</div>
                 }
                 <div class="qdr-card-topo">
-                  <span class="qdr-numero mono">{{ numeroSc(s.numero) }}</span>
+                  <span class="qdr-numero codigo">{{ numeroSc(s.numero) }}</span>
                   @if (s.prioridade === 'URGENTE' || s.prioridade === 'ALTA') {
                     <span class="qdr-prioridade" [class.qdr-urgente]="s.prioridade === 'URGENTE'">{{ s.prioridade === 'URGENTE' ? 'Urgente' : 'Alta' }}</span>
                   }
@@ -59,7 +59,7 @@ const POR_COLUNA = 20;
                   <span class="qdr-prazo num" [class.qdr-prazo-vencido]="prazoDe(s)?.atrasada" [attr.data-dica-data]="s.dataNecessidade"
                     [attr.data-dica]="'Necessário até ' + (s.dataNecessidade | date: 'dd/MM/yyyy') + (prazoDe(s) ? '\\n' + prazoDe(s)!.texto : '')"><of-icone nome="calendario" /> {{ s.dataNecessidade | date: 'dd/MM' }}</span>
                 </div>
-                <span class="qdr-pessoa"><of-icone nome="usuario" /> {{ s.comprador || 'Na fila do comprador' }}</span>
+                <span class="qdr-pessoa"><of-icone nome="usuario" /> {{ s.comprador || (s.situacao === 'R' ? 'Ainda não enviada' : s.situacao === 'K' ? 'Sem comprador' : 'Na fila do comprador') }}</span>
               </article>
             } @empty {
               <p class="qdr-vazia">Nada nesta etapa</p>
