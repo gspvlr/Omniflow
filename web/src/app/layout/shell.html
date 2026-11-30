@@ -1,12 +1,17 @@
 <div class="shl" [class.shl-menu-aberto]="menuAberto()" [class.shl-fixo]="fixo()" [class.shl-compacto]="compacto()">
-  <div class="shl-vaga">
-  <aside class="shl-lateral vidro" [class.shl-flutuando]="expandido() && !fixo()" aria-label="Menu principal"
-    (pointerenter)="passar(true)" (pointerleave)="passar(false)" (focusin)="passar(true)" (focusout)="sairFoco($event)">
+  <div class="shl-vaga" [class.shl-vaga-ativa]="contaAberta()">
+  <aside #lateral class="shl-lateral vidro" [class.shl-flutuando]="expandido() && !fixo() && !ehMovel()" aria-label="Menu principal"
+    [attr.inert]="ehMovel() && !menuAberto() ? '' : null"
+    (pointerenter)="passar(true, $event)" (pointerleave)="passar(false, $event)" (focusin)="passar(true)" (focusout)="sairFoco($event)">
     <div class="shl-marca">
-      <of-marca [altura]="26" [soSimbolo]="compacto()" />
+      <button type="button" class="shl-marca-btn" [attr.aria-pressed]="!ehMovel() ? fixo() : null"
+        [attr.aria-label]="rotuloLogo()"
+        [attr.data-dica]="dicaLogo()" (click)="alternarLogo()">
+        <of-marca [altura]="26" [soSimbolo]="compacto()" />
+      </button>
     </div>
     <div class="shl-ferramentas">
-      <button type="button" class="shl-busca" aria-label="Buscar tela (Ctrl + K)" data-dica="Buscar tela&#10;Ctrl + K" (click)="buscaAberta.set(true)">
+      <button type="button" class="shl-busca" aria-label="Buscar tela (Ctrl + K)" data-dica="Buscar tela&#10;Ctrl + K" (click)="abrirBusca()">
         <of-icone nome="lupa" /><span class="shl-rotulo">Buscar tela</span>
       </button>
       <button type="button" class="shl-personalizar" [class.shl-personalizar-on]="editando()" [attr.aria-pressed]="editando()" aria-label="Personalizar menu"
@@ -21,7 +26,8 @@
       </div>
     }
     <nav class="shl-nav">
-      <a class="shl-item" routerLink="/" routerLinkActive="shl-ativo" [routerLinkActiveOptions]="{ exact: true }" (click)="menuAberto.set(false)">
+      <a class="shl-item" routerLink="/" routerLinkActive="shl-ativo" [routerLinkActiveOptions]="{ exact: true }"
+        [attr.data-dica]="reduzido() ? 'Início' : null" (click)="fecharMenu()">
         <span class="shl-icone"><of-icone nome="casa" /></span><span class="shl-rotulo">Início</span>
       </a>
       @for (grupo of auth.menu(); track grupo.grupo) {
@@ -46,7 +52,8 @@
                   </button>
                 </div>
               } @else if (!oculto) {
-                <a class="shl-item" [routerLink]="item.url" routerLinkActive="shl-ativo" (click)="menuAberto.set(false)">
+                <a class="shl-item" [routerLink]="item.url" routerLinkActive="shl-ativo"
+                  [attr.data-dica]="reduzido() ? item.modulo : null" (click)="fecharMenu()">
                   <span class="shl-icone"><of-icone [nome]="icone(item.icone)" /></span><span class="shl-rotulo">{{ item.modulo }}</span>
                 </a>
               }
@@ -55,33 +62,23 @@
         </div>
       }
     </nav>
-  </aside>
-  </div>
-  <div class="shl-veu" (click)="menuAberto.set(false)" aria-hidden="true"></div>
-
-  <div class="shl-principal">
-    <header class="shl-topo">
-      <button type="button" class="btn btn-icone shl-abrir" aria-label="Abrir menu" (click)="menuAberto.set(true)">☰</button>
-      <span class="shl-espaco"></span>
-      <button type="button" class="btn btn-icone" [attr.aria-label]="tema.tema() === 'claro' ? 'Usar tema escuro' : 'Usar tema claro'"
-        [attr.data-dica]="tema.tema() === 'claro' ? 'Tema escuro' : 'Tema claro'" (click)="tema.alternar()">
-        <of-icone [nome]="tema.tema() === 'claro' ? 'lua' : 'sol'" />
-      </button>
+    <footer class="shl-rodape">
       @if (auth.usuario(); as usuario) {
         <span class="shl-conta">
-          <button type="button" class="shl-usuario" [attr.aria-expanded]="contaAberta()" aria-haspopup="menu" (click)="abrirConta()">
+          <button #botaoConta type="button" class="shl-usuario" [attr.aria-expanded]="contaAberta()" aria-haspopup="menu"
+            [attr.aria-label]="'Conta de ' + usuario.nome" [attr.data-dica]="compacto() ? usuario.nome : null" (click)="abrirConta()">
             <span class="shl-avatar" aria-hidden="true">
               @if (usuario.foto) { <img [src]="usuario.foto" alt="" /> } @else { {{ iniciais(usuario.nome) }} }
             </span>
-            <span class="shl-nome">{{ usuario.nome }}</span>
+            <span class="shl-rotulo shl-nome">{{ usuario.nome }}</span>
             <of-icone class="shl-seta" nome="direita" />
           </button>
           @if (contaAberta()) {
             @let p = perfil.perfil();
-            <span class="shl-fora" (click)="contaAberta.set(false)" aria-hidden="true"></span>
-            <div class="shl-menu-conta pop-entrar" role="menu" aria-label="Sua conta" (keydown.escape)="contaAberta.set(false)">
+            <span class="shl-fora" (click)="fecharConta()" aria-hidden="true"></span>
+            <div class="shl-menu-conta" role="menu" aria-label="Sua conta" (keydown.escape)="fecharConta(true)">
               <div class="shl-cartao">
-                <button type="button" class="shl-cartao-foto" aria-label="Alterar foto" data-dica="Alterar foto" (click)="contaAberta.set(false); fotoAberta.set(true)">
+                <button type="button" class="shl-cartao-foto" aria-label="Alterar foto" data-dica="Alterar foto" (click)="abrirFoto()">
                   @if (usuario.foto) { <img [src]="usuario.foto" alt="" /> } @else { <span>{{ iniciais(usuario.nome) }}</span> }
                   <span class="shl-cartao-camera"><of-icone nome="camera" /></span>
                 </button>
@@ -103,6 +100,21 @@
           }
         </span>
       }
+      <button type="button" class="btn btn-icone shl-tema" [attr.aria-label]="tema.tema() === 'claro' ? 'Usar tema escuro' : 'Usar tema claro'"
+        [attr.data-dica]="tema.tema() === 'claro' ? 'Tema escuro' : 'Tema claro'" (click)="tema.alternar()">
+        <of-icone [nome]="tema.tema() === 'claro' ? 'lua' : 'sol'" />
+      </button>
+    </footer>
+  </aside>
+  </div>
+  <div class="shl-veu" (click)="fecharMenu()" aria-hidden="true"></div>
+
+  <div class="shl-principal">
+    <header class="shl-topo">
+      <button type="button" class="btn btn-icone shl-abrir" aria-label="Abrir menu" (click)="menuAberto.set(true)">
+        <of-icone nome="menu" />
+      </button>
+      <of-marca [altura]="22" />
     </header>
     <main class="shl-conteudo">
       <router-outlet />

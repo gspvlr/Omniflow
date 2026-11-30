@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
+import { effect, inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API, AuthService } from './auth';
 import { AvisosService } from './avisos';
@@ -11,6 +11,19 @@ export class PreferenciasService {
   private readonly avisos = inject(AvisosService);
   private readonly cache = new Map<string, Promise<string | null>>();
   private readonly esperas = new Map<string, ReturnType<typeof setTimeout>>();
+  private usuarioAtual: number | null = null;
+
+  constructor() {
+    effect(() => {
+      const id = this.auth.usuario()?.id ?? null;
+      if (id !== this.usuarioAtual) {
+        this.usuarioAtual = id;
+        for (const espera of this.esperas.values()) clearTimeout(espera);
+        this.esperas.clear();
+        this.cache.clear();
+      }
+    });
+  }
 
   ler(chave: string): Promise<string | null> {
     const local = `${this.auth.usuario()?.id ?? 0}:${chave}`;
@@ -37,6 +50,7 @@ export class PreferenciasService {
     clearTimeout(this.esperas.get(chave));
     this.esperas.set(chave, setTimeout(() => {
       this.esperas.delete(chave);
+      if (!this.auth.logado()) return;
       firstValueFrom(this.http.put(`${API}/preferencias/${chave}`, { valor: texto })).catch(erro => this.avisos.erro(erro));
     }, 500));
   }

@@ -30,22 +30,25 @@ import { Icone, iconeModulo, NomeIcone } from '../shared/icone';
   `,
   styles: `
     .bst { width: min(560px, calc(100vw - 32px)); max-width: none; margin: 12vh auto auto; padding: 8px; border: 1px solid var(--borda-forte); border-radius: 16px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); }
-    .bst[open] { display: flex; flex-direction: column; gap: 6px; animation: bst-entrar .18s var(--curva); }
-    .bst::backdrop { background: rgba(14, 20, 24, .28); backdrop-filter: blur(2px); }
+    .bst[open] { display: flex; flex-direction: column; gap: 6px; animation: bst-entrar var(--dur-transicao) var(--curva) var(--atraso) backwards; }
+    .bst::backdrop { background: rgba(14, 20, 24, .36); }
+    .bst[open]::backdrop { animation: bst-fundo var(--dur-transicao) var(--curva) backwards; }
     .bst-campo { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 12px; border-bottom: 1px solid var(--borda); color: var(--tinta-2); font-size: 16px; }
     .bst-campo input { flex: 1; min-width: 0; border: 0; background: none; color: var(--tinta); font: inherit; font-size: 15px; outline: none; }
     .bst-campo kbd { padding: 2px 6px; border: 1px solid var(--borda-forte); border-radius: 6px; font: 600 11px var(--fonte); color: var(--tinta-2); }
-    .bst-lista { max-height: 50vh; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; }
-    .bst-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--tinta); font: inherit; text-align: left; cursor: pointer; }
+    .bst-lista { max-height: 50vh; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; }
+    .bst-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--tinta); font: inherit; text-align: left; cursor: pointer; transition: background var(--dur-micro) var(--curva); }
     .bst-ativa { background: var(--hover); }
     .bst-icone { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 9px; background: var(--ciano-fundo); color: var(--acao); font-size: 15px; }
     .bst-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     .bst-texto b { font-weight: 500; }
     .bst-texto small { font-size: 12px; color: var(--tinta-2); }
-    .bst-seta { color: var(--tinta-2); font-size: 14px; opacity: 0; }
+    .bst-seta { color: var(--tinta-2); font-size: 14px; opacity: 0; transition: opacity var(--dur-micro) var(--curva); }
     .bst-ativa .bst-seta { opacity: 1; }
     .bst-vazio { padding: 16px 10px; font-size: 13.5px; color: var(--tinta-2); }
-    @keyframes bst-entrar { from { opacity: 0; transform: translateY(-6px) scale(.985); } to { opacity: 1; transform: none; } }
+    @keyframes bst-entrar { from { opacity: 0; transform: translateY(-8px) scale(.985); } to { opacity: 1; transform: none; } }
+    @keyframes bst-fundo { from { opacity: 0; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .bst[open], .bst[open]::backdrop { animation: none; } }
   `,
 })
 export class BuscaTela {

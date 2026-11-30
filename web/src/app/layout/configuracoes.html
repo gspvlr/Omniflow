@@ -149,13 +149,17 @@
                 }
               </div>
 
-              <span class="cfg-rot cfg-rot-topo"><span class="cfg-ico"><of-icone nome="pino" /></span>Comportamento do menu <span class="cfg-ajuda" tabindex="0" data-dica="Recolhido mostra só os ícones e abre por cima da tela quando você passa o mouse. Ctrl + B alterna.">?</span></span>
-              <div class="cfg-cartoes" role="radiogroup" aria-label="Comportamento do menu">
-                <button type="button" role="radio" class="cfg-cartao" [attr.aria-checked]="menu.fixo()" (click)="menu.definirFixo(true)">
+              <span class="cfg-rot cfg-rot-topo"><span class="cfg-ico"><of-icone nome="pino" /></span>Comportamento do menu <span class="cfg-ajuda" tabindex="0" data-dica="Clique na logo ou use Ctrl + B para fixar o menu estendido ou reduzido.">?</span></span>
+              <div class="cfg-cartoes cfg-cartoes-3" role="radiogroup" aria-label="Comportamento do menu">
+                <button type="button" role="radio" class="cfg-cartao" [attr.aria-checked]="menu.modo() === 'fixo'" (click)="menu.definirModo('fixo')">
                   <span class="cfg-previa cfg-previa-menu cfg-previa-fixo" [class.cfg-previa-direita]="a.lado === 'direita'" aria-hidden="true"><i></i><b></b><b></b><b></b></span>
                   <span class="cfg-cartao-nome">Sempre aberto</span>
                 </button>
-                <button type="button" role="radio" class="cfg-cartao" [attr.aria-checked]="!menu.fixo()" (click)="menu.definirFixo(false)">
+                <button type="button" role="radio" class="cfg-cartao" [attr.aria-checked]="menu.modo() === 'reduzido'" (click)="menu.definirModo('reduzido')">
+                  <span class="cfg-previa cfg-previa-menu" [class.cfg-previa-direita]="a.lado === 'direita'" aria-hidden="true"><i></i><b></b><b></b><b></b></span>
+                  <span class="cfg-cartao-nome">Sempre reduzido</span>
+                </button>
+                <button type="button" role="radio" class="cfg-cartao" [attr.aria-checked]="menu.modo() === 'recolhido'" (click)="menu.definirModo('recolhido')">
                   <span class="cfg-previa cfg-previa-menu" [class.cfg-previa-direita]="a.lado === 'direita'" aria-hidden="true"><i></i><b></b><b></b><b></b></span>
                   <span class="cfg-cartao-nome">Abre ao passar o mouse</span>
                 </button>

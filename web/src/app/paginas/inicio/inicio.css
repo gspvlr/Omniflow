@@ -19,8 +19,8 @@
 .ini-pop .ini-remover { margin-top: 4px; border-top: 1px solid var(--borda); border-radius: 0 0 8px 8px; color: var(--erro); }
 
 .ini-area { flex: 1; min-height: 0; container-type: size; }
-.ini-grade { --linha: clamp(112px, calc((100cqh - 4px - (var(--linhas) - 1) * 14px) / var(--linhas)), 180px); height: 100%; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: var(--linha); gap: 14px; overflow-y: auto; overflow-x: hidden; padding: 2px; scrollbar-width: thin; }
-.ini-bloco { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 12px 14px; border: 1px solid var(--borda); border-radius: 14px; background: var(--superficie-solida); box-shadow: var(--sombra); transition: border-color .2s var(--curva), box-shadow .25s var(--curva); animation: ini-entrar .45s var(--curva) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
+.ini-grade { --linha: clamp(112px, calc((100cqh - 8px - (var(--linhas) - 1) * 14px) / var(--linhas)), 180px); height: 100%; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: var(--linha); gap: 14px; overflow-y: auto; overflow-x: hidden; padding: 2px; scrollbar-width: thin; }
+.ini-bloco { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 12px 14px; border: 1px solid var(--borda); border-radius: 14px; background: var(--superficie-solida); box-shadow: var(--sombra); transition: border-color var(--dur-micro) var(--curva), box-shadow var(--dur-pop) var(--curva); animation: ini-entrar var(--dur-painel) var(--curva) backwards; animation-delay: calc(var(--atraso) + var(--i, 0) * 45ms); }
 @keyframes ini-entrar { from { opacity: 0; transform: translateY(10px) scale(.98); } }
 .ini-arrastando, .ini-ajustando { user-select: none; }
 .ini-arrastando { cursor: grabbing; }
@@ -152,7 +152,7 @@ button.ini-barra:hover { background: var(--hover); }
 .ini-cat-topo { display: flex; flex-direction: column; gap: 4px; padding-bottom: 14px; }
 .ini-cat-topo h2 { font-size: 18px; font-weight: 650; }
 .ini-cat-topo p { font-size: 14.5px; color: var(--tinta-2); }
-.ini-cat { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
+.ini-cat { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; scrollbar-width: thin; }
 .ini-cat h3 { margin: 10px 2px 2px; font-size: 12.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--tinta-2); }
 .ini-cat-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 12px; background: var(--superficie-solida); color: var(--tinta); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s var(--curva), box-shadow .15s var(--curva); }
 .ini-cat-item:hover:not(:disabled) { border-color: var(--acao); box-shadow: 0 0 0 3px var(--ciano-fundo); }

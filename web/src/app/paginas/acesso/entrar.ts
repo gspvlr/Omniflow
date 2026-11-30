@@ -1,4 +1,4 @@
-import { afterNextRender, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { afterNextRender, Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth';
 import { AvisosService } from '../../core/avisos';
@@ -15,7 +15,9 @@ import { TelaAcesso } from './tela-acesso';
     <of-tela-acesso>
       @if (fase() !== 'login') {
         <div class="ent-abertura" aria-hidden="true">
-          <div #marcaAbertura class="ent-marca-abertura"><of-marca [altura]="72" /></div>
+          <div class="ent-revelar" [class.ent-revelar-ativo]="fase() === 'abertura'">
+            <div #marcaAbertura><of-marca [altura]="72" /></div>
+          </div>
         </div>
       }
 
@@ -52,15 +54,24 @@ import { TelaAcesso } from './tela-acesso';
   styleUrls: ['./acesso.css'],
   styles: `
     .ent-abertura { position: absolute; inset: 0; display: grid; place-items: center; z-index: 3; pointer-events: none; }
-    .ent-marca-abertura { animation: ent-revelar 1.6s var(--curva) both; clip-path: inset(0 100% 0 0); }
+    .ent-revelar { padding: 28px; }
+    .ent-revelar-ativo {
+      -webkit-mask-image: linear-gradient(90deg, #000 42%, transparent 58%);
+      mask-image: linear-gradient(90deg, #000 42%, transparent 58%);
+      -webkit-mask-size: 260% 100%;
+      mask-size: 260% 100%;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      animation: ent-revelar 1.6s var(--curva) both;
+    }
     .ent-cartao { opacity: 0; transition: opacity 1.1s var(--curva); }
     .ent-cartao.ent-visivel { opacity: 1; }
     .ent-marca-cartao { opacity: 0; }
     .ent-marca-cartao.ent-visivel { opacity: 1; }
     @keyframes ent-revelar {
-      0% { clip-path: inset(0 100% 0 0); opacity: 0; filter: blur(10px); }
+      0% { -webkit-mask-position: 100% 0; mask-position: 100% 0; opacity: 0; filter: blur(10px); }
       30% { opacity: 1; }
-      100% { clip-path: inset(0 0 0 0); opacity: 1; filter: blur(0); }
+      100% { -webkit-mask-position: 0% 0; mask-position: 0% 0; opacity: 1; filter: blur(0); }
     }
   `,
 })
@@ -79,9 +90,11 @@ export class Entrar {
   private readonly marcaCartao = viewChild.required<ElementRef<HTMLElement>>('marcaCartao');
 
   constructor() {
+    let espera: ReturnType<typeof setTimeout> | undefined;
     afterNextRender(() => {
-      if (this.fase() === 'abertura') setTimeout(() => this.voarParaOCartao(), 1900);
+      if (this.fase() === 'abertura') espera = setTimeout(() => this.voarParaOCartao(), 1900);
     });
+    inject(DestroyRef).onDestroy(() => clearTimeout(espera));
   }
 
   async entrar(): Promise<void> {
@@ -120,6 +133,6 @@ export class Entrar {
   private deveAbrir(): boolean {
     const anterior = this.router.currentNavigation()?.previousNavigation?.finalUrl?.toString() ?? '';
     const vemDoAcesso = /^\/(esqueci-senha|alterar-senha|definir-senha)/.test(anterior);
-    return !vemDoAcesso && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return !vemDoAcesso && !matchMedia('(prefers-reduced-motion: reduce)').matches && !document.documentElement.classList.contains('sem-animacao');
   }
 }

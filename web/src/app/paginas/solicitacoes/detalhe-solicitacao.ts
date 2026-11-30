@@ -129,13 +129,28 @@ export class DetalheSolicitacao {
   private readonly corpo = viewChild<ElementRef<HTMLElement>>('corpo');
 
   constructor() {
-    const observador = new ResizeObserver(() => this.posicionarIndicador());
-    inject(DestroyRef).onDestroy(() => observador.disconnect());
+    let observado: HTMLElement | null = null;
+    let quadro = 0;
+    const agendar = () => {
+      if (!quadro) quadro = requestAnimationFrame(() => {
+        quadro = 0;
+        this.posicionarIndicador();
+      });
+    };
+    const observador = new ResizeObserver(agendar);
+    inject(DestroyRef).onDestroy(() => {
+      observador.disconnect();
+      cancelAnimationFrame(quadro);
+    });
     afterRenderEffect(() => {
       this.aba();
       this.contadorConversa();
       const barra = this.barraAbas()?.nativeElement;
-      if (barra) observador.observe(barra);
+      if (barra && barra !== observado) {
+        if (observado) observador.unobserve(observado);
+        observador.observe(barra);
+        observado = barra;
+      }
       this.posicionarIndicador();
     });
   }

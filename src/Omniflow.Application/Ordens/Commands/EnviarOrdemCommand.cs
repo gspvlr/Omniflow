@@ -69,7 +69,7 @@ public class EnviarOrdemCommandHandler(
             enviado = false;
         }
 
-        return new LinkFornecedorDto(link, expiraEm, ordem.EmailFornecedor, enviado);
+        return new LinkFornecedorDto(link, expiraEm, destino, enviado);
     }
 
     private static string Corpo(OrdemDto ordem, string link, DateTime expiraEm)

@@ -90,7 +90,7 @@ export class AvisoItem {
     .avs-area of-aviso { width: 100%; }
     .avs-embaixo { inset: auto 16px 20px auto; }
     .avs-embaixo:popover-open { flex-direction: column-reverse; }
-    .avs-entrar { animation: avs-entrar .35s var(--curva) both; }
+    .avs-entrar { animation: avs-entrar var(--dur-painel) var(--curva) var(--atraso) backwards; }
     @keyframes avs-entrar { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
     @media (max-width: 600px) { .avs-area { right: 12px; left: 12px; width: auto; } }
     @media (prefers-reduced-motion: reduce) { .avs-entrar { animation-name: avs-aparecer; } @keyframes avs-aparecer { from { opacity: 0; } to { opacity: 1; } } }

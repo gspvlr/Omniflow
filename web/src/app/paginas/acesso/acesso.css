@@ -15,7 +15,7 @@
 .acs-sucesso { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
 .acs-sucesso-icone { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; background: var(--sucesso-fundo); color: var(--sucesso); }
 .acs-sucesso p { color: var(--tinta-2); }
-.acs-surgir { animation: acs-surgir .5s var(--curva) both; }
+.acs-surgir { animation: acs-surgir .5s var(--curva) var(--atraso) backwards; }
 @keyframes acs-surgir { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (max-width: 480px) { .acs-cartao { padding: 26px 20px; } }
 @media (prefers-reduced-motion: reduce) { .acs-surgir { animation: acs-aparecer .2s both; } @keyframes acs-aparecer { from { opacity: 0; } to { opacity: 1; } } }

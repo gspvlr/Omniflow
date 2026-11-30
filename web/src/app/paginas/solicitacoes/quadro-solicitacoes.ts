@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { afterNextRender, Component, DestroyRef, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { SolicitacaoResumo } from '../../core/modelos';
 import { Icone } from '../../shared/icone';
 import { numeroSc } from '../../shared/situacoes';
@@ -17,6 +17,7 @@ const POR_COLUNA = 20;
 
 @Component({
   selector: 'of-quadro-solicitacoes',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, Icone],
   template: `
     @if (podeVoltar()) {
@@ -25,7 +26,7 @@ const POR_COLUNA = 20;
     @if (podeAvancar()) {
       <button type="button" class="qdr-seta qdr-seta-dir" aria-label="Ver próximas etapas" (click)="rolar(1)" (mouseenter)="deslizar(1)" (mouseleave)="parar()"><of-icone nome="direita" /></button>
     }
-    <div #trilho class="qdr" role="list" aria-label="Solicitações por etapa" (scroll)="medir()">
+    <div #trilho class="qdr" role="list" aria-label="Solicitações por etapa">
       @for (c of colunas(); track c.id) {
         <section class="qdr-col" role="listitem" [attr.aria-label]="c.rotulo" [style.--etapa]="'var(' + c.cor + ')'">
           <header class="qdr-topo">
@@ -76,7 +77,7 @@ const POR_COLUNA = 20;
     :host { position: relative; flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--borda); }
     .qdr { flex: 1; min-width: 0; display: flex; gap: 12px; padding: 14px 16px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
     .qdr::-webkit-scrollbar { display: none; }
-    .qdr-seta { position: absolute; z-index: 3; top: 50%; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--borda-forte); border-radius: 50%; background: var(--superficie-elevada); color: var(--acao); font-size: 17px; box-shadow: var(--sombra-elevada); cursor: pointer; translate: 0 -50%; animation: qdr-seta .2s ease-out; transition: background .15s ease, border-color .15s ease, scale .15s ease; }
+    .qdr-seta { position: absolute; z-index: 3; top: 50%; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--borda-forte); border-radius: 50%; background: var(--superficie-elevada); color: var(--acao); font-size: 17px; box-shadow: var(--sombra-elevada); cursor: pointer; translate: 0 -50%; animation: qdr-seta var(--dur-pop) var(--curva) var(--atraso) backwards; transition: background var(--dur-micro) var(--curva), border-color var(--dur-micro) var(--curva), scale var(--dur-micro) var(--curva); }
     .qdr-seta:hover { border-color: var(--acao); background: var(--ciano-fundo); scale: 1.06; }
     .qdr-seta-esq { left: 8px; }
     .qdr-seta-dir { right: 8px; }
@@ -86,7 +87,7 @@ const POR_COLUNA = 20;
     .qdr-n { min-width: 26px; padding: 1px 8px; border-radius: 999px; font-size: 13px; text-align: center; color: var(--tinta-2); }
     .qdr-n-cheia { background: color-mix(in srgb, var(--etapa) 30%, var(--superficie-solida)); color: var(--tinta); font-weight: 700; }
     .qdr-corpo { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 2px 2px 4px; overflow-y: auto; scrollbar-width: thin; }
-    .qdr-card { flex: none; display: flex; flex-direction: column; padding: 10px 11px; border: 1px solid var(--borda); border-radius: 11px; background: var(--superficie-elevada); box-shadow: 0 1px 2px rgba(0, 0, 0, .05); cursor: pointer; outline: none; animation: qdr-entrar .22s ease-out backwards; transition: border-color .18s ease, box-shadow .18s ease, translate .18s ease; }
+    .qdr-card { flex: none; display: flex; flex-direction: column; padding: 10px 11px; border: 1px solid var(--borda); border-radius: 11px; background: var(--superficie-elevada); box-shadow: 0 1px 2px rgba(0, 0, 0, .05); cursor: pointer; outline: none; animation: qdr-entrar var(--dur-transicao) var(--curva) var(--atraso) backwards; transition: border-color var(--dur-micro) var(--curva), box-shadow var(--dur-micro) var(--curva), translate var(--dur-micro) var(--curva); }
     .qdr-card:hover, .qdr-card:focus-visible { border-color: color-mix(in srgb, var(--etapa) 55%, var(--borda-forte)); box-shadow: 0 10px 22px -14px rgba(0, 0, 0, .5); translate: 0 -2px; }
     .qdr-card:focus-visible { outline: 2px solid color-mix(in srgb, var(--acao) 45%, transparent); outline-offset: 2px; }
     .qdr-aviso { display: flex; align-items: center; gap: 6px; margin: -10px -11px 8px; padding: 6px 11px; border-radius: 10px 10px 0 0; font-size: 13.5px; font-weight: 650; }
@@ -129,43 +130,61 @@ export class QuadroSolicitacoes {
   private readonly trilho = viewChild.required<ElementRef<HTMLElement>>('trilho');
   protected readonly podeVoltar = signal(false);
   protected readonly podeAvancar = signal(false);
+  private quadroMedir = 0;
+  private quadroDeslize = 0;
 
   constructor() {
-    const observador = new ResizeObserver(() => this.medir());
+    const agendar = () => {
+      if (!this.quadroMedir) this.quadroMedir = requestAnimationFrame(() => {
+        this.quadroMedir = 0;
+        this.medir();
+      });
+    };
+    const observador = new ResizeObserver(agendar);
+    let el: HTMLElement | null = null;
     afterNextRender(() => {
-      observador.observe(this.trilho().nativeElement);
+      el = this.trilho().nativeElement;
+      observador.observe(el);
+      el.addEventListener('scroll', agendar, { passive: true });
       this.medir();
     });
     inject(DestroyRef).onDestroy(() => {
       observador.disconnect();
+      el?.removeEventListener('scroll', agendar);
+      cancelAnimationFrame(this.quadroMedir);
       this.parar();
     });
   }
 
   protected medir(): void {
     const el = this.trilho().nativeElement;
-    this.podeVoltar.set(el.scrollLeft > 4);
-    this.podeAvancar.set(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+    const voltar = el.scrollLeft > 4;
+    const avancar = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    if (this.podeVoltar() !== voltar) this.podeVoltar.set(voltar);
+    if (this.podeAvancar() !== avancar) this.podeAvancar.set(avancar);
   }
-
-  private relogio = 0;
 
   protected deslizar(sentido: number): void {
     this.parar();
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('sem-animacao')) return;
     const el = this.trilho().nativeElement;
     const inicio = performance.now();
     let antes = inicio;
-    this.relogio = window.setInterval(() => {
-      const agora = performance.now();
+    const passo = (agora: number) => {
       el.scrollLeft += sentido * (agora - antes) * .7 * Math.min(1, (agora - inicio) / 350);
       antes = agora;
-      if (sentido < 0 ? el.scrollLeft <= 0 : el.scrollLeft + el.clientWidth >= el.scrollWidth - 1) this.parar();
-    }, 16);
+      if (sentido < 0 ? el.scrollLeft <= 0 : el.scrollLeft + el.clientWidth >= el.scrollWidth - 1) {
+        this.quadroDeslize = 0;
+        return;
+      }
+      this.quadroDeslize = requestAnimationFrame(passo);
+    };
+    this.quadroDeslize = requestAnimationFrame(passo);
   }
 
   protected parar(): void {
-    clearInterval(this.relogio);
+    cancelAnimationFrame(this.quadroDeslize);
+    this.quadroDeslize = 0;
   }
 
   protected rolar(sentido: number): void {

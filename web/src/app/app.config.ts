@@ -24,6 +24,7 @@ export const appConfig: ApplicationConfig = {
       skipInitialTransition: true,
       onViewTransitionCreated: ({ transition, from, to }) => {
         transition.ready.catch(() => {});
+        transition.finished.catch(() => {});
         if (!ehAcesso(from) && !ehAcesso(to)) transition.skipTransition();
       },
     })),

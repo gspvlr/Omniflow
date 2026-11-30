@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using FluentValidation;
 using Omniflow.Application.Dtos.Solicitacoes;
 
@@ -6,6 +7,7 @@ namespace Omniflow.Application.Solicitacoes;
 public class SolicitacaoDadosValidator : AbstractValidator<SolicitacaoDadosInput>
 {
     private static readonly string[] Prioridades = ["BAIXA", "NORMAL", "ALTA", "URGENTE"];
+    private static readonly string[] FormatosImagem = ["data:image/jpeg;base64,", "data:image/png;base64,", "data:image/webp;base64,"];
 
     public SolicitacaoDadosValidator()
     {
@@ -29,8 +31,14 @@ public class SolicitacaoDadosValidator : AbstractValidator<SolicitacaoDadosInput
                 .Must(l => string.IsNullOrWhiteSpace(l) || (Uri.TryCreate(l.Trim(), UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps)))
                 .WithMessage("O link precisa começar com http:// ou https://.");
             item.RuleFor(i => i.Imagem).MaximumLength(1_500_000).WithMessage("A foto passou do tamanho permitido.")
-                .Must(i => string.IsNullOrEmpty(i) || i.StartsWith("data:image/jpeg;base64,") || i.StartsWith("data:image/png;base64,") || i.StartsWith("data:image/webp;base64,"))
+                .Must(ImagemValida)
                 .WithMessage("A foto precisa ser JPEG, PNG ou WebP.");
         });
     }
+
+    private static bool ImagemValida(string? imagem) =>
+        string.IsNullOrEmpty(imagem)
+        || FormatosImagem.FirstOrDefault(f => imagem.StartsWith(f, StringComparison.Ordinal)) is { } formato
+            && imagem.Length > formato.Length
+            && Base64.IsValid(imagem.AsSpan(formato.Length));
 }

@@ -121,6 +121,6 @@
   .asl-item-extras, .asl-item-campo { padding-left: 0; }
   .asl-passo { width: 100%; }
 }
-.sol-troca { animation: sol-troca .34s var(--curva); }
+.sol-troca, .asl-conteudo > * { animation: sol-troca var(--dur-transicao) var(--curva) var(--atraso) backwards; }
 @keyframes sol-troca { from { opacity: 0; transform: translateY(8px) scale(.995); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .sol-troca { animation-name: sol-surgir; } @keyframes sol-surgir { from { opacity: 0; } } }
+@media (prefers-reduced-motion: reduce) { .sol-troca, .asl-conteudo > * { animation-name: sol-surgir; } @keyframes sol-surgir { from { opacity: 0; } } }

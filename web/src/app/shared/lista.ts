@@ -1,4 +1,4 @@
-import { afterRenderEffect, Component, computed, DestroyRef, Directive, ElementRef, inject, input, model, output, viewChild } from '@angular/core';
+import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, Directive, ElementRef, inject, input, model, output, viewChild } from '@angular/core';
 import { Icone } from './icone';
 
 export interface Aba {
@@ -24,6 +24,7 @@ export class LinhasQueCabem {
     let quadro = 0;
     let caixa = '';
     let linha = 0;
+    let cabecalho = 0;
     const medir = () => {
       quadro = 0;
       if (!el.clientHeight) return;
@@ -31,9 +32,12 @@ export class LinhasQueCabem {
       if (tamanho !== caixa) {
         caixa = tamanho;
         linha = 0;
+        cabecalho = 0;
       }
-      const cabecalho = el.querySelector('thead')?.getBoundingClientRect().height ?? 0;
-      for (const l of [...el.querySelectorAll<HTMLElement>('tbody > tr')].slice(0, 12)) linha = Math.max(linha, l.getBoundingClientRect().height);
+      if (!linha) {
+        cabecalho = el.querySelector('thead')?.getBoundingClientRect().height ?? 0;
+        for (const l of [...el.querySelectorAll<HTMLElement>('tbody > tr')].slice(0, 12)) linha = Math.max(linha, l.getBoundingClientRect().height);
+      }
       const cabem = Math.max(5, Math.floor((el.clientHeight - cabecalho - 2) / (linha || 60)));
       if (cabem !== ultimo) {
         ultimo = cabem;
@@ -45,7 +49,9 @@ export class LinhasQueCabem {
     };
     const redimensionar = new ResizeObserver(agendar);
     redimensionar.observe(el);
-    const mudar = new MutationObserver(agendar);
+    const mudar = new MutationObserver(() => {
+      if (!linha) agendar();
+    });
     mudar.observe(el, { childList: true, subtree: true });
     inject(DestroyRef).onDestroy(() => {
       redimensionar.disconnect();
@@ -75,6 +81,7 @@ export function baixarCsv(nome: string, cabecalhos: string[], linhas: (string | 
 
 @Component({
   selector: 'of-abas',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div #trilho class="abs" role="tablist" [attr.aria-label]="rotulo()">
       <span class="abs-indicador" aria-hidden="true"></span>
@@ -89,8 +96,8 @@ export function baixarCsv(nome: string, cabecalhos: string[], linhas: (string | 
   `,
   styles: `
     .abs { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; padding: 5px; border-radius: 11px; background: var(--neutro-fundo); }
-    .abs-indicador { position: absolute; top: 5px; left: 0; width: 0; height: calc(100% - 10px); border: 1px solid var(--borda-forte); border-radius: 8px; background: var(--superficie-solida); box-shadow: 0 1px 2px rgba(0, 0, 0, .06); pointer-events: none; transition: transform .2s cubic-bezier(0, 0, .2, 1), width .2s cubic-bezier(0, 0, .2, 1); }
-    .abs-aba { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 12px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--tinta-2); font: inherit; font-weight: 500; cursor: pointer; transition: background .15s ease, color .15s ease; }
+    .abs-indicador { position: absolute; top: 5px; left: 0; width: 0; height: calc(100% - 10px); border: 1px solid var(--borda-forte); border-radius: 8px; background: var(--superficie-solida); box-shadow: 0 1px 2px rgba(0, 0, 0, .06); pointer-events: none; transition: transform var(--dur-transicao) var(--curva), width var(--dur-transicao) var(--curva); }
+    .abs-aba { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 12px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--tinta-2); font: inherit; font-weight: 500; cursor: pointer; transition: background var(--dur-micro) var(--curva), color var(--dur-micro) var(--curva); }
     .abs-aba:hover { background: color-mix(in srgb, var(--superficie-solida) 55%, transparent); color: var(--tinta); }
     .abs-ativa, .abs-ativa:hover { background: transparent; color: var(--tinta); }
     .abs-rotulo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -107,15 +114,30 @@ export class Abas {
   readonly ativa = model.required<string>();
   protected readonly visiveis = computed(() => this.abas().filter(a => !a.destaque || a.quantidade > 0 || a.id === this.ativa()));
   private readonly trilho = viewChild<ElementRef<HTMLElement>>('trilho');
+  private quadro = 0;
 
   constructor() {
-    const observador = new ResizeObserver(() => this.posicionar());
-    inject(DestroyRef).onDestroy(() => observador.disconnect());
+    let observado: HTMLElement | null = null;
+    const agendar = () => {
+      if (!this.quadro) this.quadro = requestAnimationFrame(() => {
+        this.quadro = 0;
+        this.posicionar();
+      });
+    };
+    const observador = new ResizeObserver(agendar);
+    inject(DestroyRef).onDestroy(() => {
+      observador.disconnect();
+      cancelAnimationFrame(this.quadro);
+    });
     afterRenderEffect(() => {
       this.ativa();
       this.visiveis();
       const trilho = this.trilho()?.nativeElement;
-      if (trilho) observador.observe(trilho);
+      if (trilho && trilho !== observado) {
+        if (observado) observador.unobserve(observado);
+        observador.observe(trilho);
+        observado = trilho;
+      }
       this.posicionar();
     });
   }
@@ -132,6 +154,7 @@ export class Abas {
 
 @Component({
   selector: 'of-paginacao',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icone],
   template: `
     <nav class="pgn" aria-label="Paginação">

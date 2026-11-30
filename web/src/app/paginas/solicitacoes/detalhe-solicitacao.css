@@ -52,15 +52,15 @@
 .dts-info section { display: flex; flex-direction: column; }
 .dts-secao-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 12px 16px; border: 0; background: transparent; color: var(--tinta); font: inherit; text-align: left; cursor: pointer; transition: background .15s ease; }
 .dts-secao-topo:hover { background: var(--hover); }
-.dts-chevron { font-size: 14.5px; color: var(--tinta-2); transform: rotate(90deg); transition: transform .2s cubic-bezier(0, 0, .2, 1); }
+.dts-chevron { font-size: 14.5px; color: var(--tinta-2); transform: rotate(90deg); transition: transform var(--dur-transicao) var(--curva) var(--atraso); }
 .dts-fechada .dts-chevron { transform: none; }
-.dts-secao-corpo { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .2s cubic-bezier(0, 0, .2, 1); }
+.dts-secao-corpo { display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--dur-transicao) var(--curva) var(--atraso); }
 .dts-fechada .dts-secao-corpo { grid-template-rows: 0fr; }
 .dts-secao-corpo > div { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 10px; padding: 0 16px 14px; }
 .dts-fechada .dts-secao-corpo > div { padding-bottom: 0; }
 .dts-info section + section { border-top: 1px solid var(--borda); }
 .dts-info h3 { display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 600; }
-.dts-secao-icone { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--ciano-fundo); color: var(--acao); font-size: 14px; transition: background .2s var(--curva), color .2s var(--curva); }
+.dts-secao-icone { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--ciano-fundo); color: var(--acao); font-size: 14px; transition: background var(--dur-micro) var(--curva), color var(--dur-micro) var(--curva); }
 .dts-secao-topo:hover .dts-secao-icone { background: var(--primario); color: var(--primario-texto); }
 .dts-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin: 0; }
 .dts-campos dt { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--tinta-2); }
@@ -71,12 +71,12 @@
 
 .dts-abas-area { min-width: 0; min-height: 0; display: flex; flex-direction: column; border: 1px solid var(--borda); border-radius: 14px; background: var(--superficie-elevada); overflow: hidden; }
 .dts-abas { position: relative; flex: none; display: flex; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--borda); overflow-x: auto; scrollbar-width: none; }
-.dts-indicador { position: absolute; left: 0; bottom: 0; height: 2px; width: 0; border-radius: 2px; background: var(--acao); transition: transform .2s cubic-bezier(0, 0, .2, 1), width .2s cubic-bezier(0, 0, .2, 1); }
-.dts-abas button { display: inline-flex; align-items: center; gap: 6px; padding: 11px 12px; border: 0; background: transparent; color: var(--tinta-2); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: color .2s var(--curva), border-color .2s var(--curva); }
+.dts-indicador { position: absolute; left: 0; bottom: 0; height: 2px; width: 0; border-radius: 2px; background: var(--acao); transition: transform var(--dur-transicao) var(--curva), width var(--dur-transicao) var(--curva); }
+.dts-abas button { display: inline-flex; align-items: center; gap: 6px; padding: 11px 12px; border: 0; background: transparent; color: var(--tinta-2); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: color var(--dur-micro) var(--curva), border-color var(--dur-micro) var(--curva); }
 .dts-abas button:hover { color: var(--tinta); }
 .dts-abas .dts-aba-ativa { color: var(--acao); }
-.dts-aba-conteudo { display: flex; flex-direction: column; gap: 14px; animation: dts-aba .24s cubic-bezier(.2, .8, .3, 1); }
-@keyframes dts-aba { from { opacity: .35; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.dts-aba-conteudo { display: flex; flex-direction: column; gap: 14px; animation: dts-aba var(--dur-transicao) var(--curva) var(--atraso) backwards; }
+@keyframes dts-aba { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 .dts-n { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--neutro-fundo); font-size: 12.5px; color: var(--tinta-2); text-align: center; }
 .dts-n-quente { background: var(--primario); color: var(--primario-texto); font-weight: 700; }
 .dts-painel { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 16px; }
@@ -122,9 +122,12 @@
 
 .dts-vazio { padding: 24px 8px; text-align: center; color: var(--tinta-2); }
 
-@media (prefers-reduced-motion: reduce) { .dts-aba-conteudo { animation: none; } .dts-indicador, .dts-secao-corpo { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .dts-aba-conteudo, .dts-visor, .dts-visor figure { animation: none; } .dts-indicador, .dts-secao-corpo, .dts-chevron { transition: none; } }
+@media (min-width: 1001px) {
+  .dts-info, .dts-painel { overscroll-behavior: contain; }
+}
 @media (max-width: 1000px) {
-  .dts { overflow-y: auto; }
+  .dts { overflow-y: auto; overscroll-behavior: contain; }
   .dts-corpo { flex: none; display: flex; flex-direction: column; gap: 14px; }
   .dts-divisor { display: none; }
   .dts-sem-info .dts-info { display: block; }
@@ -155,8 +158,9 @@
 .dts-foto { width: 44px; height: 44px; flex: none; padding: 0; border: 1px solid var(--borda-forte); border-radius: 8px; overflow: hidden; background: var(--superficie-solida); cursor: zoom-in; }
 .dts-foto img { width: 100%; height: 100%; object-fit: cover; }
 .dts-link { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--acao); }
-.dts-visor { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 24px; background: rgba(14, 20, 24, .6); animation: dts-visor .18s var(--curva); }
-.dts-visor figure { margin: 0; display: flex; flex-direction: column; gap: 8px; max-width: min(900px, 100%); max-height: 100%; padding: 10px; border-radius: 14px; background: var(--superficie-solida); box-shadow: var(--sombra-elevada); }
+.dts-visor { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 24px; background: rgba(14, 20, 24, .6); animation: dts-visor var(--dur-transicao) var(--curva) backwards; }
+.dts-visor figure { margin: 0; display: flex; flex-direction: column; gap: 8px; max-width: min(900px, 100%); max-height: 100%; padding: 10px; border-radius: 14px; background: var(--superficie-solida); box-shadow: var(--sombra-elevada); animation: dts-visor-caixa var(--dur-transicao) var(--curva) var(--atraso) backwards; }
 .dts-visor img { max-width: 100%; max-height: 72dvh; object-fit: contain; border-radius: 8px; }
 .dts-visor figcaption { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 500; }
-@keyframes dts-visor { from { opacity: 0; } }
+@keyframes dts-visor { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dts-visor-caixa { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }

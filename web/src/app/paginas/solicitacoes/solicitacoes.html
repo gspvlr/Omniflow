@@ -39,7 +39,7 @@
     </div>
 
     @if (modo() === 'lista') {
-      <div class="sol-lista sol-troca" (ofLinhasQueCabem)="linhasAuto.set($event)" (scroll)="esconderPrevia()">
+      <div #listaRolavel class="sol-lista sol-troca" (ofLinhasQueCabem)="linhasAuto.set($event)">
         @if (carregando() && lista().length === 0) {
           <p class="sol-vazio">Carregando…</p>
         } @else if (filtrada().length === 0) {
