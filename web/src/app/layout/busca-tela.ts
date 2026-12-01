@@ -61,7 +61,7 @@ export class BuscaTela {
   protected readonly busca = signal('');
   protected readonly ativa = signal(0);
   private readonly telas = computed<{ url: string; rotulo: string; grupo: string; icone: NomeIcone }[]>(() => [
-    { url: '/', rotulo: 'Início', grupo: 'Geral', icone: 'casa' },
+    { url: '/', rotulo: 'Acompanhamento', grupo: 'Geral', icone: 'casa' },
     ...this.auth.menu().flatMap(g => g.itens.map(i => ({ url: i.url, rotulo: i.modulo, grupo: g.grupo, icone: iconeModulo(i.icone) }))),
   ]);
   protected readonly encontradas = computed(() => this.telas().filter(t => contem(`${t.rotulo} ${t.grupo}`, this.busca())));

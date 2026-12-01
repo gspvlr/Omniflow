@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { ApplicationRef, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
-import { Router } from '@angular/router';
+import { ApplicationRef, ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, viewChild } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { API, AuthService } from '../../core/auth';
 import { AvisosService } from '../../core/avisos';
@@ -12,9 +12,45 @@ import { Atalhos } from '../../shared/atalhos';
 import { formatarMoeda } from '../../shared/formatos';
 import { Icone, iconeModulo, NomeIcone } from '../../shared/icone';
 import { Painel } from '../../shared/painel';
-import { numeroOc, numeroSc, SeloSituacao } from '../../shared/situacoes';
+import { numeroOc, numeroSc, SeloSituacao, situacoesOrdem, situacoesSolicitacao } from '../../shared/situacoes';
 import { prazoDe } from '../solicitacoes/apresentacao';
 import { Bloco, encaixar, limitar, linhasDe, PADRAO, PORCHAVE, resolver, validar, Widget, WIDGETS } from './catalogo';
+import { TarefaDialogo } from './tarefa-dialogo';
+import { Tarefas } from './tarefas';
+import { atrasada, diaDe, diaDoPrazo, Tarefa, TarefasService, TIPO } from './tarefas.service';
+
+interface Linha {
+  id: number;
+  idSolicitacao: number;
+  codigo: string;
+  titulo: string;
+  valor: number;
+  campos: Record<string, string>;
+}
+
+interface Analise {
+  titulo: string;
+  dimensoes: { chave: string; rotulo: string }[];
+  linhas: Linha[];
+  filtros: { chave: string; valor: string }[];
+  lista: boolean;
+}
+
+const DIMENSOES_SC = [
+  { chave: 'etapa', rotulo: 'Etapa' },
+  { chave: 'departamento', rotulo: 'Departamento' },
+  { chave: 'filial', rotulo: 'Filial' },
+  { chave: 'solicitante', rotulo: 'Solicitante' },
+  { chave: 'prioridade', rotulo: 'Prioridade' },
+];
+
+const DIMENSOES_OC = [
+  { chave: 'fornecedor', rotulo: 'Fornecedor' },
+  { chave: 'departamento', rotulo: 'Departamento' },
+  { chave: 'situacao', rotulo: 'Situação' },
+];
+
+const ORDEM_FUNIL = ['R', 'C', 'Q', 'S', 'E', 'A', 'O'];
 
 interface OrdemResumo {
   id: number;
@@ -31,6 +67,7 @@ interface OrdemResumo {
 
 const CHAVE = 'inicio.v1';
 const ABERTAS = ['R', 'C', 'Q', 'S', 'E', 'A'];
+const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const DIA = 86400000;
 const CURVA = 'cubic-bezier(.32, .32, .2, 1)';
 const limite = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -48,7 +85,7 @@ function diasAte(data: string): number {
 @Component({
   selector: 'of-inicio',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icone, Painel, Atalhos, SeloSituacao, NgTemplateOutlet],
+  imports: [Icone, Painel, Atalhos, SeloSituacao, NgTemplateOutlet, Tarefas, TarefaDialogo],
   templateUrl: './inicio.html',
   styleUrl: './inicio.css',
 })
@@ -60,6 +97,8 @@ export class Inicio implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly preferencias = inject(PreferenciasService);
   private readonly app = inject(ApplicationRef);
+  private readonly rota = inject(ActivatedRoute);
+  protected readonly tarefas = inject(TarefasService);
 
   protected readonly widgets = WIDGETS;
   protected readonly grupos = ['Números', 'Listas', 'Gráficos'] as const;
@@ -81,18 +120,17 @@ export class Inicio implements OnInit {
   protected readonly arrastando = signal<string | null>(null);
   protected readonly redimensionando = signal<string | null>(null);
   private ocupado = false;
-  protected readonly agora = signal(new Date());
-  protected readonly horaInicial = this.agora().toLocaleTimeString('pt-BR');
-  private readonly relogio = viewChild<ElementRef<HTMLElement>>('relogio');
-  private readonly clima = signal<{ temperatura: number; codigo: number; dia: boolean } | null>(null);
-  protected readonly temperatura = computed(() => this.clima()?.temperatura ?? null);
-  protected readonly condicao = computed(() => {
-    const c = this.clima();
-    if (!c) return { icone: this.periodo() === 'noite' ? 'lua' : 'sol', rotulo: '' };
-    if (c.codigo >= 51 && !(c.codigo >= 71 && c.codigo <= 77) && c.codigo !== 85 && c.codigo !== 86) return { icone: 'chuva', rotulo: 'Chuva' };
-    if (c.codigo >= 2) return { icone: 'nuvem', rotulo: 'Nublado' };
-    return { icone: c.dia ? 'sol' : 'lua', rotulo: 'Céu limpo' };
-  });
+  protected readonly aba = signal<'hoje' | 'tarefas'>(this.rota.snapshot.queryParamMap.get('aba') === 'tarefas' ? 'tarefas' : 'hoje');
+  private readonly abaTarefas = viewChild(Tarefas);
+  protected readonly analise = signal<Analise | null>(null);
+  protected readonly filtroHoje = signal<'todas' | 'atrasadas' | 'pendentes' | 'feitas'>('todas');
+  protected readonly tarefaAberta = signal<Tarefa | null>(null);
+  protected readonly dialogoTarefa = signal(false);
+  protected readonly mesCal = signal(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  protected readonly meses = MESES;
+  protected readonly anos = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - 3 + i);
+  protected readonly tipoTarefa = (t: Tarefa) => TIPO.get(t.tipo)!;
+  protected readonly atrasada = atrasada;
   protected readonly carregando = signal(true);
 
   private readonly solicitacoes = signal<SolicitacaoResumo[]>([]);
@@ -100,17 +138,8 @@ export class Inicio implements OnInit {
   protected readonly pendencias = signal<Pendencia[] | null>(null);
   private readonly orcamentos = signal(new Map<number, number>());
 
-  protected readonly primeiroNome = computed(() => (this.auth.usuario()?.nome ?? '').trim().split(/\s+/)[0]);
-  private readonly dia = computed(() => iso(this.agora()));
-  protected readonly hoje = computed(() => {
-    this.dia();
-    return new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).replace(/^./, c => c.toUpperCase());
-  });
-  protected readonly periodo = computed(() => {
-    const hora = this.agora().getHours();
-    return hora < 12 ? 'manha' : hora < 18 ? 'tarde' : 'noite';
-  });
-  protected readonly saudacao = computed(() => ({ manha: 'Bom dia', tarde: 'Boa tarde', noite: 'Boa noite' })[this.periodo()]);
+  protected readonly hoje = computed(() =>
+    new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()));
   protected readonly noPainel = computed(() => new Set(this.layout().map(b => b.chave)));
 
   private readonly eu = computed(() => this.auth.usuario()?.id ?? 0);
@@ -153,17 +182,85 @@ export class Inicio implements OnInit {
   protected readonly listaAtrasadas = computed(() => this.abertas().filter(s => prazoDe(s)?.atrasada).slice(0, 20));
   protected readonly etapas = computed(() => {
     const lista = this.visiveis();
-    const conta = (...s: string[]) => lista.filter(x => s.includes(x.situacao)).length;
-    const etapas = [
-      { rotulo: 'Rascunho', n: conta('R'), url: '/solicitacoes?visao=rascunhos' },
-      { rotulo: 'Cotação', n: conta('C', 'Q'), url: '/solicitacoes?visao=andamento' },
-      { rotulo: 'Escolha', n: conta('S'), url: '/solicitacoes?visao=decidir' },
-      { rotulo: 'Aprovação', n: conta('E'), url: '/solicitacoes?visao=andamento' },
-      { rotulo: 'Aprovada', n: conta('A'), url: '/solicitacoes?visao=andamento' },
-      { rotulo: 'OC emitida', n: conta('O'), url: '/solicitacoes?visao=encerradas' },
-    ];
+    const etapas = ORDEM_FUNIL.map(sit => ({ sit, rotulo: situacoesSolicitacao[sit]?.rotulo ?? sit, n: lista.filter(x => x.situacao === sit).length }))
+      .filter(e => e.n > 0 || e.sit !== 'R');
     const maior = Math.max(1, ...etapas.map(e => e.n));
     return etapas.map(e => ({ ...e, largura: (e.n / maior) * 100 }));
+  });
+  protected readonly kpiTicket = computed(() => {
+    const c = this.kpiComprado();
+    return { valor: c.ordens ? c.total / c.ordens : 0, ordens: c.ordens };
+  });
+  private readonly comEconomia = computed(() =>
+    this.visiveis().filter(s => s.valorEscolhido && s.maiorProposta && s.quantidadePropostas > 1 && s.maiorProposta > s.valorEscolhido));
+  protected readonly kpiEconomia = computed(() => {
+    const lista = this.comEconomia();
+    const economia = lista.reduce((t, s) => t + (s.maiorProposta! - s.valorEscolhido!), 0);
+    const base = lista.reduce((t, s) => t + s.maiorProposta!, 0);
+    return { valor: economia, percentual: base ? Math.round((economia / base) * 1000) / 10 : 0, n: lista.length };
+  });
+  protected readonly paradas = computed(() =>
+    this.abertas()
+      .map(s => ({ s, dias: Math.max(0, -diasAte(s.dataEtapa ?? s.dataEnvio ?? s.dataCriacao)) }))
+      .sort((a, b) => b.dias - a.dias)
+      .slice(0, 20));
+  protected readonly gastoDia = computed(() => {
+    const agora = new Date();
+    const total = new Date(agora.getFullYear(), agora.getMonth() + 1, 0).getDate();
+    const somas = new Array<number>(total).fill(0);
+    for (const o of this.ordensDoMes()) somas[Number(o.dataEmissao.slice(8, 10)) - 1] += o.valorTotal;
+    const maior = Math.max(1, ...somas);
+    return {
+      total: somas.reduce((a, b) => a + b, 0),
+      pico: Math.max(...somas),
+      dias: somas.map((v, i) => ({ dia: i + 1, valor: v, altura: (v / maior) * 100, hoje: i + 1 === agora.getDate() })),
+    };
+  });
+  private readonly tarefasRelevantes = computed(() => {
+    const hoje = diaDe(new Date());
+    return this.tarefas.lista().filter(t => {
+      const dia = diaDoPrazo(t);
+      return t.concluidaEm ? diaDe(new Date(t.concluidaEm)) === hoje : !!dia && dia <= hoje;
+    });
+  });
+  protected readonly resumoHoje = computed(() => {
+    const lista = this.tarefasRelevantes();
+    return {
+      todas: lista.length,
+      atrasadas: lista.filter(t => atrasada(t)).length,
+      pendentes: lista.filter(t => !t.concluidaEm && !atrasada(t)).length,
+      feitas: lista.filter(t => !!t.concluidaEm).length,
+    };
+  });
+  protected readonly tarefasHoje = computed(() => {
+    const lista = this.tarefasRelevantes();
+    switch (this.filtroHoje()) {
+      case 'atrasadas': return lista.filter(t => atrasada(t));
+      case 'pendentes': return lista.filter(t => !t.concluidaEm && !atrasada(t));
+      case 'feitas': return lista.filter(t => !!t.concluidaEm);
+      default: return lista;
+    }
+  });
+  protected readonly opcoesSolicitacao = computed(() =>
+    this.abertas().map(s => ({ id: s.id, rotulo: `${numeroSc(s.numero)} · ${s.titulo}` })));
+  protected readonly analiseVisao = computed(() => {
+    const a = this.analise();
+    if (!a) return null;
+    const linhas = a.linhas.filter(l => a.filtros.every(f => l.campos[f.chave] === f.valor));
+    const proxima = a.dimensoes.find(d => !a.filtros.some(f => f.chave === d.chave)) ?? null;
+    const total = linhas.reduce((t, l) => t + l.valor, 0);
+    if (!proxima || a.lista) return { linhas, proxima, total, grupos: [] };
+    const mapa = new Map<string, { valor: string; n: number; total: number }>();
+    for (const l of linhas) {
+      const chave = l.campos[proxima.chave] || '—';
+      const g = mapa.get(chave) ?? { valor: chave, n: 0, total: 0 };
+      g.n++;
+      g.total += l.valor;
+      mapa.set(chave, g);
+    }
+    const grupos = [...mapa.values()].sort((x, y) => y.total - x.total || y.n - x.n);
+    const maior = Math.max(1, ...grupos.map(g => g.total || g.n));
+    return { linhas, proxima, total, grupos: grupos.map(g => ({ ...g, largura: ((g.total || g.n) / maior) * 100 })) };
   });
   private readonly ordensDoMes = computed(() => {
     const mes = iso(new Date()).slice(0, 7);
@@ -189,51 +286,31 @@ export class Inicio implements OnInit {
     return lista.map(l => ({ ...l, largura: (l.total / maior) * 100 }));
   });
   protected readonly calendario = computed(() => {
-    const agora = new Date();
-    const inicio = new Date(agora.getFullYear(), agora.getMonth(), 1);
-    const primeiro = new Date(inicio.getTime() - ((inicio.getDay() + 6) % 7) * DIA);
+    const mes = this.mesCal();
+    const primeiro = new Date(mes.getFullYear(), mes.getMonth(), 1 - ((mes.getDay() + 6) % 7));
     const porDia = new Map<string, number>();
     for (const s of this.abertas()) porDia.set(s.dataNecessidade.slice(0, 10), (porDia.get(s.dataNecessidade.slice(0, 10)) ?? 0) + 1);
-    const hoje = iso(agora);
-    return {
-      mes: new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(agora).replace(/^./, c => c.toUpperCase()),
-      dias: Array.from({ length: 42 }, (_, i) => {
-        const data = new Date(primeiro.getFullYear(), primeiro.getMonth(), primeiro.getDate() + i);
-        const chave = iso(data);
-        return { chave, dia: data.getDate(), doMes: data.getMonth() === agora.getMonth(), hoje: chave === hoje, n: porDia.get(chave) ?? 0, passado: chave < hoje };
-      }),
-    };
+    const tarefasDia = new Map<string, number>();
+    for (const t of this.tarefas.lista()) {
+      const dia = diaDoPrazo(t);
+      if (dia && !t.concluidaEm) tarefasDia.set(dia, (tarefasDia.get(dia) ?? 0) + 1);
+    }
+    const hoje = iso(new Date());
+    return Array.from({ length: 42 }, (_, i) => {
+      const data = new Date(primeiro.getFullYear(), primeiro.getMonth(), primeiro.getDate() + i);
+      const chave = iso(data);
+      return { chave, dia: data.getDate(), doMes: data.getMonth() === mes.getMonth(), hoje: chave === hoje, n: porDia.get(chave) ?? 0, tarefas: tarefasDia.get(chave) ?? 0, passado: chave < hoje };
+    });
   });
 
   constructor() {
-    let ultimaHora = this.agora().getHours();
-    let ultimoDia = this.agora().getDate();
-    const relogio = setInterval(() => {
-      const agora = new Date();
-      const el = this.relogio()?.nativeElement;
-      if (el) el.textContent = agora.toLocaleTimeString('pt-BR');
-      if (agora.getHours() !== ultimaHora || agora.getDate() !== ultimoDia) {
-        ultimaHora = agora.getHours();
-        ultimoDia = agora.getDate();
-        this.agora.set(agora);
-      }
-    }, 1000);
-    inject(DestroyRef).onDestroy(() => clearInterval(relogio));
-  }
-
-  private carregarClima(): void {
-    navigator.geolocation?.getCurrentPosition(async posicao => {
-      try {
-        const { latitude, longitude } = posicao.coords;
-        const resposta = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude.toFixed(2)}&longitude=${longitude.toFixed(2)}&current=temperature_2m,weather_code,is_day`);
-        const { current } = await resposta.json();
-        this.clima.set({ temperatura: Math.round(current.temperature_2m), codigo: current.weather_code, dia: !!current.is_day });
-      } catch {}
-    }, () => {}, { maximumAge: 3600000, timeout: 8000 });
+    effect(() => {
+      const equipe = this.escopo() === 'todas';
+      this.tarefas.carregar(equipe).catch(erro => this.avisos.erro(erro));
+    });
   }
 
   async ngOnInit(): Promise<void> {
-    this.carregarClima();
     this.preferencias.lerJson<Bloco[]>(CHAVE).then(salvo => {
       const layout = validar(salvo);
       if (layout) this.layout.set(layout);
@@ -249,6 +326,108 @@ export class Inicio implements OnInit {
     else this.avisos.erro(solicitacoes.reason);
     if (ordens.status === 'fulfilled') this.ordens.set(ordens.value);
     this.carregando.set(false);
+  }
+
+  protected trocarAba(aba: 'hoje' | 'tarefas'): void {
+    this.aba.set(aba);
+    this.analise.set(null);
+    this.router.navigate([], { queryParams: { aba: aba === 'tarefas' ? 'tarefas' : null }, replaceUrl: true });
+  }
+
+  protected novaTarefa(): void {
+    if (this.aba() === 'tarefas') {
+      this.abaTarefas()?.nova();
+      return;
+    }
+    this.tarefaAberta.set(null);
+    this.dialogoTarefa.set(true);
+  }
+
+  protected abrirTarefa(t: Tarefa): void {
+    this.tarefaAberta.set(t);
+    this.dialogoTarefa.set(true);
+  }
+
+  protected async marcarTarefa(t: Tarefa): Promise<void> {
+    try {
+      await this.tarefas.concluir(t, !t.concluidaEm);
+    } catch (erro) {
+      this.avisos.erro(erro);
+    }
+  }
+
+  protected prazoTarefa(t: Tarefa): string {
+    if (!t.prazo) return '';
+    const data = new Date(t.prazo);
+    return iso(data) === iso(new Date()) ? data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  }
+
+  protected mudarMesCal(passo: number): void {
+    this.mesCal.update(m => new Date(m.getFullYear(), m.getMonth() + passo, 1));
+  }
+
+  protected escolherMesCal(mes: number, ano: number): void {
+    this.mesCal.set(new Date(ano, mes, 1));
+  }
+
+  private linhasSc(lista: SolicitacaoResumo[]): Linha[] {
+    return lista.map(s => ({
+      id: s.id, idSolicitacao: s.id, codigo: numeroSc(s.numero), titulo: s.titulo, valor: s.valorEscolhido ?? 0,
+      campos: {
+        etapa: situacoesSolicitacao[s.situacao]?.rotulo ?? s.situacao, departamento: s.departamento, filial: s.filial,
+        solicitante: s.solicitante, prioridade: s.prioridade.charAt(0) + s.prioridade.slice(1).toLowerCase(),
+      },
+    }));
+  }
+
+  private linhasOc(lista: OrdemResumo[]): Linha[] {
+    const deptos = new Map(this.solicitacoes().map(s => [s.id, s.departamento]));
+    return lista.map(o => ({
+      id: o.id, idSolicitacao: o.idSolicitacao, codigo: numeroOc(o.numero), titulo: `${o.fornecedor} · ${o.titulo}`, valor: o.valorTotal,
+      campos: { fornecedor: o.fornecedor, departamento: deptos.get(o.idSolicitacao) ?? '—', situacao: situacoesOrdem[o.situacao]?.rotulo ?? o.situacao },
+    }));
+  }
+
+  protected analisar(chave: string, valor?: string): void {
+    const sc = (titulo: string, lista: SolicitacaoResumo[], filtros: { chave: string; valor: string }[] = []) =>
+      this.analise.set({ titulo, dimensoes: DIMENSOES_SC, linhas: this.linhasSc(lista), filtros, lista: false });
+    const oc = (titulo: string, lista: OrdemResumo[], filtros: { chave: string; valor: string }[] = []) =>
+      this.analise.set({ titulo, dimensoes: DIMENSOES_OC, linhas: this.linhasOc(lista), filtros, lista: false });
+    switch (chave) {
+      case 'abertas': return sc('Solicitações em andamento', this.abertas());
+      case 'aprovar': return sc('Em aprovação', this.visiveis().filter(s => s.situacao === 'E'));
+      case 'atrasadas': return sc('Prazos vencidos', this.listaAtrasadas());
+      case 'economia': return sc('Economia da cotação', this.comEconomia());
+      case 'etapa': return sc('Funil por etapa', this.visiveis().filter(s => ORDEM_FUNIL.includes(s.situacao)), valor ? [{ chave: 'etapa', valor }] : []);
+      case 'prazo': return sc(`Prazo em ${valor!.split('-').reverse().join('/')}`, this.abertas().filter(s => s.dataNecessidade.slice(0, 10) === valor));
+      case 'mes': return oc('Gasto no mês', this.ordensDoMes());
+      case 'departamento': return oc('Gasto no mês', this.ordensDoMes(), valor ? [{ chave: 'departamento', valor }] : []);
+      case 'fornecedor': return oc('Gasto no mês', this.ordensDoMes(), valor ? [{ chave: 'fornecedor', valor }] : []);
+      case 'dia': return oc(`Gasto em ${valor!.padStart(2, '0')}/${String(new Date().getMonth() + 1).padStart(2, '0')}`, this.ordensDoMes().filter(o => Number(o.dataEmissao.slice(8, 10)) === Number(valor)));
+    }
+  }
+
+  protected mergulhar(valor: string): void {
+    const proxima = this.analiseVisao()?.proxima;
+    this.analise.update(a => (a && proxima ? { ...a, filtros: [...a.filtros, { chave: proxima.chave, valor }] } : a));
+  }
+
+  protected voltarPara(indice: number): void {
+    this.analise.update(a => (a ? { ...a, filtros: a.filtros.slice(0, indice), lista: false } : a));
+  }
+
+  protected voltarAnalise(): void {
+    const a = this.analise();
+    if (!a || !a.filtros.length) this.analise.set(null);
+    else this.voltarPara(a.filtros.length - 1);
+  }
+
+  protected rotuloDimensao(chave: string): string {
+    return [...DIMENSOES_SC, ...DIMENSOES_OC].find(d => d.chave === chave)?.rotulo ?? chave;
+  }
+
+  protected alternarLista(): void {
+    this.analise.update(a => (a ? { ...a, lista: !a.lista } : a));
   }
 
   protected iconeFavorito(idModulo: number): NomeIcone {
