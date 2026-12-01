@@ -68,32 +68,32 @@ export class SolicitacoesService {
     return firstValueFrom(this.http.get<EtapaAprovacao[]>(`${API}/solicitacoes/${id}/aprovacoes`));
   }
 
-  conversa(id: number, depois = 0): Promise<Conversa> {
-    return firstValueFrom(this.http.get<Conversa>(`${API}/solicitacoes/${id}/conversa`, { params: new HttpParams().set('depois', depois) }));
+  conversa(id: number, depois = 0, rota = 'solicitacoes'): Promise<Conversa> {
+    return firstValueFrom(this.http.get<Conversa>(`${API}/${rota}/${id}/conversa`, { params: new HttpParams().set('depois', depois) }));
   }
 
-  enviarMensagem(id: number, texto: string, mencionados: number[] = []): Promise<{ id: number }> {
-    return firstValueFrom(this.http.post<{ id: number }>(`${API}/solicitacoes/${id}/conversa`, { texto, mencionados }));
+  enviarMensagem(id: number, texto: string, mencionados: number[] = [], rota = 'solicitacoes'): Promise<{ id: number }> {
+    return firstValueFrom(this.http.post<{ id: number }>(`${API}/${rota}/${id}/conversa`, { texto, mencionados }));
   }
 
-  enviarAnexo(id: number, arquivo: Blob, nome: string, texto: string, mencionados: number[] = []): Promise<{ id: number }> {
+  enviarAnexo(id: number, arquivo: Blob, nome: string, texto: string, mencionados: number[] = [], rota = 'solicitacoes'): Promise<{ id: number }> {
     const corpo = new FormData();
     corpo.append('arquivo', arquivo, nome);
     corpo.append('texto', texto);
     corpo.append('mencionados', mencionados.join(','));
-    return firstValueFrom(this.http.post<{ id: number }>(`${API}/solicitacoes/${id}/conversa/anexo`, corpo));
+    return firstValueFrom(this.http.post<{ id: number }>(`${API}/${rota}/${id}/conversa/anexo`, corpo));
   }
 
-  anexo(id: number, idMensagem: number): Promise<Blob> {
-    return firstValueFrom(this.http.get(`${API}/solicitacoes/${id}/conversa/${idMensagem}/anexo`, { responseType: 'blob' }));
+  anexo(id: number, idMensagem: number, rota = 'solicitacoes'): Promise<Blob> {
+    return firstValueFrom(this.http.get(`${API}/${rota}/${id}/conversa/${idMensagem}/anexo`, { responseType: 'blob' }));
   }
 
-  reagir(id: number, idMensagem: number, emoji: string): Promise<unknown> {
-    return firstValueFrom(this.http.post(`${API}/solicitacoes/${id}/conversa/${idMensagem}/reacao`, { emoji }));
+  reagir(id: number, idMensagem: number, emoji: string, rota = 'solicitacoes'): Promise<unknown> {
+    return firstValueFrom(this.http.post(`${API}/${rota}/${id}/conversa/${idMensagem}/reacao`, { emoji }));
   }
 
-  marcarLidas(id: number, ateId: number): Promise<unknown> {
-    return firstValueFrom(this.http.post(`${API}/solicitacoes/${id}/conversa/lidas`, { ateId }));
+  marcarLidas(id: number, ateId: number, rota = 'solicitacoes'): Promise<unknown> {
+    return firstValueFrom(this.http.post(`${API}/${rota}/${id}/conversa/lidas`, { ateId }));
   }
 
   naoLidas(): Promise<{ idSolicitacao: number; quantidade: number }[]> {
