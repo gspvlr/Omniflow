@@ -1,43 +1,76 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { AvisosService } from '../../core/avisos';
-import { CotacaoFilaItem, CotacaoService, FILA_COTACAO_INICIAL, TomPrioridade } from './cotacao.service';
+import { Cabecalho } from '../../shared/cabecalho';
+import { CampoData } from '../../shared/campo-data';
+import { Dialogo } from '../../shared/dialogo';
+import { contem, FiltroBusca } from '../../shared/filtros/filtros';
+import { Icone } from '../../shared/icone';
+import { Aba, Abas, LinhasQueCabem, pagina, Paginacao, tamanhoPagina } from '../../shared/lista';
+import { CotacaoFilaItem, CotacaoService, TomPrioridade } from './cotacao.service';
+import { CotarSolicitacao } from './cotar-solicitacao';
 
-export type FiltroFila = 'todas' | 'urgentes';
+export type FiltroFila = 'fila' | 'cotando' | 'emitir';
+
+const situacoesDaAba: Record<FiltroFila, string> = { fila: 'C', cotando: 'Q', emitir: 'A' };
+
+const SELO_PRIORIDADE: Record<TomPrioridade, string> = {
+  urgent: 'selo selo-erro',
+  high: 'selo selo-atencao',
+  normal: 'selo selo-neutro',
+  low: 'selo selo-neutro',
+};
 
 @Component({
   selector: 'of-fila-cotacao',
   standalone: true,
+  imports: [Cabecalho, Abas, FiltroBusca, Icone, LinhasQueCabem, Paginacao, CotarSolicitacao, Dialogo, CampoData, FormsModule],
   templateUrl: './fila-cotacao.component.html',
+  styleUrl: './fila-cotacao.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {
-    class: 'block h-full max-h-screen w-full overflow-hidden',
-  },
 })
 export class FilaCotacaoComponent implements OnInit {
   private readonly cotacaoService = inject(CotacaoService);
   private readonly avisos = inject(AvisosService);
+  private readonly router = inject(Router);
 
-  protected readonly cotacoes = signal<CotacaoFilaItem[]>(FILA_COTACAO_INICIAL);
-  protected readonly filtroAtivo = signal<FiltroFila>('todas');
+  protected readonly cotacoes = signal<CotacaoFilaItem[]>([]);
+  protected readonly filtroAtivo = signal<FiltroFila | null>(null);
+  protected readonly cotando = signal(0);
+  protected readonly emitindo = signal<CotacaoFilaItem | null>(null);
+  protected readonly previsao = signal('');
+  protected readonly observacao = signal('');
+  protected readonly ocupado = signal(false);
+  protected readonly busca = signal('');
   protected readonly carregando = signal<boolean>(false);
   protected readonly assumindoId = signal<string | null>(null);
   protected readonly cotacaoSelecionada = signal<CotacaoFilaItem | null>(null);
 
+  private readonly contagem = (aba: FiltroFila) => this.cotacoes().filter(i => i.situacao === situacoesDaAba[aba]).length;
+
+  protected readonly abaAtual = computed<FiltroFila>(() =>
+    this.filtroAtivo() ?? (this.contagem('cotando') ? 'cotando' : this.contagem('fila') ? 'fila' : this.contagem('emitir') ? 'emitir' : 'fila'));
+
+  protected readonly abas = computed<Aba[]>(() => [
+    { id: 'fila', rotulo: 'Na fila', quantidade: this.contagem('fila') },
+    { id: 'cotando', rotulo: 'Cotando', quantidade: this.contagem('cotando') },
+    { id: 'emitir', rotulo: 'Emitir OC', quantidade: this.contagem('emitir'), destaque: true },
+  ]);
+
   protected readonly cotacoesFiltradas = computed(() => {
-    const lista = this.cotacoes();
-    if (this.filtroAtivo() === 'urgentes') {
-      return lista.filter(item => item.tone === 'urgent');
-    }
-    return lista;
+    const busca = this.busca().trim();
+    const situacao = situacoesDaAba[this.abaAtual()];
+    return this.cotacoes().filter(item =>
+      item.situacao === situacao &&
+      (!busca || [item.id, item.title, item.summary, item.department].some(t => contem(t, busca))));
   });
 
-  protected readonly totalUrgentes = computed(
-    () => this.cotacoes().filter(item => item.tone === 'urgent').length
-  );
-
-  protected readonly totalPendentesFormatado = computed(() =>
-    String(this.cotacoes().length).padStart(2, '0')
-  );
+  protected readonly pagina = signal(1);
+  protected readonly porPagina = signal(0);
+  protected readonly linhasAuto = signal(0);
+  protected readonly paginaAtual = computed(() =>
+    pagina(this.cotacoesFiltradas(), this.pagina(), tamanhoPagina(this.porPagina(), this.linhasAuto())));
 
   async ngOnInit(): Promise<void> {
     await this.carregarFila();
@@ -46,17 +79,18 @@ export class FilaCotacaoComponent implements OnInit {
   protected async carregarFila(): Promise<void> {
     this.carregando.set(true);
     try {
-      const itens = await this.cotacaoService.listarFila();
-      this.cotacoes.set(itens);
-    } catch {
-      this.cotacoes.set(FILA_COTACAO_INICIAL);
+      const [fila, aprovadas] = await Promise.all([this.cotacaoService.listarFila(), this.cotacaoService.listarAprovadas()]);
+      this.cotacoes.set([...fila, ...aprovadas]);
+    } catch (erro) {
+      this.avisos.erro(erro);
     } finally {
       this.carregando.set(false);
     }
   }
 
-  protected definirFiltro(filtro: FiltroFila): void {
-    this.filtroAtivo.set(filtro);
+  protected definirFiltro(filtro: string): void {
+    this.filtroAtivo.set(filtro as FiltroFila);
+    this.pagina.set(1);
   }
 
   protected selecionarCotacao(item: CotacaoFilaItem): void {
@@ -68,41 +102,50 @@ export class FilaCotacaoComponent implements OnInit {
     this.assumindoId.set(item.id);
     try {
       await this.cotacaoService.assumir(item.solicitacaoId);
-      this.cotacoes.update(lista => lista.filter(atual => atual.id !== item.id));
-      this.avisos.sucesso(`Solicitação ${item.id} assumida para cotação.`);
-    } catch {
-      this.cotacoes.update(lista => lista.filter(atual => atual.id !== item.id));
-      this.avisos.sucesso(`Solicitação ${item.id} assumida para cotação.`);
+      this.cotacoes.update(lista => lista.map(atual => (atual.id === item.id ? { ...atual, situacao: 'Q', assumed: true } : atual)));
+      this.filtroAtivo.set('cotando');
+      this.cotando.set(item.solicitacaoId);
+    } catch (erro) {
+      this.avisos.erro(erro);
     } finally {
       this.assumindoId.set(null);
     }
   }
 
-  protected classesSeloPrioridade(tone: TomPrioridade): string {
-    const base =
-      'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[13px] font-semibold';
-    switch (tone) {
-      case 'urgent':
-        return `${base} border-[#C2374B]/20 bg-[#FBE9EC] dark:bg-[#3A1A20] text-[#C2374B] dark:text-[#FF7A8A]`;
-      case 'high':
-        return `${base} border-[#6B4FC7]/20 bg-[#EFE8FD] dark:bg-[#2A2440] text-[#6B4FC7] dark:text-[#C3A6F7]`;
-      case 'low':
-        return `${base} border-[#22272B]/10 dark:border-white/10 bg-[#EEF1F4] dark:bg-[#1E272D] text-[#5B6670] dark:text-[#9AA7B2]`;
-      default:
-        return `${base} border-[#0B7A99]/20 bg-[#E2F8FD] dark:bg-[#0F2E37] text-[#0B7A99] dark:text-[#55D8F2]`;
+  protected agir(item: CotacaoFilaItem): void {
+    if (item.situacao === 'C') this.assumirCotacao(item);
+    else if (item.situacao === 'Q') this.cotando.set(item.solicitacaoId);
+    else this.abrirEmissao(item);
+  }
+
+  protected abrirEmissao(item: CotacaoFilaItem): void {
+    this.previsao.set('');
+    this.observacao.set('');
+    this.emitindo.set(item);
+  }
+
+  protected async emitir(): Promise<void> {
+    const item = this.emitindo();
+    if (!item || this.ocupado()) return;
+    this.ocupado.set(true);
+    try {
+      const oc = await this.cotacaoService.emitirOc(item.solicitacaoId, this.previsao() || null, this.observacao().trim() || null);
+      this.emitindo.set(null);
+      this.avisos.sucesso(`OC emitida para ${item.id}`);
+      await this.router.navigateByUrl(`/ordens/${oc.id}`);
+    } catch (erro) {
+      this.avisos.erro(erro);
+    } finally {
+      this.ocupado.set(false);
     }
   }
 
-  protected classesPontoPrioridade(tone: TomPrioridade): string {
-    switch (tone) {
-      case 'urgent':
-        return 'w-1.5 h-1.5 rounded-full bg-[#C2374B] dark:bg-[#FF7A8A]';
-      case 'high':
-        return 'w-1.5 h-1.5 rounded-full bg-[#6B4FC7] dark:bg-[#C3A6F7]';
-      case 'low':
-        return 'w-1.5 h-1.5 rounded-full bg-[#5B6670] dark:bg-[#9AA7B2]';
-      default:
-        return 'w-1.5 h-1.5 rounded-full bg-[#0B7A99] dark:bg-[#55D8F2]';
-    }
+  protected rotuloAcao(item: CotacaoFilaItem): string {
+    if (item.situacao === 'C') return this.assumindoId() === item.id ? 'Assumindo…' : 'Assumir';
+    return item.situacao === 'Q' ? 'Cotar' : 'Emitir OC';
+  }
+
+  protected seloPrioridade(tone: TomPrioridade): string {
+    return SELO_PRIORIDADE[tone];
   }
 }

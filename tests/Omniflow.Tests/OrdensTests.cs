@@ -87,25 +87,110 @@ public class OrdensTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NotFound, (await (await api.ClienteAsync("carla")).GetAsync($"/ordens/{idOrdem}")).StatusCode);
     }
 
+    private static object Revisao(decimal desconto, decimal frete, long? idAprovador = null, string? motivo = null, string condicao = "28 dias") => new
+    {
+        emailFornecedor = "vendas@alfatech.local",
+        contatoFornecedor = "Marcos",
+        condicaoPagamento = condicao,
+        formaPagamento = "Boleto",
+        valorDesconto = desconto,
+        valorFrete = frete,
+        previsaoEntrega = DateTime.Today.AddDays(12),
+        idAprovador,
+        motivoRevisao = motivo
+    };
+
+    private Task<decimal> ValorAsync(string coluna, long idOrdem) =>
+        api.SqlAsync<decimal>($"SELECT {coluna} FROM cmp_ordem WHERE id = @idOrdem", new { idOrdem });
+
     [Fact]
-    public async Task Ajuste_da_oc_nunca_passa_do_valor_aprovado()
+    public async Task Ajuste_sem_aumento_salva_direto_e_aumento_vai_para_aprovacao()
     {
         var idOrdem = await EmitidaAsync(await AprovadaAsync());
         var bruno = await api.ClienteAsync("bruno");
-        object Dados(decimal desconto, decimal frete) => new
-        {
-            emailFornecedor = "vendas@alfatech.local",
-            contatoFornecedor = "Marcos",
-            condicaoPagamento = "28 dias",
-            formaPagamento = "Boleto",
-            valorDesconto = desconto,
-            valorFrete = frete,
-            previsaoEntrega = DateTime.Today.AddDays(12)
-        };
 
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await bruno.PutAsJsonAsync($"/ordens/{idOrdem}", Dados(0, 100))).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await bruno.PutAsJsonAsync($"/ordens/{idOrdem}", Dados(200, 100))).StatusCode);
-        Assert.Equal(8400m, await api.SqlAsync<decimal>("SELECT valor_total FROM cmp_ordem WHERE id = @idOrdem", new { idOrdem }));
+        Assert.Equal(HttpStatusCode.NoContent, (await bruno.PutAsJsonAsync($"/ordens/{idOrdem}", Revisao(200, 100))).StatusCode);
+        Assert.Equal(8400m, await ValorAsync("valor_total", idOrdem));
+        Assert.Equal("E", await SituacaoAsync(idOrdem));
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await bruno.PutAsJsonAsync($"/ordens/{idOrdem}", Revisao(0, 300))).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await bruno.PutAsJsonAsync($"/ordens/{idOrdem}", Revisao(0, 300, 3, "Frete expresso"))).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await bruno.PutAsJsonAsync($"/ordens/{idOrdem}", Revisao(0, 30000, 4, "Frete expresso"))).StatusCode);
+
+        var elegiveis = (await (await bruno.GetAsync($"/ordens/{idOrdem}/aprovadores-elegiveis?valor=8800")).JsonAsync()).EnumerateArray().ToList();
+        Assert.Contains(elegiveis, a => a.GetProperty("idUsuario").GetInt64() == 4);
+        Assert.DoesNotContain(elegiveis, a => a.GetProperty("idUsuario").GetInt64() == 3);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await bruno.PutAsJsonAsync($"/ordens/{idOrdem}", Revisao(0, 300, 4, "Frete expresso"))).StatusCode);
+        Assert.Equal("A", await SituacaoAsync(idOrdem));
+        Assert.Equal(8800m, await ValorAsync("valor_total", idOrdem));
+        Assert.Equal(8500m, await ValorAsync("valor_aprovado", idOrdem));
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await bruno.PostAsync($"/ordens/{idOrdem}/enviar", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await bruno.PutAsJsonAsync($"/ordens/{idOrdem}", Revisao(0, 0))).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await bruno.PostAsync($"/ordens/{idOrdem}/revisao/aprovar", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await (await api.ClienteAsync("ana")).PostAsync($"/ordens/{idOrdem}/revisao/aprovar", null)).StatusCode);
+
+        var ordem = await (await bruno.GetAsync($"/ordens/{idOrdem}")).JsonAsync();
+        Assert.Equal("P", ordem.GetProperty("revisaoSituacao").GetString());
+        Assert.Equal("Carla Souza", ordem.GetProperty("revisaoAprovador").GetString());
+
+        var pendentes = (await (await (await api.ClienteAsync("carla")).GetAsync("/ordens/revisoes-pendentes")).JsonAsync()).EnumerateArray().ToList();
+        var pendente = Assert.Single(pendentes, p => p.GetProperty("idOrdem").GetInt64() == idOrdem);
+        Assert.Equal(8500m, pendente.GetProperty("valorAnterior").GetDecimal());
+        Assert.Equal(8800m, pendente.GetProperty("valor").GetDecimal());
+        Assert.Equal("Frete expresso", pendente.GetProperty("motivo").GetString());
+        Assert.Equal(1, await api.SqlAsync<int>(
+            "SELECT count(*) FROM ger_notificacao WHERE id_usuario = 4 AND titulo = 'Revisão de OC para aprovar' AND mensagem LIKE @numero",
+            new { numero = $"OC-{ordem.GetProperty("numero").GetInt64():D6}%" }));
+    }
+
+    [Fact]
+    public async Task Aprovacao_da_revisao_vira_o_novo_valor_aprovado()
+    {
+        var idOrdem = await EmitidaAsync(await AprovadaAsync());
+        var bruno = await api.ClienteAsync("bruno");
+        await bruno.PutAsJsonAsync($"/ordens/{idOrdem}", Revisao(0, 300, 4, "Frete expresso"));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await (await api.ClienteAsync("carla")).PostAsync($"/ordens/{idOrdem}/revisao/aprovar", null)).StatusCode);
+        Assert.Equal("E", await SituacaoAsync(idOrdem));
+        Assert.Equal(8800m, await ValorAsync("valor_aprovado", idOrdem));
+        Assert.Equal(HttpStatusCode.NotFound, (await (await api.ClienteAsync("carla")).PostAsync($"/ordens/{idOrdem}/revisao/aprovar", null)).StatusCode);
+
+        var ordem = await (await bruno.GetAsync($"/ordens/{idOrdem}")).JsonAsync();
+        Assert.Equal("Carla Souza", ordem.GetProperty("aprovadoPor").GetString());
+        var acoes = (await (await bruno.GetAsync($"/ordens/{idOrdem}/historico")).JsonAsync()).EnumerateArray().Select(h => h.GetProperty("acao").GetString()).ToList();
+        Assert.Contains("REVISAO_ENVIADA", acoes);
+        Assert.Contains("REVISAO_APROVADA", acoes);
+        Assert.Equal(HttpStatusCode.OK, (await bruno.PostAsync($"/ordens/{idOrdem}/enviar", null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Reprovacao_da_revisao_restaura_as_condicoes_anteriores()
+    {
+        var idOrdem = await EmitidaAsync(await AprovadaAsync());
+        var bruno = await api.ClienteAsync("bruno");
+        var antes = await (await bruno.GetAsync($"/ordens/{idOrdem}")).JsonAsync();
+        await bruno.PutAsJsonAsync($"/ordens/{idOrdem}", Revisao(0, 300, 4, "Frete expresso", "60 dias"));
+
+        var diego = await api.ClienteAsync("diego");
+        Assert.Equal(HttpStatusCode.BadRequest, (await diego.PostAsJsonAsync($"/ordens/{idOrdem}/revisao/reprovar", new { justificativa = "" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await diego.PostAsJsonAsync($"/ordens/{idOrdem}/revisao/reprovar", new { justificativa = "Frete caro demais" })).StatusCode);
+
+        var depois = await (await bruno.GetAsync($"/ordens/{idOrdem}")).JsonAsync();
+        Assert.Equal("E", depois.GetProperty("situacao").GetString());
+        Assert.Equal(8500m, depois.GetProperty("valorTotal").GetDecimal());
+        Assert.Equal(8500m, depois.GetProperty("valorAprovado").GetDecimal());
+        Assert.Equal(0m, depois.GetProperty("valorFrete").GetDecimal());
+        Assert.Equal(antes.GetProperty("condicaoPagamento").GetString(), depois.GetProperty("condicaoPagamento").GetString());
+        Assert.Equal(antes.GetProperty("previsaoEntrega").GetDateTime(), depois.GetProperty("previsaoEntrega").GetDateTime());
+        Assert.Equal(antes.GetProperty("observacao").GetString(), depois.GetProperty("observacao").GetString());
+        Assert.Equal("R", depois.GetProperty("revisaoSituacao").GetString());
+        Assert.Equal("Frete caro demais", depois.GetProperty("revisaoJustificativa").GetString());
+
+        var reprovacao = (await (await bruno.GetAsync($"/ordens/{idOrdem}/historico")).JsonAsync()).EnumerateArray()
+            .Single(h => h.GetProperty("acao").GetString() == "REVISAO_REPROVADA");
+        Assert.Contains("Decidido no lugar do aprovador 4", reprovacao.GetProperty("detalhes").GetString());
     }
 
     [Fact]
@@ -130,6 +215,31 @@ public class OrdensTests(ApiFixture api)
         Assert.False(ordem.GetProperty("respondida").GetBoolean());
         Assert.Equal("Matriz Curitiba", ordem.GetProperty("filialNome").GetString());
         Assert.Equal(1, ordem.GetProperty("itens").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Envio_por_whatsapp_gera_link_sem_email_e_fica_no_historico()
+    {
+        var idOrdem = await EmitidaAsync(await AprovadaAsync());
+        var bruno = await api.ClienteAsync("bruno");
+        var antes = api.Emails.Enviados.Count;
+
+        var envio = await (await bruno.PostAsJsonAsync($"/ordens/{idOrdem}/enviar", new { canal = "whatsapp" })).JsonAsync();
+        var token = envio.GetProperty("link").GetString()!.Split('/')[^1];
+
+        Assert.Equal(antes, api.Emails.Enviados.Count);
+        Assert.Equal("F", await SituacaoAsync(idOrdem));
+        Assert.Equal(HttpStatusCode.OK, (await api.CreateClient().GetAsync($"/publico/oc/{token}")).StatusCode);
+
+        var ordem = await (await bruno.GetAsync($"/ordens/{idOrdem}")).JsonAsync();
+        Assert.Equal("Carla Souza", ordem.GetProperty("aprovadoPor").GetString());
+        Assert.False(string.IsNullOrEmpty(ordem.GetProperty("filialCnpj").GetString()));
+
+        var historico = (await (await bruno.GetAsync($"/ordens/{idOrdem}/historico")).JsonAsync()).EnumerateArray().ToList();
+        Assert.Contains(historico, h => (h.GetProperty("detalhes").GetString() ?? "").Contains("WhatsApp"));
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity,
+            (await bruno.PostAsJsonAsync($"/ordens/{idOrdem}/enviar", new { canal = "pombo" })).StatusCode);
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+import { formatarCnpj } from '../../shared/formatos';
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -61,70 +62,21 @@ interface OrdemPublicaApi {
   }[];
 }
 
-export const ORDEM_PORTAL_INICIAL: OrdemPortalFornecedor = {
-  numeroOc: 'OC-2026-0047',
-  empresaCompradora: 'Omniflow Comércio e Serviços',
-  filial: 'São Paulo — Matriz',
-  cnpjCompradora: '11.222.333/0001-81',
-  fornecedor: 'TechWave Soluções',
-  valorTotalFormatado: 'R$ 93.420,00',
-  condicaoPagamento: '30 dias após emissão',
-  previsaoEntrega: '14 NOV 2026',
-  contatoComprador: 'Bruno Martins',
-  validadeTitulo: 'Link válido por mais 5 dias',
-  validadeDetalhe: 'Expira em 09 de novembro de 2026, às 23:59',
-  respondida: false,
-  itens: [
-    {
-      id: 1,
-      numero: '01',
-      nome: 'Notebook 16 GB RAM',
-      detalhe: 'Intel Core i7 · SSD 512 GB · Tela 14"',
-      unidade: 'UN.',
-      quantidadeSolicitada: 12,
-      quantidadeConfirmada: 12,
-      prazoEntregaDias: 7,
-      marcaModelo: 'Lenovo ThinkPad E14',
-      observacao: '',
-    },
-    {
-      id: 2,
-      numero: '02',
-      nome: 'Dock station USB-C',
-      detalhe: 'Compatível com notebook · Potência 90W',
-      unidade: 'UN.',
-      quantidadeSolicitada: 12,
-      quantidadeConfirmada: 12,
-      prazoEntregaDias: 7,
-      marcaModelo: 'Lenovo USB-C Universal',
-      observacao: '',
-    },
-  ],
-};
-
 @Injectable({ providedIn: 'root' })
 export class PortalFornecedorService {
   private readonly http = inject(HttpClient);
 
-  async obterOrdem(token: string | null): Promise<OrdemPortalFornecedor> {
-    if (!token) {
-      return this.clonarOrdemInicial();
-    }
-    try {
-      const dados = await firstValueFrom(
-        this.http.get<OrdemPublicaApi>(`${API}/publico/oc/${encodeURIComponent(token)}`)
-      );
-      return this.mapearDaApi(dados);
-    } catch {
-      return this.clonarOrdemInicial();
-    }
+  async obterOrdem(token: string): Promise<OrdemPortalFornecedor> {
+    const dados = await firstValueFrom(
+      this.http.get<OrdemPublicaApi>(`${API}/publico/oc/${encodeURIComponent(token)}`)
+    );
+    return this.mapearDaApi(dados);
   }
 
   async enviarResposta(
-    token: string | null,
+    token: string,
     itens: ItemPortalFornecedor[]
   ): Promise<void> {
-    if (!token) return;
     const payload = {
       recusar: false,
       motivo: null,
@@ -141,8 +93,7 @@ export class PortalFornecedorService {
     );
   }
 
-  async recusarOrdem(token: string | null, motivo: string): Promise<void> {
-    if (!token) return;
+  async recusarOrdem(token: string, motivo: string): Promise<void> {
     const payload = {
       recusar: true,
       motivo: motivo.trim(),
@@ -153,13 +104,6 @@ export class PortalFornecedorService {
     );
   }
 
-  private clonarOrdemInicial(): OrdemPortalFornecedor {
-    return {
-      ...ORDEM_PORTAL_INICIAL,
-      itens: ORDEM_PORTAL_INICIAL.itens.map(item => ({ ...item })),
-    };
-  }
-
   private mapearDaApi(api: OrdemPublicaApi): OrdemPortalFornecedor {
     const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
     const diasRestantes = Math.max(
@@ -168,15 +112,15 @@ export class PortalFornecedorService {
     );
     return {
       numeroOc: numeroOc(api.numero),
-      empresaCompradora: api.filialRazaoSocial || 'Omniflow Equipamentos Ltda',
+      empresaCompradora: api.filialRazaoSocial || '',
       filial: api.filialNome,
-      cnpjCompradora: api.filialCnpj,
+      cnpjCompradora: formatarCnpj(api.filialCnpj),
       fornecedor: api.fornecedor,
       valorTotalFormatado: moeda.format(api.valorTotal),
       condicaoPagamento:
         [api.condicaoPagamento, api.formaPagamento].filter(Boolean).join(' · ') || 'A combinar',
       previsaoEntrega: api.previsaoEntrega ? this.formatarDataCurta(api.previsaoEntrega) : 'A confirmar',
-      contatoComprador: api.contatoFornecedor || 'Equipe de Compras',
+      contatoComprador: api.contatoFornecedor || '',
       validadeTitulo: `Link válido por mais ${diasRestantes} ${diasRestantes === 1 ? 'dia' : 'dias'}`,
       validadeDetalhe: `Expira em ${this.formatarDataCompleta(api.expiraEm)}`,
       respondida: api.respondida,
@@ -184,7 +128,7 @@ export class PortalFornecedorService {
         id: item.id,
         numero: String(item.sequencia ?? idx + 1).padStart(2, '0'),
         nome: item.descricao,
-        detalhe: item.marcaModelo || 'Conforme especificação da ordem de compra',
+        detalhe: item.marcaModelo || '',
         unidade: `${item.unidade.toUpperCase()}.`,
         quantidadeSolicitada: item.quantidade,
         quantidadeConfirmada: item.quantidadeConfirmada ?? item.quantidade,

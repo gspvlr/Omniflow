@@ -16,6 +16,7 @@ export const situacoesSolicitacao: Record<string, { rotulo: string; tom: Tom }> 
 
 export const situacoesOrdem: Record<string, { rotulo: string; tom: Tom }> = {
   E: { rotulo: 'Emitida', tom: 'neutro' },
+  A: { rotulo: 'Em aprovação', tom: 'lavanda' },
   F: { rotulo: 'Enviada ao fornecedor', tom: 'ciano' },
   C: { rotulo: 'Confirmada', tom: 'sucesso' },
   D: { rotulo: 'Com divergência', tom: 'lavanda' },

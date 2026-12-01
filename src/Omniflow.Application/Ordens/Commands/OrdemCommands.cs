@@ -2,6 +2,7 @@ using FluentValidation;
 using MediatR;
 using Omniflow.Application.Dtos.Ordens;
 using Omniflow.Application.Exceptions;
+using Omniflow.Application.Interfaces.Aprovacoes;
 using Omniflow.Application.Interfaces.Geral;
 using Omniflow.Application.Interfaces.Ordens;
 using Omniflow.Application.Interfaces.Solicitacoes;
@@ -60,6 +61,7 @@ public class EditarOrdemCommandValidator : AbstractValidator<EditarOrdemCommand>
         RuleFor(x => x.Dados.ValorDesconto).GreaterThanOrEqualTo(0);
         RuleFor(x => x.Dados.ValorFrete).GreaterThanOrEqualTo(0);
         RuleFor(x => x.Dados.Observacao).MaximumLength(2000);
+        RuleFor(x => x.Dados.MotivoRevisao).MaximumLength(1000);
         RuleFor(x => x.Dados.PrevisaoEntrega!.Value.Date).GreaterThanOrEqualTo(_ => DateTime.Today)
             .When(x => x.Dados.PrevisaoEntrega.HasValue)
             .OverridePropertyName("Dados.PrevisaoEntrega")
@@ -67,15 +69,81 @@ public class EditarOrdemCommandValidator : AbstractValidator<EditarOrdemCommand>
     }
 }
 
-public class EditarOrdemCommandHandler(AcessoOrdem acesso, IOrdensRepository repository) : IRequestHandler<EditarOrdemCommand>
+public class EditarOrdemCommandHandler(AcessoOrdem acesso, IOrdensRepository repository, IAprovacoesRepository aprovacoes)
+    : IRequestHandler<EditarOrdemCommand>
 {
     public async Task Handle(EditarOrdemCommand request, CancellationToken cancellationToken)
     {
         var ordem = await acesso.ObterDeComprasAsync(request.Id, request.IdUsuario, SituacaoOrdem.Emitida);
         var total = RegrasOrdem.CalcularTotal(ordem, request.Dados);
 
-        if (!await repository.EditarAsync(request.Id, request.Dados, total, request.IdUsuario))
+        var salva = total <= ordem.ValorAprovado
+            ? await repository.EditarAsync(request.Id, request.Dados, total, request.IdUsuario)
+            : await repository.RevisarAsync(request.Id, request.Dados, total, await EnvioAsync(ordem, request, total), request.IdUsuario);
+
+        if (!salva)
             throw new RegraNegocioException("A ordem de compra mudou de situação. Atualize a tela.");
+    }
+
+    private async Task<EnvioRevisao> EnvioAsync(OrdemDto ordem, EditarOrdemCommand request, decimal total)
+    {
+        var motivo = request.Dados.MotivoRevisao?.Trim();
+        if (string.IsNullOrEmpty(motivo))
+            throw new RegraNegocioException("O novo total passa do valor aprovado. Informe o motivo da revisão.");
+
+        if (request.Dados.IdAprovador is not { } idAprovador)
+            throw new RegraNegocioException("O novo total passa do valor aprovado. Escolha quem vai aprovar a revisão.");
+
+        if (idAprovador == request.IdUsuario)
+            throw new RegraNegocioException("Você não pode aprovar a própria revisão.");
+
+        var alcada = await aprovacoes.ObterAlcadaSuficienteAsync(idAprovador, ordem.IdDepartamento, ordem.IdFilial, total)
+            ?? throw new RegraNegocioException("O aprovador escolhido não tem alçada suficiente para este departamento, filial e valor.");
+
+        return new EnvioRevisao(idAprovador, alcada, motivo);
+    }
+}
+
+public record DecidirRevisaoOrdemCommand(long Id, bool Aprovar, string? Justificativa) : IRequest
+{
+    public long IdUsuario { get; init; }
+}
+
+public class DecidirRevisaoOrdemCommandValidator : AbstractValidator<DecidirRevisaoOrdemCommand>
+{
+    public DecidirRevisaoOrdemCommandValidator()
+    {
+        RuleFor(x => x.Justificativa).MaximumLength(1000);
+        RuleFor(x => x.Justificativa).NotEmpty().When(x => !x.Aprovar).WithMessage("Informe a justificativa da reprovação.");
+    }
+}
+
+public class DecidirRevisaoOrdemCommandHandler(IOrdensRepository repository, IAprovacoesRepository aprovacoes)
+    : IRequestHandler<DecidirRevisaoOrdemCommand>
+{
+    public async Task Handle(DecidirRevisaoOrdemCommand request, CancellationToken cancellationToken)
+    {
+        var revisao = await repository.ObterRevisaoPendenteAsync(request.Id)
+            ?? throw new NaoEncontradoException("Não há revisão pendente para esta ordem de compra.");
+
+        if (revisao.IdSolicitante == request.IdUsuario)
+            throw new RegraNegocioException("Você não pode decidir a própria revisão.");
+
+        long? substituido = null;
+        if (revisao.IdAprovador != request.IdUsuario)
+        {
+            if (!await aprovacoes.EhSuperiorAsync(request.IdUsuario, revisao.IdAprovador))
+                throw new NaoEncontradoException("Não há revisão pendente para esta ordem de compra.");
+            substituido = revisao.IdAprovador;
+        }
+
+        var ordem = await repository.ObterAsync(request.Id) ?? throw new NaoEncontradoException("Ordem de compra não encontrada.");
+        if (await aprovacoes.ObterAlcadaSuficienteAsync(request.IdUsuario, ordem.IdDepartamento, ordem.IdFilial, revisao.Valor) is null)
+            throw new RegraNegocioException("Sua alçada não cobre o novo total neste departamento e filial.");
+
+        var justificativa = string.IsNullOrWhiteSpace(request.Justificativa) ? null : request.Justificativa.Trim();
+        if (!await repository.DecidirRevisaoAsync(new DecisaoRevisao(revisao.Id, request.Aprovar, justificativa, substituido), request.IdUsuario))
+            throw new RegraNegocioException("Esta revisão já foi decidida. Atualize a tela.");
     }
 }
 

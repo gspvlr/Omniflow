@@ -8,6 +8,8 @@ public class OrdemResumoDto
     public long IdSolicitacao { get; init; }
     public long NumeroSolicitacao { get; init; }
     public string Titulo { get; init; } = "";
+    public long IdDepartamento { get; init; }
+    public string Departamento { get; init; } = "";
     public long IdFilial { get; init; }
     public string Filial { get; init; } = "";
     public long IdFornecedor { get; init; }
@@ -25,7 +27,15 @@ public class OrdemResumoDto
 
 public class OrdemDto : OrdemResumoDto
 {
-    public string Departamento { get; init; } = "";
+    public string? RazaoSocialFornecedor { get; init; }
+    public string? DocumentoFornecedor { get; init; }
+    public string? TelefoneFornecedor { get; init; }
+    public string? FilialRazaoSocial { get; init; }
+    public string? FilialCnpj { get; init; }
+    public string? FilialEndereco { get; init; }
+    public string? Solicitante { get; init; }
+    public string? AprovadoPor { get; init; }
+    public DateTime? DataAprovacao { get; init; }
     public string? EmailFornecedor { get; init; }
     public string? ContatoFornecedor { get; init; }
     public string? CondicaoPagamento { get; init; }
@@ -38,8 +48,46 @@ public class OrdemDto : OrdemResumoDto
     public string? MotivoCancelamento { get; init; }
     public DateTime? DataRecebimento { get; init; }
     public string? RecebidoPor { get; init; }
+    public char? RevisaoSituacao { get; init; }
+    public string? RevisaoAprovador { get; init; }
+    public string? RevisaoMotivo { get; init; }
+    public decimal? RevisaoValorAnterior { get; init; }
+    public string? RevisaoJustificativa { get; init; }
+    public DateTime? RevisaoDataEnvio { get; init; }
     public List<OrdemItemDto> Itens { get; set; } = [];
 }
+
+public class RevisaoOrdemDto
+{
+    public long Id { get; init; }
+    public long IdOrdem { get; init; }
+    public long IdSolicitante { get; init; }
+    public long IdAprovador { get; init; }
+    public decimal Valor { get; init; }
+}
+
+public class RevisaoPendenteDto
+{
+    public long IdRevisao { get; init; }
+    public long IdOrdem { get; init; }
+    public long Numero { get; init; }
+    public string Titulo { get; init; } = "";
+    public string Fornecedor { get; init; } = "";
+    public string Filial { get; init; } = "";
+    public string Departamento { get; init; } = "";
+    public string Solicitante { get; init; } = "";
+    public decimal ValorAnterior { get; init; }
+    public decimal Valor { get; init; }
+    public string Motivo { get; init; } = "";
+    public long IdAprovador { get; init; }
+    public string Aprovador { get; init; } = "";
+    public bool ComoSuperior { get; init; }
+    public DateTime DataEnvio { get; init; }
+}
+
+public record EnvioRevisao(long IdAprovador, decimal ValorAlcada, string Motivo);
+
+public record DecisaoRevisao(long IdRevisao, bool Aprovada, string? Justificativa, long? IdAprovadorSubstituido);
 
 public class OrdemItemDto
 {
@@ -66,11 +114,15 @@ public record OrdemDadosInput(
     decimal ValorDesconto,
     decimal ValorFrete,
     DateTime? PrevisaoEntrega,
-    string? Observacao);
+    string? Observacao,
+    long? IdAprovador = null,
+    string? MotivoRevisao = null);
 
 public record OrdemCriadaDto(long Id, long Numero);
 
 public record LinkFornecedorDto(string Link, DateTime ExpiraEm, string Email, bool EmailEnviado);
+
+public record EnvioOrdemRequest(string? Canal);
 
 public class LinkFornecedorInfo
 {

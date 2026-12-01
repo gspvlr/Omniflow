@@ -1,0 +1,245 @@
+@let s = solicitacao();
+<div class="dts">
+  <header class="dts-topo">
+    <div class="dts-titulos">
+      <div class="dts-eyebrow">
+        <span class="dts-codigo codigo">{{ numeroSc(s.numero) }}</span>
+        <of-selo-situacao [situacao]="s.situacao" />
+      </div>
+      <h2>{{ s.titulo }}</h2>
+    </div>
+    <div class="dts-direita">
+      <div class="dts-valor">
+        @if (valor() !== null) {
+          <strong class="num">{{ valor() | currency: 'BRL' }}</strong>
+          <span>{{ escolhida() ? 'proposta escolhida' : 'menor proposta' }}</span>
+        } @else {
+          <strong class="num">{{ s.quantidadeItens }} {{ s.quantidadeItens === 1 ? 'item' : 'itens' }}</strong>
+          <span>sem propostas ainda</span>
+        }
+      </div>
+      @if (acoes().principal || acoes().secundarias.length || acoes().menu.length) {
+        <div class="dts-acoes">
+          @for (a of acoes().secundarias; track a) {
+            <button type="button" class="btn" (click)="executar(a)"><of-icone [nome]="rotulos[a].icone" /> {{ rotulos[a].texto }}</button>
+          }
+          @if (acoes().principal; as a) {
+            <button type="button" class="btn btn-primario" (click)="executar(a)"><of-icone [nome]="rotulos[a].icone" /> {{ rotulos[a].texto }}</button>
+          }
+          @if (acoes().menu.length) {
+            <span class="dts-mais">
+              <button type="button" class="btn btn-icone" aria-label="Mais ações" title="Mais ações" aria-haspopup="menu" [attr.aria-expanded]="menuAberto()" (click)="menuAberto.set(!menuAberto())">
+                <of-icone nome="reticencias" />
+              </button>
+              @if (menuAberto()) {
+                <span class="dts-fora" (click)="menuAberto.set(false)" aria-hidden="true"></span>
+                <span class="dts-menu pop-entrar" role="menu" (keydown.escape)="menuAberto.set(false)">
+                  @for (a of acoes().menu; track a) {
+                    <button type="button" role="menuitem" [class.dts-perigo]="a === 'cancelar'" (click)="executar(a)"><of-icone [nome]="rotulos[a].icone" /> {{ rotulos[a].texto }}</button>
+                  }
+                </span>
+              }
+            </span>
+          }
+        </div>
+      }
+    </div>
+  </header>
+
+  <nav class="dts-etapas" aria-label="Etapas da solicitação">
+    @for (e of etapas(); track e.rotulo; let i = $index) {
+      <span class="dts-etapa" [class]="'dts-etapa dts-' + e.estado" [attr.aria-current]="e.estado === 'atual' || e.estado === 'erro' ? 'step' : null">
+        <span class="dts-etapa-n codigo">
+          @if (e.estado === 'feita') { <of-icone nome="check" /> } @else { {{ '0' + (i + 1) }} }
+        </span>
+        <span class="dts-etapa-txt">
+          {{ e.rotulo }}
+          @if (e.estado === 'atual' || e.estado === 'erro') { <small class="num">{{ tempoNaEtapa() }}</small> }
+        </span>
+      </span>
+    }
+  </nav>
+
+  @if (alerta(); as a) {
+    <div class="dts-alerta" [class]="'dts-alerta dts-alerta-' + a.tom" [attr.role]="a.tom === 'erro' ? 'alert' : null">
+      <span class="dts-alerta-icone"><of-icone [nome]="a.tom === 'acao' ? 'info-cheio' : 'alerta-cheio'" /></span>
+      <span class="dts-alerta-txt"><strong>{{ a.titulo }}</strong>@if (a.texto) { <span>{{ a.texto }}</span> }</span>
+      @if (a.botao; as b) { <button type="button" class="btn btn-primario" (click)="executar(b)">{{ rotulos[b].texto }}</button> }
+    </div>
+  }
+
+  <div #corpo class="dts-corpo" [class.dts-sem-info]="larguraInfo() === 0" [style.--info]="larguraInfo() + 'px'">
+    <aside class="dts-info" aria-label="Informações da solicitação">
+      <section [class.dts-fechada]="fechadas().has('sobre')">
+        <button type="button" class="dts-secao-topo" [attr.aria-expanded]="!fechadas().has('sobre')" (click)="alternarSecao('sobre')">
+          <h3><span class="dts-secao-icone"><of-icone nome="arquivo" /></span>Sobre o pedido</h3><of-icone class="dts-chevron" nome="direita" />
+        </button>
+        <div class="dts-secao-corpo"><div>
+          <dl class="dts-campos">
+            <div><dt><of-icone nome="alerta" /> Prioridade</dt><dd><span class="selo" [class.selo-neutro]="s.prioridade !== 'ALTA' && s.prioridade !== 'URGENTE'" [class.selo-atencao]="s.prioridade === 'ALTA'" [class.selo-erro]="s.prioridade === 'URGENTE'">{{ prioridades()[s.prioridade] }}</span></dd></div>
+            <div><dt><of-icone nome="calendario" /> Necessário até</dt><dd class="num" [attr.data-dica-data]="s.dataNecessidade" [attr.data-dica]="'Necessário até ' + (s.dataNecessidade | date: 'dd/MM/yyyy') + '\n' + momento().proximo">{{ s.dataNecessidade | date: 'dd/MM/yyyy' }}</dd></div>
+            <div class="dts-dois"><dt><of-icone nome="camadas" /> Departamento</dt><dd><of-ficha tipo="departamento" [id]="s.idDepartamento">{{ s.departamento }}</of-ficha></dd></div>
+            <div><dt><of-icone nome="predio" /> Filial</dt><dd><of-ficha tipo="filial" [id]="s.idFilial">{{ s.filial }}</of-ficha></dd></div>
+            <div><dt><of-icone nome="etiqueta" /> Centro de custo</dt><dd>{{ s.centroCusto || '—' }}</dd></div>
+          </dl>
+          @if (s.justificativa) { <p class="dts-texto">{{ s.justificativa }}</p> }
+        </div></div>
+      </section>
+      <section [class.dts-fechada]="fechadas().has('pessoas')">
+        <button type="button" class="dts-secao-topo" [attr.aria-expanded]="!fechadas().has('pessoas')" (click)="alternarSecao('pessoas')">
+          <h3><span class="dts-secao-icone"><of-icone nome="usuarios" /></span>Pessoas</h3><of-icone class="dts-chevron" nome="direita" />
+        </button>
+        <div class="dts-secao-corpo"><div>
+          <dl class="dts-campos">
+            <div><dt><of-icone nome="usuario" /> Solicitante</dt><dd><of-ficha tipo="usuario" [id]="s.idSolicitante">{{ s.solicitante }}</of-ficha></dd></div>
+            <div><dt><of-icone nome="balanca" /> Comprador</dt><dd>@if (s.idComprador; as id) { <of-ficha tipo="usuario" [id]="id">{{ s.comprador }}</of-ficha> } @else { — }</dd></div>
+          </dl>
+        </div></div>
+      </section>
+      <section [class.dts-fechada]="fechadas().has('controle')">
+        <button type="button" class="dts-secao-topo" [attr.aria-expanded]="!fechadas().has('controle')" (click)="alternarSecao('controle')">
+          <h3><span class="dts-secao-icone"><of-icone nome="relogio" /></span>Controle</h3><of-icone class="dts-chevron" nome="direita" />
+        </button>
+        <div class="dts-secao-corpo"><div>
+          <dl class="dts-campos">
+            <div><dt><of-icone nome="calendario" /> Criada em</dt><dd class="num" [attr.data-dica-data]="s.dataCriacao" [attr.data-dica]="'Criada em ' + (s.dataCriacao | date: 'dd/MM/yyyy') + '\nàs ' + (s.dataCriacao | date: 'HH:mm')">{{ s.dataCriacao | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
+            <div><dt><of-icone nome="enviar" /> Enviada em</dt><dd class="num">{{ s.dataEnvio ? (s.dataEnvio | date: 'dd/MM/yyyy HH:mm') : '—' }}</dd></div>
+          </dl>
+        </div></div>
+      </section>
+    </aside>
+    <div class="dts-divisor" [class.dts-arrastando]="arrastando()" role="separator" aria-orientation="vertical" tabindex="0"
+      aria-label="Ajustar a largura das informações (setas) · clique duplo recolhe" title="Arraste para ajustar · clique duplo recolhe"
+      (pointerdown)="arrastar($event)" (dblclick)="alternarInfo()" (keydown.arrowleft)="ajustarInfo(-24)" (keydown.arrowright)="ajustarInfo(24)" (keydown.enter)="alternarInfo()">
+      <span></span>
+    </div>
+
+    <section class="dts-abas-area">
+      <div #barraAbas class="dts-abas" role="tablist" aria-label="Detalhes">
+        <span class="dts-indicador" aria-hidden="true"></span>
+        <button type="button" role="tab" [class.dts-aba-ativa]="aba() === 'resumo'" [attr.aria-selected]="aba() === 'resumo'" (click)="aba.set('resumo')"><of-icone nome="relatorio" /> Resumo</button>
+        <button type="button" role="tab" [class.dts-aba-ativa]="aba() === 'propostas'" [attr.aria-selected]="aba() === 'propostas'" (click)="aba.set('propostas')">
+          <of-icone nome="balanca" /> Propostas <span class="dts-n num">{{ propostas().length }}</span>
+        </button>
+        <button type="button" role="tab" [class.dts-aba-ativa]="aba() === 'historico'" [attr.aria-selected]="aba() === 'historico'" (click)="aba.set('historico')">
+          <of-icone nome="relogio" /> Histórico <span class="dts-n num">{{ historico().length }}</span>
+        </button>
+        <button type="button" class="dts-abrir-conversa" aria-haspopup="dialog" (click)="conversaAberta.set(true)">
+          <of-icone nome="conversa" /> Conversa
+          @if (contadorConversa() > 0) { <span class="dts-n dts-n-quente num" [attr.aria-label]="contadorConversa() + ' mensagens não lidas'">{{ contadorConversa() }}</span> }
+          <of-icone class="dts-abrir-seta" nome="direita" />
+        </button>
+      </div>
+
+      <div class="dts-painel" role="tabpanel">
+        @switch (aba()) {
+          @case ('resumo') {
+            <div class="dts-aba-conteudo">
+            <div class="dts-blocos">
+              <div class="dts-bloco"><span class="dts-bloco-icone"><of-icone nome="seta" /></span><span>Próximo passo</span><b>{{ momento().proximo }}</b></div>
+              <div class="dts-bloco"><span class="dts-bloco-icone"><of-icone nome="usuario" /></span><span>Com quem está</span><b>{{ s.situacao === 'E' ? (aprovadorPendente() ?? 'Aprovação') : momento().comQuem(s) }}</b></div>
+            </div>
+            @if (s.motivoEscolha) { <p class="dts-texto"><b>Motivo da escolha:</b> {{ s.motivoEscolha }}</p> }
+            @if (rota().length) {
+              <h4><of-icone nome="escudo" /> Rota de aprovação</h4>
+              <ol class="dts-rota">
+                @for (r of rota(); track r.id) {
+                  @let info = situacoesRota[r.situacao] ?? situacoesRota['P'];
+                  <li class="dts-rota-item" [class.dts-rota-ativa]="r.situacao === 'P'">
+                    <span class="dts-rota-marca" [class]="'dts-rota-marca ' + info.selo"><of-icone [nome]="info.icone" /></span>
+                    <div class="dts-rota-texto">
+                      <b><of-ficha tipo="usuario" [id]="r.idAprovador">{{ r.aprovador }}</of-ficha></b>
+                      @if (r.decididoPor && r.idDecididoPor !== r.idAprovador) {
+                        <span class="dts-rota-superior"><of-icone nome="escudo" /> Decidido por {{ r.decididoPor }}, como superior</span>
+                      }
+                      <small class="num">Envio {{ r.nivel }} · {{ r.valor | currency: 'BRL' }} · alçada de {{ r.valorAlcadaSnapshot | currency: 'BRL' }}</small>
+                      @if (r.justificativa) { <q>{{ r.justificativa }}</q> }
+                    </div>
+                    <div class="dts-rota-fim">
+                      <span class="selo" [class]="'selo ' + info.selo">{{ info.rotulo }}</span>
+                      <small class="num">{{ (r.dataDecisao ?? r.dataEnvio) | date: 'dd/MM · HH:mm' }}</small>
+                    </div>
+                  </li>
+                }
+              </ol>
+            }
+            <h4><of-icone nome="lista" /> Itens <span class="dts-n num">{{ s.itens.length }}</span></h4>
+            <table class="dts-itens">
+              <thead><tr><th>#</th><th>Descrição</th><th class="dts-dir">Quantidade</th></tr></thead>
+              <tbody>
+                @for (item of s.itens; track item.id; let i = $index) {
+                  <tr>
+                    <td class="num dts-seq">{{ i + 1 }}</td>
+                    <td>
+                      <span class="dts-item">
+                        @if (item.imagem) {
+                          <button type="button" class="dts-foto" [attr.aria-label]="'Ver foto de ' + item.descricao" (click)="fotoAberta.set(item)"><img [src]="item.imagem" alt="" /></button>
+                        }
+                        <span class="dts-item-texto">
+                          {{ item.descricao }}
+                          @if (item.especificacao) { <small>{{ item.especificacao }}</small> }
+                          @if (item.link) { <a class="dts-link" [href]="item.link" target="_blank" rel="noopener noreferrer"><of-icone nome="link" /> Ver produto</a> }
+                        </span>
+                      </span>
+                    </td>
+                    <td class="dts-dir num">{{ item.quantidade | number: '1.0-4' }} {{ item.unidade }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            </div>
+          }
+          @case ('propostas') {
+            <div class="dts-aba-conteudo">
+            @if (propostas().length === 0) {
+              <p class="dts-vazio">As propostas aparecem aqui quando o comprador terminar a cotação.</p>
+            } @else {
+              <table class="dts-itens">
+                <thead><tr><th>Fornecedor</th><th class="dts-dir">Prazo</th><th class="dts-dir">Total</th><th></th></tr></thead>
+                <tbody>
+                  @for (p of propostas(); track p.id) {
+                    <tr [class.dts-escolhida]="p.id === s.idCotacaoEscolhida">
+                      <td>{{ p.fornecedor }}@if (!p.completa) {<small>Não cotou todos os itens</small>}</td>
+                      <td class="dts-dir num">{{ p.prazoEntregaDias !== null ? p.prazoEntregaDias + ' dias' : '—' }}</td>
+                      <td class="dts-dir num">{{ p.valorTotal | currency: 'BRL' }}</td>
+                      <td class="dts-dir">
+                        @if (p.id === s.idCotacaoEscolhida) { <span class="selo selo-sucesso">Escolhida</span> }
+                        @else if (p.menorValor) { <span class="selo selo-ciano">Menor valor</span> }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+            </div>
+          }
+          @case ('historico') {
+            <div class="dts-aba-conteudo">
+            <of-linha-tempo [itens]="eventos()" />
+            </div>
+          }
+        }
+      </div>
+    </section>
+  </div>
+</div>
+
+<of-painel rotulo="Conversa da solicitação" [aberto]="conversaAberta()" [voltar]="true" [estreito]="true" (fechado)="conversaAberta.set(false)">
+  @if (conversaAberta()) {
+    <header class="dts-conversa-topo">
+      <span class="dts-codigo codigo">{{ numeroSc(s.numero) }}</span>
+      <h2>Conversa</h2>
+      <p>{{ s.titulo }}</p>
+    </header>
+    <of-conversa [idSolicitacao]="s.id" [visivel]="true" [naoLidasIniciais]="contadorConversa()" (naoLidas)="conversaLida($event)" />
+  }
+</of-painel>
+
+@if (fotoAberta(); as f) {
+  <div class="dts-visor" role="dialog" aria-label="Foto do item" tabindex="-1" (click)="fotoAberta.set(null)" (keydown.escape)="fotoAberta.set(null)">
+    <figure (click)="$event.stopPropagation()">
+      <img [src]="f.imagem" [alt]="f.descricao" />
+      <figcaption>{{ f.descricao }}<button type="button" class="btn btn-icone" aria-label="Fechar foto" (click)="fotoAberta.set(null)"><of-icone nome="x" /></button></figcaption>
+    </figure>
+  </div>
+}

@@ -1,5 +1,6 @@
 using FluentValidation;
 using MediatR;
+using Omniflow.Application.Comum;
 using Omniflow.Application.Dtos.Ordens;
 using Omniflow.Application.Exceptions;
 using Omniflow.Application.Interfaces.Ordens;
@@ -12,7 +13,7 @@ internal static class LinkFornecedor
 {
     public static async Task<LinkFornecedorInfo> ValidarAsync(IOrdensRepository repository, string token)
     {
-        var link = await repository.ObterLinkAsync(RegrasOrdem.HashToken(token))
+        var link = await repository.ObterLinkAsync(Seguranca.HashToken(token))
             ?? throw new NaoEncontradoException("Link inválido.");
 
         if (link.Revogado)

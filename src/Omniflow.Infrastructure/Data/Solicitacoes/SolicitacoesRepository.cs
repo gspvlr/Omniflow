@@ -93,7 +93,7 @@ public class SolicitacoesRepository(NpgsqlDataSource dataSource) : ISolicitacoes
             return null;
 
         solicitacao.Itens = (await conexao.QueryAsync<SolicitacaoItemDto>("""
-            SELECT id, sequencia, descricao, especificacao, quantidade, unidade
+            SELECT id, sequencia, descricao, especificacao, quantidade, unidade, link, imagem
               FROM cmp_solicitacao_item
              WHERE id_solicitacao = @id
              ORDER BY sequencia
@@ -102,16 +102,26 @@ public class SolicitacoesRepository(NpgsqlDataSource dataSource) : ISolicitacoes
         return solicitacao;
     }
 
-    public async Task<IEnumerable<SolicitacaoResumoDto>> ListarDoSolicitanteAsync(long idUsuario, char? situacao)
+    public async Task<IEnumerable<SolicitacaoResumoDto>> ListarDoSolicitanteAsync(long idUsuario, char? situacao, bool todasQueVe = false)
     {
         await using var conexao = await dataSource.OpenConnectionAsync();
         return await conexao.QueryAsync<SolicitacaoResumoDto>($"""
+            {SqlSolicitacao.Subordinados}
             {SqlSelect}
-             WHERE s.id_solicitante = @idUsuario
+             WHERE (s.id_solicitante = @idUsuario
+                    OR (@todasQueVe AND s.situacao <> @rascunho
+                        AND (EXISTS (SELECT 1 FROM ger_usuario_modulo um
+                                       JOIN ger_filial f ON f.id = um.id_filial AND f.ativo
+                                      WHERE um.id_usuario = @idUsuario AND um.id_filial = s.id_filial AND um.id_modulo = {Modulos.Cotacoes})
+                             OR EXISTS (SELECT 1 FROM cmp_aprovacao ap
+                                         WHERE ap.id_solicitacao = s.id
+                                           AND (ap.id_aprovador = @idUsuario
+                                                OR ap.id_decidido_por = @idUsuario
+                                                OR ap.id_aprovador IN (SELECT id FROM subordinados))))))
                AND (CAST(@situacao AS text) IS NULL OR s.situacao = CAST(@situacao AS text))
              ORDER BY s.id DESC
              LIMIT 200
-            """, new { idUsuario, situacao = situacao?.ToString() });
+            """, new { idUsuario, situacao = situacao?.ToString(), todasQueVe, rascunho = SituacaoSolicitacao.Rascunho.ToString() });
     }
 
     public async Task<IEnumerable<SolicitacaoResumoDto>> ListarFilaCotacaoAsync(long idUsuario)
@@ -232,8 +242,8 @@ public class SolicitacoesRepository(NpgsqlDataSource dataSource) : ISolicitacoes
 
     private static Task InserirItensAsync(IDbConnection conexao, IDbTransaction transacao, long idSolicitacao, List<SolicitacaoItemInput> itens) =>
         conexao.ExecuteAsync("""
-            INSERT INTO cmp_solicitacao_item (id_solicitacao, sequencia, descricao, especificacao, quantidade, unidade)
-            VALUES (@idSolicitacao, @sequencia, @descricao, @especificacao, @quantidade, @unidade)
+            INSERT INTO cmp_solicitacao_item (id_solicitacao, sequencia, descricao, especificacao, quantidade, unidade, link, imagem)
+            VALUES (@idSolicitacao, @sequencia, @descricao, @especificacao, @quantidade, @unidade, @link, @imagem)
             """, itens.Select((item, indice) => new
             {
                 idSolicitacao,
@@ -241,6 +251,8 @@ public class SolicitacoesRepository(NpgsqlDataSource dataSource) : ISolicitacoes
                 descricao = item.Descricao.Trim(),
                 especificacao = item.Especificacao,
                 quantidade = item.Quantidade,
-                unidade = item.Unidade.Trim().ToUpperInvariant()
+                unidade = item.Unidade.Trim().ToUpperInvariant(),
+                link = string.IsNullOrWhiteSpace(item.Link) ? null : item.Link.Trim(),
+                imagem = string.IsNullOrEmpty(item.Imagem) ? null : item.Imagem
             }), transacao);
 }

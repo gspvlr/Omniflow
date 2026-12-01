@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: omniflow
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-omniflow_dev}
     ports:
-      - "5440:5432"
+      - "127.0.0.1:5440:5432"
     volumes:
       - omniflow-data:/var/lib/postgresql/data
       - ./database/init:/docker-entrypoint-initdb.d:ro
@@ -20,8 +20,41 @@ services:
     image: axllent/mailpit:v1.27
     container_name: omniflow-mail
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+  api:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: src/Omniflow.API/Dockerfile
+    container_name: omniflow-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Proxy__Confiavel: "true"
+      Jwt__Key: ${JWT_KEY:-}
+      ConnectionStrings__Omniflow: "Host=db;Port=5432;Database=omniflow;Username=omniflow;Password=${POSTGRES_PASSWORD:-omniflow_dev};Search Path=omniflow"
+      Email__Host: mail
+      App__UrlFront: "http://localhost:8080"
+      Fornecedor__UrlPortal: "http://localhost:8080/fornecedor"
+      Anexos__Pasta: /dados/anexos
+    ports:
+      - "127.0.0.1:5095:8080"
+    volumes:
+      - omniflow-anexos:/dados/anexos
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    profiles: ["app"]
+    build: ./web
+    container_name: omniflow-web
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
 
 volumes:
   omniflow-data:
+  omniflow-anexos:

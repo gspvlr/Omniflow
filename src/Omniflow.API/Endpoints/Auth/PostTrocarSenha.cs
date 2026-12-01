@@ -10,12 +10,10 @@ public class PostTrocarSenha : ICarterModule
 {
     public void AddRoutes(IEndpointRouteBuilder app)
     {
-        app.MapPost("/auth/trocar-senha", async (TrocarSenhaCommand command, ClaimsPrincipal usuario, ISender sender) =>
-        {
-            await sender.Send(command with { IdUsuario = usuario.IdUsuario() });
-            return Results.NoContent();
-        })
+        app.MapPost("/auth/trocar-senha", async (TrocarSenhaCommand command, ClaimsPrincipal usuario, ISender sender, TokenService tokenService) =>
+            Results.Ok(tokenService.Gerar(await sender.Send(command with { IdUsuario = usuario.IdUsuario() }))))
             .RequireAuthorization()
+            .RequireRateLimiting("login")
             .WithTags("Auth")
             .WithSummary("Troca a senha do usuário logado");
     }

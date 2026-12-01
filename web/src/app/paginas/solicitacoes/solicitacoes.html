@@ -1,233 +1,323 @@
 <section class="sol surgir">
-  <header class="sol-topo">
-    <h1 class="titulo-pagina">Minhas solicitações</h1>
-    <div class="sol-filtros">
-      <label class="campo sol-filtro">
-        <span class="sr-only">Filtrar por situação</span>
-        <select [value]="filtro()" (change)="filtrar($any($event.target).value)">
-          <option value="">Todas as situações</option>
-          @for (s of situacoes; track s.codigo) {
-            <option [value]="s.codigo">{{ s.rotulo }}</option>
-          }
-        </select>
-      </label>
-      <button type="button" class="btn btn-primario" (click)="novo()">Nova solicitação</button>
-    </div>
-  </header>
+  <of-cabecalho eyebrow="Compras" [titulo]="tituloPagina()" [modulo]="1">
+    @if (veOutros()) {
+      <div class="escopo" role="radiogroup" aria-label="De quem são as solicitações">
+        <button type="button" role="radio" [attr.aria-checked]="escopo() === 'minhas'" (click)="escopoEscolhido.set('minhas')">Minhas</button>
+        <button type="button" role="radio" [attr.aria-checked]="escopo() === 'todas'" (click)="escopoEscolhido.set('todas')">Todas que vejo</button>
+      </div>
+    }
+    <of-exportar [dados]="dadosExportacao" [desabilitado]="(modo() === 'quadro' ? base() : filtrada()).length === 0" />
+    <button type="button" class="btn btn-primario" (click)="novo()"><of-icone nome="mais" /> Nova solicitação</button>
+  </of-cabecalho>
 
-  <div class="sol-lista vidro">
-    @if (carregando() && lista().length === 0) {
-      <p class="sol-vazio">Carregando…</p>
-    } @else if (lista().length === 0) {
-      <div class="sol-vazio">
-        <p>{{ filtro() ? 'Nenhuma solicitação nessa situação.' : 'Comece sua primeira solicitação de compra.' }}</p>
-        @if (!filtro()) {
-          <button type="button" class="btn btn-primario" (click)="novo()">Nova solicitação</button>
+  <div class="sol-painel vidro">
+    @if (modo() === 'lista') {
+      <div class="sol-visoes">
+        <of-abas rotulo="Visões das solicitações" [abas]="abas()" [ativa]="aba()" (ativaChange)="trocarAba($event)" />
+      </div>
+    }
+
+    <div class="sol-filtros">
+      <of-filtro-busca placeholder="Buscar número, título ou departamento" [(valor)]="busca" />
+      <span class="sol-chips">
+        <of-barra-filtros chave="compras.solicitacoes" [podeLimpar]="temFiltro()" (limpar)="limparFiltros()">
+        <of-filtro-chip chave="prioridade" rotulo="Prioridade" icone="alerta" dica="Urgente, alta, normal ou baixa" [resumo]="resumo(opcoesPrioridade, filtroPrioridades())" (limpar)="filtroPrioridades.set([])">
+          <of-filtro-opcoes [opcoes]="opcoesPrioridade" [(marcados)]="filtroPrioridades" />
+        </of-filtro-chip>
+        <of-filtro-chip chave="departamento" rotulo="Departamento" icone="camadas" dica="Área que pediu a compra" [resumo]="resumo(opcoesDepartamento(), filtroDepartamentos())" (limpar)="filtroDepartamentos.set([])">
+          <of-filtro-opcoes [opcoes]="opcoesDepartamento()" [(marcados)]="filtroDepartamentos" />
+        </of-filtro-chip>
+        <of-filtro-chip chave="criada" rotulo="Criada em" icone="calendario" dica="Qualquer data" [resumo]="periodo()?.rotulo ?? null" (limpar)="periodo.set(null)">
+          <of-filtro-periodo [(periodo)]="periodo" />
+        </of-filtro-chip>
+        </of-barra-filtros>
+        <span class="sol-modo" role="radiogroup" aria-label="Forma de ver">
+          <button type="button" role="radio" [class.sol-modo-ativo]="modo() === 'lista'" [attr.aria-checked]="modo() === 'lista'" data-dica="Lista&#10;Tabela com abas, filtros e paginação" (click)="trocarModo('lista')"><of-icone nome="lista" /></button>
+          <button type="button" role="radio" [class.sol-modo-ativo]="modo() === 'quadro'" [attr.aria-checked]="modo() === 'quadro'" data-dica="Quadro&#10;Seus cards organizados por etapa" (click)="trocarModo('quadro')"><of-icone nome="quadro" /></button>
+        </span>
+      </span>
+    </div>
+
+    @if (modo() === 'lista') {
+      <div class="sol-lista sol-troca" (ofLinhasQueCabem)="linhasAuto.set($event)" (scroll)="esconderPrevia()">
+        @if (carregando() && lista().length === 0) {
+          <p class="sol-vazio">Carregando…</p>
+        } @else if (filtrada().length === 0) {
+          <div class="sol-vazio">
+            <span class="sol-vazio-icone"><of-icone nome="caixa" /></span>
+            @if (lista().length === 0) {
+              <strong>Comece sua primeira solicitação de compra.</strong>
+              <button type="button" class="btn btn-primario" (click)="novo()">Nova solicitação</button>
+            } @else {
+              <strong>Nenhuma solicitação nesta visão</strong>
+              <span>Troque a aba ou ajuste os filtros.</span>
+              @if (temFiltro()) { <button type="button" class="btn" (click)="limparFiltros()">Limpar filtros</button> }
+            }
+          </div>
+        } @else {
+          <table class="sol-tabela">
+            <thead>
+              <tr>
+                <th class="sol-c-numero">Número</th>
+                <th>Solicitação</th>
+                <th class="sol-opcional">Filial</th>
+                <th class="sol-c-data">Necessidade</th>
+                <th class="sol-c-situacao">Situação</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (s of paginaAtual(); track s.id) {
+                <tr tabindex="0" (click)="abrir(s.id)" (keydown.enter)="abrir(s.id)" (mouseenter)="mostrarPrevia($event, s)" (mouseleave)="esconderPrevia()">
+                  <td class="codigo sol-numero sol-c-numero">
+                    {{ numeroSc(s.numero) }}
+                    <span class="sol-micro">{{ s.dataCriacao | date: 'dd/MM/yyyy' }}</span>
+                  </td>
+                  <td class="sol-c-titulo">
+                    <span class="sol-titulo">
+                      <span class="sol-titulo-texto">{{ s.titulo }}</span>
+                      @if (s.prioridade === 'URGENTE' || s.prioridade === 'ALTA') {
+                        <span class="sol-prioridade" [class.sol-urgente]="s.prioridade === 'URGENTE'">{{ prioridades[s.prioridade] }}</span>
+                      }
+                      @if ((naoLidas().get(s.id) ?? 0) > 0) {
+                        <button type="button" class="sol-chat sol-chat-novas" [attr.aria-label]="naoLidas().get(s.id) + ' mensagens novas na conversa'"
+                          (click)="$event.stopPropagation(); abrir(s.id, 'conversa')"><of-icone nome="conversa" /> {{ naoLidas().get(s.id) }}</button>
+                      } @else {
+                        <button type="button" class="sol-chat" aria-label="Abrir a conversa" data-dica="Conversa&#10;Fale com o comprador e os aprovadores"
+                          (click)="$event.stopPropagation(); abrir(s.id, 'conversa')"><of-icone nome="conversa" /></button>
+                      }
+                    </span>
+                    <span class="sol-sub">{{ s.departamento }} · {{ s.quantidadeItens }} {{ s.quantidadeItens === 1 ? 'item' : 'itens' }}</span>
+                  </td>
+                  <td class="sol-opcional">{{ s.filial }}</td>
+                  <td class="num sol-c-data">
+                    <span class="sol-rotulo-movel">Necessário até </span>{{ s.dataNecessidade | date: 'dd/MM/yyyy' }}
+                    @if (prazo(s); as p) { <span class="sol-micro" [class.sol-atrasada]="p.atrasada" [class.sol-vence]="!p.atrasada">{{ p.texto }}</span> }
+                  </td>
+                  <td class="sol-c-situacao"><of-selo-situacao [situacao]="s.situacao" /></td>
+                </tr>
+              }
+            </tbody>
+          </table>
         }
       </div>
+
+      <of-paginacao [total]="filtrada().length" [(pagina)]="pagina" [(porPagina)]="porPagina" [auto]="linhasAuto()" />
     } @else {
-      <table class="sol-tabela">
-        <thead>
-          <tr>
-            <th>Número</th>
-            <th>Solicitação</th>
-            <th class="sol-opcional">Filial</th>
-            <th>Necessidade</th>
-            <th class="sol-opcional">Prioridade</th>
-            <th>Situação</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (s of lista(); track s.id) {
-            <tr tabindex="0" (click)="abrir(s.id)" (keydown.enter)="abrir(s.id)">
-              <td class="mono sol-numero sol-c-numero">{{ numeroSc(s.numero) }}</td>
-              <td class="sol-c-titulo">
-                <span class="sol-titulo">{{ s.titulo }}</span>
-                <span class="sol-sub">{{ s.departamento }} · {{ s.quantidadeItens }} {{ s.quantidadeItens === 1 ? 'item' : 'itens' }}</span>
-              </td>
-              <td class="sol-opcional">{{ s.filial }}</td>
-              <td class="mono sol-c-data"><span class="sol-rotulo-movel">Necessário até </span>{{ s.dataNecessidade | date: 'dd/MM/yyyy' }}</td>
-              <td class="sol-opcional">
-                <span [class.sol-urgente]="s.prioridade === 'URGENTE' || s.prioridade === 'ALTA'">{{ prioridades[s.prioridade] }}</span>
-              </td>
-              <td class="sol-c-situacao"><of-selo-situacao [situacao]="s.situacao" /></td>
-            </tr>
-          }
-        </tbody>
-      </table>
+      <of-quadro-solicitacoes class="sol-troca" [colunas]="quadro()" [naoLidas]="naoLidas()" (abrir)="abrir($event.id, $event.aba)" />
     }
   </div>
 </section>
 
-<of-painel [titulo]="detalhe() ? numeroSc(detalhe()!.numero) : ''" [aberto]="!!detalhe()" (fechado)="detalhe.set(null)">
+@if (previa(); as p) {
+  <of-previa-solicitacao [previa]="p" [naoLidas]="naoLidas().get(p.s.id) ?? 0" />
+}
+
+<of-painel rotulo="Solicitação" [aberto]="!!detalhe()" [link]="detalhe() ? linkDe(detalhe()!.id) : null" (fechado)="fecharDetalhe()">
   @if (detalhe(); as s) {
-    <div class="sol-detalhe">
-      <div class="sol-cabecalho">
-        <h3>{{ s.titulo }}</h3>
-        <of-selo-situacao [situacao]="s.situacao" />
-      </div>
-      <dl class="sol-dados">
-        <div><dt>Departamento</dt><dd>{{ s.departamento }}</dd></div>
-        <div><dt>Filial</dt><dd>{{ s.filial }}</dd></div>
-        <div><dt>Necessidade</dt><dd class="mono">{{ s.dataNecessidade | date: 'dd/MM/yyyy' }}</dd></div>
-        <div><dt>Prioridade</dt><dd>{{ prioridades[s.prioridade] }}</dd></div>
-        <div><dt>Centro de custo</dt><dd>{{ s.centroCusto || '—' }}</dd></div>
-        <div><dt>Comprador</dt><dd>{{ s.comprador || '—' }}</dd></div>
-      </dl>
-      @if (s.justificativa) {
-        <p class="sol-justificativa">{{ s.justificativa }}</p>
-      }
-      @if (s.motivoCancelamento) {
-        <p class="sol-motivo">Cancelada: {{ s.motivoCancelamento }}</p>
-      }
-      @if (s.situacao === 'S') {
-        <p class="sol-chamada">As propostas estão prontas. Compare e escolha a que mais faz sentido.</p>
-      }
-      @if (s.motivoEscolha) {
-        <p class="sol-justificativa">Motivo da escolha: {{ s.motivoEscolha }}</p>
-      }
-      <h4>Itens</h4>
-      <ul class="sol-itens">
-        @for (item of s.itens; track item.id) {
-          <li>
-            <span>{{ item.descricao }}@if (item.especificacao) {<small>{{ item.especificacao }}</small>}</span>
-            <span class="mono">{{ item.quantidade | number: '1.0-4' }} {{ item.unidade }}</span>
-          </li>
-        }
-      </ul>
-      @if (acaoMotivo(); as acao) {
-        <label class="campo">
-          <span>{{ acao === 'cancelar' ? 'Motivo do cancelamento' : 'O que falta nas propostas?' }}</span>
-          <textarea [value]="motivo()" (input)="motivo.set($any($event.target).value)" maxlength="1000"></textarea>
-        </label>
-      }
-      @if (historico().length) {
-        <h4>Linha do tempo</h4>
-        <ol class="sol-tempo">
-          @for (h of historico(); track $index) {
-            <li>
-              <span class="sol-tempo-acao">{{ rotuloAcao(h.acao) }}</span>
-              <span class="sol-tempo-quem">{{ h.usuario || 'Sistema' }} · {{ h.dataHora | date: 'dd/MM HH:mm' }}</span>
-              @if (mostraDetalhe(h.acao) && h.detalhes) { <span class="sol-tempo-detalhe">{{ h.detalhes }}</span> }
-            </li>
-          }
-        </ol>
-      }
-    </div>
+    <of-detalhe-solicitacao [solicitacao]="s" [historico]="historico()" [propostas]="propostasDetalhe()" [prioridades]="prioridades"
+      [rotuloAcao]="rotuloAcaoFn" [mostraDetalhe]="mostraDetalheFn" [naoLidas]="naoLidas().get(s.id) ?? 0"
+      [abaInicial]="abaDetalhe()" [rota]="rotaDetalhe()" (acao)="acaoDetalhe(s, $event)" (naoLidasMudou)="atualizarNaoLidas(s.id, $event)" />
+  }
+</of-painel>
+
+<of-dialogo [titulo]="acaoMotivo() === 'cancelar' ? 'Cancelar solicitação' : 'Pedir mais cotações'" [aberto]="!!acaoMotivo()" (fechado)="acaoMotivo.set(null)">
+  @if (detalhe(); as s) {
+    <p class="sol-motivo-ajuda">
+      {{ acaoMotivo() === 'cancelar' ? 'A solicitação ' + numeroSc(s.numero) + ' será encerrada. Quem participa verá o motivo.' : 'O comprador recebe a solicitação de volta para buscar outras propostas.' }}
+    </p>
+    <label class="campo">
+      <span>{{ acaoMotivo() === 'cancelar' ? 'Motivo do cancelamento' : 'O que falta nas propostas?' }}</span>
+      <textarea [value]="motivo()" (input)="motivo.set($any($event.target).value)" maxlength="1000" rows="4"></textarea>
+    </label>
   }
   <ng-container rodape>
     @if (detalhe(); as s) {
-      @if (acaoMotivo(); as acao) {
-        <button type="button" class="btn" (click)="acaoMotivo.set(null)">Voltar</button>
-        @if (acao === 'cancelar') {
-          <button type="button" class="btn sol-perigo" (click)="confirmarComMotivo(s)">Confirmar cancelamento</button>
-        } @else {
-          <button type="button" class="btn btn-primario" (click)="confirmarComMotivo(s)">Pedir mais cotações</button>
-        }
+      <button type="button" class="btn btn-fantasma" (click)="acaoMotivo.set(null)">Voltar</button>
+      @if (acaoMotivo() === 'cancelar') {
+        <button type="button" class="btn sol-perigo" [disabled]="!motivo().trim()" (click)="confirmarComMotivo(s)">Confirmar cancelamento</button>
       } @else {
-        @if (podeCancelar(s)) {
-          <button type="button" class="btn btn-fantasma sol-perigo-texto" (click)="acaoMotivo.set('cancelar')">Cancelar solicitação</button>
-        }
-        @if (s.situacao === 'R') {
-          <button type="button" class="btn" (click)="editar(s)">Editar</button>
-          <button type="button" class="btn btn-primario" (click)="enviar(s)">Enviar para cotação</button>
-        }
-        @if (s.situacao === 'S') {
-          <button type="button" class="btn" (click)="acaoMotivo.set('pedir')">Pedir mais cotações</button>
-          <button type="button" class="btn btn-primario" (click)="comparando.set(s)">Comparar propostas</button>
-        }
-        @if (s.situacao === 'E') {
-          <button type="button" class="btn" (click)="executarSimples(s, 'puxar')">Puxar de volta</button>
-        }
-        @if (s.situacao === 'X') {
-          <button type="button" class="btn btn-primario" (click)="executarSimples(s, 'reabrir')">Reabrir escolha</button>
-        }
+        <button type="button" class="btn btn-primario" [disabled]="!motivo().trim()" (click)="confirmarComMotivo(s)">Pedir mais cotações</button>
       }
     }
   </ng-container>
-</of-painel>
+</of-dialogo>
 
-<of-painel [titulo]="editandoId() ? 'Editar solicitação' : 'Nova solicitação'" [aberto]="formAberto()" (fechado)="formAberto.set(false)">
-  <form class="sol-form" [formGroup]="form" (ngSubmit)="salvar(false)">
-    <label class="campo" [class.invalido]="(form.controls.titulo.touched && form.controls.titulo.invalid) || erro('titulo')">
-      <span>Título</span>
-      <input formControlName="titulo" maxlength="150" placeholder="Notebooks para o time de suporte" />
-      @if (erro('titulo')) { <small class="erro-campo">{{ erro('titulo') }}</small> }
-    </label>
-
-    <div class="sol-grade">
-      <label class="campo" [class.invalido]="erro('idDepartamento')">
-        <span>Departamento</span>
-        <select formControlName="idDepartamento">
-          <option [ngValue]="0" disabled>Selecione</option>
-          @for (d of departamentos(); track d.id) { <option [ngValue]="d.id">{{ d.nome }}</option> }
-        </select>
-      </label>
-      <label class="campo" [class.invalido]="erro('idFilial')">
-        <span>Filial</span>
-        <select formControlName="idFilial">
-          @for (f of filiais(); track f.id) { <option [ngValue]="f.id">{{ f.nome }}</option> }
-        </select>
-      </label>
-      <label class="campo" [class.invalido]="erro('dataNecessidade')">
-        <span>Necessário até</span>
-        <input type="date" formControlName="dataNecessidade" />
-        @if (erro('dataNecessidade')) { <small class="erro-campo">{{ erro('dataNecessidade') }}</small> }
-      </label>
-      <label class="campo">
-        <span>Prioridade</span>
-        <select formControlName="prioridade">
-          @for (p of ['BAIXA', 'NORMAL', 'ALTA', 'URGENTE']; track p) { <option [value]="p">{{ $any(prioridades)[p] }}</option> }
-        </select>
-      </label>
-    </div>
-
-    <label class="campo">
-      <span>Centro de custo (opcional)</span>
-      <input formControlName="centroCusto" maxlength="60" />
-    </label>
-    <label class="campo">
-      <span>Justificativa (opcional)</span>
-      <textarea formControlName="justificativa" maxlength="2000"></textarea>
-    </label>
-
-    <div class="sol-itens-form" formArrayName="itens">
-      <div class="sol-itens-topo">
-        <h4>Itens</h4>
-        <button type="button" class="btn btn-fantasma" (click)="adicionarItem()">Adicionar item</button>
-      </div>
-      @if (erro('itens')) { <small class="erro-campo">{{ erro('itens') }}</small> }
-      @for (item of itens.controls; track item; let i = $index) {
-        <div class="sol-item" [formGroupName]="i">
-          <label class="campo sol-item-descricao" [class.invalido]="erro('itens.' + i + '.descricao')">
-            <span>Descrição</span>
-            <input formControlName="descricao" maxlength="250" />
-          </label>
-          <label class="campo sol-item-qtd" [class.invalido]="erro('itens.' + i + '.quantidade')">
-            <span>Qtd.</span>
-            <input type="number" formControlName="quantidade" min="0" step="any" />
-          </label>
-          <label class="campo sol-item-un">
-            <span>Un.</span>
-            <input formControlName="unidade" maxlength="10" />
-          </label>
-          <button type="button" class="btn btn-icone sol-item-remover" [attr.aria-label]="'Remover item ' + (i + 1)" [disabled]="itens.length === 1" (click)="removerItem(i)">×</button>
-          <label class="campo sol-item-espec">
-            <span>Especificação (opcional)</span>
-            <input formControlName="especificacao" maxlength="2000" />
-          </label>
-        </div>
+<of-dialogo [titulo]="editandoId() ? 'Editar solicitação' : 'Nova solicitação'" [aberto]="formAberto()" [amplo]="true" (fechado)="formAberto.set(false)">
+  <div class="asl">
+    <nav class="asl-etapas" aria-label="Etapas da solicitação">
+      @for (e of etapasForm; track e.n) {
+        <button type="button" class="asl-etapa" [class.asl-atual]="etapa() === e.n" [class.asl-feita]="e.n < etapa() || (e.n <= etapaMaxima() && e.n !== etapa())"
+          [disabled]="e.n > etapaMaxima()" [attr.aria-current]="etapa() === e.n ? 'step' : null" (click)="irPara(e.n)">
+          <span class="asl-n codigo">@if (e.n < etapaMaxima() && e.n !== etapa()) { <of-icone nome="check" /> } @else { {{ '0' + e.n }} }</span>
+          <span class="asl-txt"><strong>{{ e.titulo }}</strong></span>
+        </button>
       }
-    </div>
-  </form>
-  <ng-container rodape>
-    <button type="button" class="btn" [disabled]="salvando()" (click)="salvar(false)">Salvar rascunho</button>
-    <button type="button" class="btn btn-primario" [disabled]="salvando()" (click)="salvar(true)">Salvar e enviar</button>
-  </ng-container>
-</of-painel>
+    </nav>
 
-<of-painel [titulo]="comparando() ? 'Comparar propostas · ' + numeroSc(comparando()!.numero) : ''" [aberto]="!!comparando()" [largo]="true" (fechado)="comparando.set(null)">
+    @if (tentouEtapa() && pendencias().length) {
+      <div class="asl-pendencias" role="alert">
+        <span class="asl-pendencias-icone"><of-icone nome="alerta" /></span>
+        <span>
+          <strong>{{ pendencias().length === 1 ? 'Falta 1 informação' : 'Faltam ' + pendencias().length + ' informações' }} para continuar</strong>
+          <small>{{ pendencias().slice(0, 4).join(' · ') }}@if (pendencias().length > 4) { · +{{ pendencias().length - 4 }} }</small>
+        </span>
+      </div>
+    }
+
+    <form class="asl-conteudo" [formGroup]="form" (submit)="$event.preventDefault(); continuar()">
+      @switch (etapa()) {
+        @case (1) {
+          <div class="asl-lado">
+          <section class="asl-secao">
+            <h3>O que você precisa?</h3>
+            <label class="campo" [class.invalido]="(tentouEtapa() && form.controls.titulo.invalid) || erro('titulo')">
+              <span>Título</span>
+              <input formControlName="titulo" maxlength="150" placeholder="Notebooks para o time de suporte" />
+              @if (erro('titulo')) { <small class="erro-campo">{{ erro('titulo') }}</small> }
+            </label>
+            <label class="campo">
+              <span>Justificativa (opcional)</span>
+              <textarea formControlName="justificativa" maxlength="2000" rows="5" placeholder="Por que esta compra é necessária?"></textarea>
+            </label>
+          </section>
+          <section class="asl-secao">
+            <h3>Para quando e para onde?</h3>
+            <div class="asl-grade">
+              <label class="campo" [class.invalido]="(tentouEtapa() && !form.controls.dataNecessidade.value) || erro('dataNecessidade')">
+                <span>Necessário até</span>
+                <of-data formControlName="dataNecessidade" rotulo="Necessário até" />
+                @if (erro('dataNecessidade')) { <small class="erro-campo">{{ erro('dataNecessidade') }}</small> }
+              </label>
+              <label class="campo">
+                <span>Prioridade</span>
+                <select formControlName="prioridade">
+                  @for (p of ['BAIXA', 'NORMAL', 'ALTA', 'URGENTE']; track p) { <option [value]="p">{{ $any(prioridades)[p] }}</option> }
+                </select>
+              </label>
+              <label class="campo" [class.invalido]="(tentouEtapa() && !form.controls.idDepartamento.value) || erro('idDepartamento')">
+                <span>Departamento</span>
+                <select formControlName="idDepartamento">
+                  <option [ngValue]="0" disabled>Selecione</option>
+                  @for (d of departamentos(); track d.id) { <option [ngValue]="d.id">{{ d.nome }}</option> }
+                </select>
+              </label>
+              <label class="campo" [class.invalido]="(tentouEtapa() && !form.controls.idFilial.value) || erro('idFilial')">
+                <span>Filial</span>
+                <select formControlName="idFilial">
+                  @for (f of filiais(); track f.id) { <option [ngValue]="f.id">{{ f.nome }}</option> }
+                </select>
+              </label>
+              <label class="campo">
+                <span>Centro de custo (opcional)</span>
+                <input formControlName="centroCusto" maxlength="60" />
+              </label>
+            </div>
+          </section>
+          </div>
+        }
+        @case (2) {
+          <section class="asl-secao" formArrayName="itens">
+            <div class="asl-secao-topo">
+              <h3>Itens <span class="asl-contador num">{{ itens.length }}</span></h3>
+              <button type="button" class="btn" (click)="adicionarItem()"><of-icone nome="mais" /> Adicionar item</button>
+            </div>
+            @if (erro('itens')) { <small class="erro-campo">{{ erro('itens') }}</small> }
+            <div class="asl-itens-cab" aria-hidden="true"><span></span><span>Descrição</span><span>Qtd.</span><span>Un.</span><span></span></div>
+            @for (item of itens.controls; track item; let i = $index) {
+              @let ref = referencias(item);
+              <div class="asl-item" [formGroupName]="i">
+                <div class="asl-item-linha">
+                  <span class="asl-item-n codigo">{{ i + 1 }}</span>
+                  <label class="campo" [class.invalido]="(tentouEtapa() && item.get('descricao')?.invalid) || erro('itens.' + i + '.descricao')">
+                    <span class="sr-only">Descrição do item {{ i + 1 }}</span>
+                    <input formControlName="descricao" maxlength="250" placeholder="O que comprar, ex.: Monitor 27 polegadas" />
+                  </label>
+                  <label class="campo" [class.invalido]="(tentouEtapa() && item.get('quantidade')?.invalid) || erro('itens.' + i + '.quantidade')">
+                    <span class="sr-only">Quantidade</span>
+                    <input class="num" type="number" formControlName="quantidade" min="0" step="any" />
+                  </label>
+                  <label class="campo">
+                    <span class="sr-only">Unidade</span>
+                    <input formControlName="unidade" maxlength="10" />
+                  </label>
+                  <button type="button" class="btn btn-icone" [attr.aria-label]="'Remover item ' + (i + 1)" [disabled]="itens.length === 1" (click)="removerItem(i)"><of-icone nome="x" /></button>
+                </div>
+                <div class="asl-item-extras">
+                  @if (!ref.especificacao) { <button type="button" class="asl-extra" (click)="mostrarCampo(item, 'especificacao')"><of-icone nome="mais" /> Especificação</button> }
+                  @if (!ref.link) { <button type="button" class="asl-extra" (click)="mostrarCampo(item, 'link')"><of-icone nome="link" /> Link do produto</button> }
+                  @if (!ref.imagem) {
+                    <label class="asl-extra"><of-icone nome="camera" /> Foto de exemplo
+                      <input type="file" accept="image/jpeg,image/png,image/webp" (change)="escolherFoto(item, $event)" /></label>
+                  }
+                  @if (ref.imagem) {
+                    <span class="asl-foto">
+                      <img [src]="item.get('imagem')!.value" alt="Foto de exemplo do item {{ i + 1 }}" />
+                      <button type="button" aria-label="Remover foto" (click)="item.get('imagem')!.setValue('')"><of-icone nome="x" /></button>
+                    </span>
+                  }
+                </div>
+                @if (ref.especificacao) {
+                  <label class="campo asl-item-campo">
+                    <span>Especificação</span>
+                    <input formControlName="especificacao" maxlength="2000" placeholder="Marca, modelo, medidas, cor…" />
+                  </label>
+                }
+                @if (ref.link) {
+                  <label class="campo asl-item-campo" [class.invalido]="erro('itens.' + i + '.link')">
+                    <span>Link do produto</span>
+                    <input formControlName="link" type="url" maxlength="500" placeholder="https://loja.com.br/produto" />
+                    @if (erro('itens.' + i + '.link')) { <small class="erro-campo">{{ erro('itens.' + i + '.link') }}</small> }
+                  </label>
+                }
+              </div>
+            }
+          </section>
+        }
+        @case (3) {
+          @let v = form.getRawValue();
+          <div class="asl-revisao">
+            <section class="asl-secao">
+              <h3>Confira antes de enviar</h3>
+              <dl class="asl-resumo">
+                <div class="asl-dois"><dt>Título</dt><dd>{{ v.titulo }}</dd></div>
+                <div><dt>Necessário até</dt><dd class="num">{{ v.dataNecessidade | date: 'dd/MM/yyyy' }}</dd></div>
+                <div><dt>Prioridade</dt><dd>{{ $any(prioridades)[v.prioridade] }}</dd></div>
+                <div><dt>Departamento</dt><dd>{{ nomeDepartamento(v.idDepartamento) }}</dd></div>
+                <div><dt>Filial</dt><dd>{{ nomeFilial(v.idFilial) }}</dd></div>
+                <div class="asl-dois"><dt>Centro de custo</dt><dd>{{ v.centroCusto || '—' }}</dd></div>
+                @if (v.justificativa) { <div class="asl-dois"><dt>Justificativa</dt><dd>{{ v.justificativa }}</dd></div> }
+              </dl>
+            </section>
+            <aside class="asl-lateral">
+              <span class="asl-lateral-rotulo">Itens</span>
+              <strong class="asl-lateral-n num">{{ v.itens.length }}</strong>
+              <ol class="asl-lista">
+                @for (item of v.itens; track $index) {
+                  <li><span>{{ item.descricao }}</span><span class="num">{{ item.quantidade }} {{ item.unidade }}</span></li>
+                }
+              </ol>
+              <p class="asl-dica">Ao enviar, a solicitação vai para a fila de compras e um comprador busca as propostas.</p>
+            </aside>
+          </div>
+        }
+      }
+    </form>
+  </div>
+  <ng-container rodape>
+    <span class="asl-passo"><span class="asl-passo-n codigo">Etapa {{ etapa() }} de 3</span> {{ etapasForm[etapa() - 1].titulo }}</span>
+    <button type="button" class="btn btn-fantasma" (click)="formAberto.set(false)">Cancelar</button>
+    @if (etapa() > 1) { <button type="button" class="btn" (click)="voltar()"><of-icone nome="esquerda" /> Voltar</button> }
+    <button type="button" class="btn" [disabled]="salvando()" (click)="salvar(false)">Salvar rascunho</button>
+    @if (etapa() < 3) {
+      <button type="button" class="btn btn-primario" (click)="continuar()">Continuar <of-icone nome="direita" /></button>
+    } @else {
+      <button type="button" class="btn btn-primario" [disabled]="salvando()" (click)="salvar(true)">{{ salvando() ? 'Enviando…' : 'Enviar para cotação' }}</button>
+    }
+  </ng-container>
+</of-dialogo>
+
+<of-dialogo titulo="Comparar propostas" [selo]="comparando() ? numeroSc(comparando()!.numero) : null" [subtitulo]="comparando()?.titulo ?? null" [aberto]="!!comparando()" [largo]="true" (fechado)="comparando.set(null)">
   @if (comparando(); as s) {
     <of-comparar-propostas [solicitacao]="s" (concluido)="aposEscolha()" />
   }
-</of-painel>
+</of-dialogo>

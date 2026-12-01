@@ -1,0 +1,275 @@
+<section class="usr surgir">
+  <of-cabecalho eyebrow="Cadastros" titulo="Usuários" [modulo]="10">
+    <of-exportar [dados]="dadosExportacao" [desabilitado]="filtrada().length === 0" />
+    <button type="button" class="btn btn-primario" (click)="novo()"><of-icone nome="mais" /> Novo usuário</button>
+  </of-cabecalho>
+
+  <div class="usr-painel vidro">
+  <div class="usr-visoes">
+    <of-abas rotulo="Visões dos usuários" [abas]="abas()" [ativa]="aba()" (ativaChange)="trocarAba($event)" />
+  </div>
+  <div class="usr-filtros">
+    <of-filtro-busca placeholder="Buscar nome, login, e-mail ou CPF" [(valor)]="busca" />
+    <span class="usr-chips">
+      <of-barra-filtros chave="cadastros.usuarios" [podeLimpar]="temFiltro()" (limpar)="limparFiltros()">
+        <of-filtro-chip chave="filial" rotulo="Filial" icone="predio" dica="Unidade da empresa" [resumo]="resumo(opcoesFilial(), filiais())" (limpar)="filiais.set([])">
+          <of-filtro-opcoes [opcoes]="opcoesFilial()" [(marcados)]="filiais" />
+        </of-filtro-chip>
+        <of-filtro-chip chave="departamento" rotulo="Departamento" icone="camadas" dica="Onde a pessoa está lotada" [resumo]="resumo(opcoesDepartamento(), departamentos())" (limpar)="departamentos.set([])">
+          <of-filtro-opcoes [opcoes]="opcoesDepartamento()" [(marcados)]="departamentos" />
+        </of-filtro-chip>
+        <of-filtro-chip chave="cargo" rotulo="Cargo" icone="usuario" dica="Função da pessoa" [resumo]="resumo(opcoesCargo(), cargos())" (limpar)="cargos.set([])">
+          <of-filtro-opcoes [opcoes]="opcoesCargo()" [(marcados)]="cargos" />
+        </of-filtro-chip>
+      </of-barra-filtros>
+    </span>
+  </div>
+
+  <div class="usr-lista" (ofLinhasQueCabem)="linhasAuto.set($event)">
+    @if (carregando()) {
+      <p class="usr-vazio">Carregando…</p>
+    } @else if (filtrada().length === 0) {
+      <div class="usr-vazio">
+        <span class="usr-vazio-icone"><of-icone nome="caixa" /></span>
+        <strong>Nenhum usuário nesta visão</strong>
+        <span>Troque a aba ou ajuste a busca e os filtros.</span>
+      </div>
+    } @else {
+      <table class="usr-tabela">
+        <thead>
+          <tr>
+            <th>Usuário</th>
+            <th class="usr-opcional">CPF</th>
+            <th>Cargo</th>
+            <th class="usr-opcional">Filial</th>
+            <th class="usr-opcional">Gestor</th>
+            <th>Situação</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of paginaAtual(); track u.id) {
+            <tr tabindex="0" [class.usr-inativo]="!u.ativo" (click)="abrir(u.id)" (keydown.enter)="abrir(u.id)">
+              <td class="usr-c-usuario">
+                <div class="usr-pessoa">
+                  <span class="usr-avatar" aria-hidden="true">{{ iniciais(u.nome) }}</span>
+                  <span>
+                    <span class="usr-nome">{{ u.nome }}</span>
+                    <span class="usr-sub">{{ u.login }} · {{ u.email }}</span>
+                  </span>
+                </div>
+              </td>
+              <td class="codigo usr-opcional">{{ formatarCpf(u.cpf) || '—' }}</td>
+              <td class="usr-c-cargo">
+                <span>{{ u.cargo || '—' }}</span>
+                <span class="usr-sub">{{ u.departamento }}</span>
+              </td>
+              <td class="usr-opcional usr-c-filial">{{ u.filial }}</td>
+              <td class="usr-opcional">{{ u.gestor || '—' }}</td>
+              <td class="usr-c-situacao">
+                <span class="selo" [class]="u.ativo ? 'selo selo-sucesso' : 'selo selo-neutro'">{{ u.ativo ? 'Ativo' : 'Inativo' }}</span>
+                @if (!u.ultimoAcesso && u.ativo) { <span class="selo selo-lavanda">Nunca acessou</span> }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+  <of-paginacao [total]="filtrada().length" [(pagina)]="pagina" [(porPagina)]="porPagina" [auto]="linhasAuto()" />
+  </div>
+</section>
+
+<of-dialogo [titulo]="editando() ? editando()!.nome : 'Novo usuário'" [selo]="editando() ? editando()!.login : null"
+  [aberto]="dialogoAberto()" [largo]="true" (fechado)="dialogoAberto.set(false)">
+  <nav class="usr-etapas" aria-label="Etapas do cadastro">
+    @for (e of etapas; track e.n) {
+      <button type="button" class="usr-etapa" [class.usr-atual]="etapa() === e.n" [class.usr-feita]="e.n < etapaMaxima() && e.n !== etapa()"
+        [disabled]="e.n > etapaMaxima()" [attr.aria-current]="etapa() === e.n ? 'step' : null" (click)="irPara(e.n)">
+        <span class="usr-n codigo">@if (e.n < etapaMaxima() && e.n !== etapa()) { <of-icone nome="check" /> } @else { {{ '0' + e.n }} }</span>
+        <span class="usr-etapa-texto"><b>{{ e.titulo }}</b></span>
+      </button>
+    }
+  </nav>
+  @if (tentouEtapa() && pendentes(etapa()).length) {
+    <p class="usr-falta"><of-icone nome="alerta-cheio" /> Falta {{ juntar(pendentes(etapa())) }}.</p>
+  }
+  <form class="usr-form" [formGroup]="form" (ngSubmit)="salvar()">
+    @switch (etapa()) {
+    @case (1) {
+    <section class="usr-secao">
+      <div class="usr-grade">
+        <label class="campo usr-largo" [class.invalido]="invalido('nome')">
+          <span>Nome completo</span>
+          <input formControlName="nome" maxlength="150" autocomplete="off" />
+          @if (erro('nome')) { <small class="erro-campo">{{ erro('nome') }}</small> }
+        </label>
+        <label class="campo" [class.invalido]="invalido('cpf')">
+          <span>CPF</span>
+          <input formControlName="cpf" inputmode="numeric" placeholder="000.000.000-00" (input)="mascarar('cpf', $event)" />
+          @if (erro('cpf')) { <small class="erro-campo">{{ erro('cpf') }}</small> }
+        </label>
+        <label class="campo">
+          <span>Matrícula</span>
+          <input formControlName="matricula" maxlength="20" />
+        </label>
+        <label class="campo" [class.invalido]="invalido('dataAdmissao')">
+          <span>Admissão</span>
+          <of-data formControlName="dataAdmissao" rotulo="Data de admissão" />
+          @if (erro('dataAdmissao')) { <small class="erro-campo">{{ erro('dataAdmissao') }}</small> }
+        </label>
+      </div>
+    </section>
+
+    }
+    @case (2) {
+    <section class="usr-secao">
+      <div class="usr-grade">
+        <label class="campo usr-largo" [class.invalido]="invalido('email')">
+          <span>E-mail</span>
+          <input type="email" formControlName="email" maxlength="150" autocomplete="off" />
+          @if (erro('email')) { <small class="erro-campo">{{ erro('email') }}</small> }
+        </label>
+        <label class="campo" [class.invalido]="invalido('login')">
+          <span>Login</span>
+          <input formControlName="login" maxlength="60" autocomplete="off" />
+          @if (erro('login')) { <small class="erro-campo">{{ erro('login') }}</small> }
+        </label>
+        <label class="campo" [class.invalido]="invalido('telefone')">
+          <span>Telefone</span>
+          <input formControlName="telefone" inputmode="tel" placeholder="(41) 3333-0000" (input)="mascarar('telefone', $event)" />
+          @if (erro('telefone')) { <small class="erro-campo">{{ erro('telefone') }}</small> }
+        </label>
+        <label class="campo" [class.invalido]="invalido('celular')">
+          <span>Celular</span>
+          <input formControlName="celular" inputmode="tel" placeholder="(41) 99999-0000" (input)="mascarar('celular', $event)" />
+          @if (erro('celular')) { <small class="erro-campo">{{ erro('celular') }}</small> }
+        </label>
+      </div>
+    </section>
+
+    }
+    @case (3) {
+    <section class="usr-secao">
+      <div class="usr-grade">
+        <label class="campo" [class.invalido]="invalido('idFilial')">
+          <span>Filial</span>
+          <select formControlName="idFilial">
+            @for (f of apoio().filiais; track f.id) { <option [ngValue]="f.id">{{ f.nome }}</option> }
+          </select>
+        </label>
+        <label class="campo" [class.invalido]="invalido('idDepartamento')">
+          <span>Departamento</span>
+          <select formControlName="idDepartamento">
+            <option [ngValue]="0" disabled>Selecione</option>
+            @for (d of apoio().departamentos; track d.id) { <option [ngValue]="d.id">{{ d.nome }}</option> }
+          </select>
+        </label>
+        <label class="campo">
+          <span>Cargo</span>
+          <input formControlName="cargo" maxlength="80" list="usr-cargos" autocomplete="off" />
+          <datalist id="usr-cargos">
+            @for (c of apoio().cargos; track c) { <option [value]="c"></option> }
+          </datalist>
+        </label>
+        <div class="campo" [class.invalido]="!!erro('idGestor')">
+          <span>Gestor imediato</span>
+          <of-busca-pessoa rotulo="Gestor imediato" placeholder="Buscar gestor" [pessoas]="pessoasGestoras()" [invalido]="!!erro('idGestor')"
+            [valor]="form.controls.idGestor.value || null" (valorChange)="form.controls.idGestor.setValue($event ?? 0); form.markAsDirty()" />
+          @if (erro('idGestor')) { <small class="erro-campo">{{ erro('idGestor') }}</small> }
+        </div>
+        <div class="campo">
+          <span>Supervisor</span>
+          <of-busca-pessoa rotulo="Supervisor" placeholder="Buscar supervisor" [pessoas]="pessoasGestoras()"
+            [valor]="form.controls.idSupervisor.value || null" (valorChange)="form.controls.idSupervisor.setValue($event ?? 0); form.markAsDirty()" />
+        </div>
+        <label class="usr-alternar">
+          <input type="checkbox" formControlName="eGestor" />
+          <span>É gestor (pode ser escolhido como gestor ou supervisor)</span>
+        </label>
+      </div>
+    </section>
+
+    }
+    @case (4) {
+    <section class="usr-secao">
+      <div class="usr-matriz-area">
+        <table class="usr-matriz">
+          <thead>
+            <tr>
+              <th>Módulo</th>
+              @for (f of apoio().filiais; track f.id) {
+                <th>
+                  <label class="usr-celula">
+                    <input type="checkbox" [checked]="filialCompleta(f.id)" (change)="alternarFilial(f.id)" />
+                    <span>{{ f.nome }}</span>
+                  </label>
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (g of gruposModulos(); track g.grupo) {
+              <tr class="usr-grupo"><td [attr.colspan]="apoio().filiais.length + 1">{{ g.grupo }}</td></tr>
+              @for (m of g.modulos; track m.id) {
+                <tr>
+                  <td>{{ m.descricao }}</td>
+                  @for (f of apoio().filiais; track f.id) {
+                    <td class="usr-centro">
+                      <input type="checkbox" [attr.aria-label]="m.descricao + ' em ' + f.nome" [checked]="temPermissao(f.id, m.id)" (change)="alternarPermissao(f.id, m.id)" />
+                    </td>
+                  }
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+    }
+    @case (5) {
+    <section class="usr-secao">
+      <dl class="usr-revisao">
+        <div><dt>Nome</dt><dd>{{ form.value.nome || '—' }}</dd></div>
+        <div><dt>CPF</dt><dd class="codigo">{{ form.value.cpf || '—' }}</dd></div>
+        <div><dt>E-mail</dt><dd>{{ form.value.email || '—' }}</dd></div>
+        <div><dt>Login</dt><dd class="codigo">{{ form.value.login || '—' }}</dd></div>
+        <div><dt>Filial</dt><dd>{{ nomeFilial() }}</dd></div>
+        <div><dt>Departamento</dt><dd>{{ nomeDepartamento() }}</dd></div>
+        <div><dt>Cargo</dt><dd>{{ form.value.cargo || '—' }}</dd></div>
+        <div><dt>Acessos</dt><dd>{{ permissoes().size }} {{ permissoes().size === 1 ? 'módulo liberado' : 'módulos liberados' }}</dd></div>
+      </dl>
+      @if (!editando()) {
+        <p class="usr-dica"><of-icone nome="email" /> Ao criar, {{ (form.value.nome || 'a pessoa').split(' ')[0] }} recebe por e-mail um link para criar a própria senha.</p>
+      }
+    </section>
+    }
+    }
+
+    @if (editando(); as u) {
+      <p class="usr-rodape-info">
+        Criado em {{ u.dataCriacao | date: 'dd/MM/yyyy' }} · Último acesso: {{ u.ultimoAcesso ? (u.ultimoAcesso | date: 'dd/MM/yyyy HH:mm') : 'nunca' }}
+      </p>
+    }
+  </form>
+  <ng-container rodape>
+    @if (editando(); as u) {
+      @if (!ehVoceMesmo(u)) {
+        <button type="button" class="btn btn-fantasma" [class.usr-perigo]="u.ativo" (click)="alterarSituacao(u)">{{ u.ativo ? 'Inativar' : 'Ativar' }}</button>
+      }
+      @if (u.ativo) {
+        <button type="button" class="btn" (click)="reenviarAcesso(u)">Reenviar acesso</button>
+      }
+    }
+    <span class="usr-passo"><span class="usr-passo-n codigo">Etapa {{ etapa() }} de {{ etapas.length }}</span> {{ etapas[etapa() - 1].titulo }}</span>
+    <button type="button" class="btn" (click)="dialogoAberto.set(false)">Cancelar</button>
+    @if (etapa() > 1) { <button type="button" class="btn" (click)="irPara(etapa() - 1)"><of-icone nome="esquerda" /> Voltar</button> }
+    @if (etapa() < etapas.length && !editando()) {
+      <button type="button" class="btn btn-primario" (click)="avancar()">Continuar <of-icone nome="direita" /></button>
+    } @else {
+      @if (etapa() < etapas.length) { <button type="button" class="btn" (click)="avancar()">Continuar <of-icone nome="direita" /></button> }
+      <button type="button" class="btn btn-primario" [disabled]="salvando()" (click)="salvar()">
+        <of-icone nome="check" /> {{ salvando() ? 'Salvando…' : editando() ? 'Salvar alterações' : 'Criar usuário' }}
+      </button>
+    }
+  </ng-container>
+</of-dialogo>

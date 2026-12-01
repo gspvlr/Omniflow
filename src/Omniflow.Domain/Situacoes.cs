@@ -21,9 +21,16 @@ public static class SituacaoAprovacao
     public const char Ignorada = 'I';
 }
 
+public static class FinalidadeLinkSenha
+{
+    public const char Definir = 'D';
+    public const char Redefinir = 'R';
+}
+
 public static class SituacaoOrdem
 {
     public const char Emitida = 'E';
+    public const char EmAprovacao = 'A';
     public const char EnviadaFornecedor = 'F';
     public const char Confirmada = 'C';
     public const char ConfirmadaComDivergencia = 'D';

@@ -7,6 +7,8 @@ namespace Omniflow.API.Infra;
 
 public class TokenService(IConfiguration configuration)
 {
+    public const string ClaimCarimbo = "carimbo";
+
     public LoginRespostaDto Gerar(UsuarioAutenticadoDto usuario)
     {
         var expiraEm = DateTime.UtcNow.AddHours(8);
@@ -20,7 +22,8 @@ public class TokenService(IConfiguration configuration)
             Claims = new Dictionary<string, object>
             {
                 [JwtRegisteredClaimNames.Sub] = usuario.Id.ToString(),
-                [JwtRegisteredClaimNames.Name] = usuario.Nome
+                [JwtRegisteredClaimNames.Name] = usuario.Nome,
+                [ClaimCarimbo] = usuario.Carimbo.ToString()
             }
         });
 

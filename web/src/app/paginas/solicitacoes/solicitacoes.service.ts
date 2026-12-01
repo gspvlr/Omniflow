@@ -2,14 +2,16 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API } from '../../core/auth';
-import { AprovadorElegivel, Cotacao, Historico, Opcao, Solicitacao, SolicitacaoDados, SolicitacaoResumo } from '../../core/modelos';
+import { AprovadorElegivel, Conversa, Cotacao, EtapaAprovacao, Historico, Opcao, Solicitacao, SolicitacaoDados, SolicitacaoResumo } from '../../core/modelos';
 
 @Injectable({ providedIn: 'root' })
 export class SolicitacoesService {
   private readonly http = inject(HttpClient);
 
-  listar(situacao: string): Promise<SolicitacaoResumo[]> {
-    const params = situacao ? new HttpParams().set('situacao', situacao) : undefined;
+  listar(situacao: string, todas = false): Promise<SolicitacaoResumo[]> {
+    let params = new HttpParams();
+    if (situacao) params = params.set('situacao', situacao);
+    if (todas) params = params.set('todas', true);
     return firstValueFrom(this.http.get<SolicitacaoResumo[]>(`${API}/solicitacoes`, { params }));
   }
 
@@ -60,6 +62,42 @@ export class SolicitacoesService {
 
   historico(id: number): Promise<Historico[]> {
     return firstValueFrom(this.http.get<Historico[]>(`${API}/solicitacoes/${id}/historico`));
+  }
+
+  rota(id: number): Promise<EtapaAprovacao[]> {
+    return firstValueFrom(this.http.get<EtapaAprovacao[]>(`${API}/solicitacoes/${id}/aprovacoes`));
+  }
+
+  conversa(id: number, depois = 0): Promise<Conversa> {
+    return firstValueFrom(this.http.get<Conversa>(`${API}/solicitacoes/${id}/conversa`, { params: new HttpParams().set('depois', depois) }));
+  }
+
+  enviarMensagem(id: number, texto: string, mencionados: number[] = []): Promise<{ id: number }> {
+    return firstValueFrom(this.http.post<{ id: number }>(`${API}/solicitacoes/${id}/conversa`, { texto, mencionados }));
+  }
+
+  enviarAnexo(id: number, arquivo: Blob, nome: string, texto: string, mencionados: number[] = []): Promise<{ id: number }> {
+    const corpo = new FormData();
+    corpo.append('arquivo', arquivo, nome);
+    corpo.append('texto', texto);
+    corpo.append('mencionados', mencionados.join(','));
+    return firstValueFrom(this.http.post<{ id: number }>(`${API}/solicitacoes/${id}/conversa/anexo`, corpo));
+  }
+
+  anexo(id: number, idMensagem: number): Promise<Blob> {
+    return firstValueFrom(this.http.get(`${API}/solicitacoes/${id}/conversa/${idMensagem}/anexo`, { responseType: 'blob' }));
+  }
+
+  reagir(id: number, idMensagem: number, emoji: string): Promise<unknown> {
+    return firstValueFrom(this.http.post(`${API}/solicitacoes/${id}/conversa/${idMensagem}/reacao`, { emoji }));
+  }
+
+  marcarLidas(id: number, ateId: number): Promise<unknown> {
+    return firstValueFrom(this.http.post(`${API}/solicitacoes/${id}/conversa/lidas`, { ateId }));
+  }
+
+  naoLidas(): Promise<{ idSolicitacao: number; quantidade: number }[]> {
+    return firstValueFrom(this.http.get<{ idSolicitacao: number; quantidade: number }[]>(`${API}/solicitacoes/conversas/nao-lidas`));
   }
 
   departamentos(): Promise<Opcao[]> {

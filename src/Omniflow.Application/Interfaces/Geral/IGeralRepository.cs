@@ -6,7 +6,13 @@ public interface IGeralRepository
 {
     Task<int> ContarTabelasAsync();
     Task<bool> PossuiModuloAsync(long idUsuario, long idFilial, long idModulo);
+    Task<bool> PossuiModuloEmAlgumaFilialAsync(long idUsuario, long idModulo);
     Task<IEnumerable<OpcaoDto>> ListarDepartamentosAsync();
+    Task<IEnumerable<UsuarioOpcaoDto>> ListarUsuariosAsync();
     Task<IEnumerable<OpcaoDto>> ListarFiliaisDoModuloAsync(long idUsuario, long idModulo);
+    Task<IEnumerable<long>> IdsFiliaisDoModuloAsync(long idUsuario, long idModulo);
     Task<IEnumerable<OpcaoDto>> BuscarFornecedoresAsync(string? busca);
+    Task<FichaUsuarioDto?> FichaUsuarioAsync(long id);
+    Task<FichaDepartamentoDto?> FichaDepartamentoAsync(long id);
+    Task<FichaFilialDto?> FichaFilialAsync(long id);
 }

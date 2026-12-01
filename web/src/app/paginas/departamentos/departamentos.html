@@ -1,0 +1,136 @@
+<section class="dep surgir">
+  <of-cabecalho eyebrow="Cadastros" titulo="Departamentos" [modulo]="12">
+    <of-exportar [dados]="dadosExportacao" [desabilitado]="filtrada().length === 0" />
+    <button type="button" class="btn btn-primario" (click)="novo()"><of-icone nome="mais" /> Novo departamento</button>
+  </of-cabecalho>
+
+  <div class="dep-painel vidro">
+    <div class="dep-visoes">
+      <of-abas rotulo="Situação dos departamentos" [abas]="abas()" [ativa]="aba()" (ativaChange)="trocarAba($event)" />
+    </div>
+    <div class="dep-filtros">
+      <of-filtro-busca placeholder="Buscar nome, sigla, centro de custo ou responsável" [(valor)]="busca" />
+      <span class="dep-chips">
+        <of-barra-filtros chave="cadastros.departamentos" [podeLimpar]="temFiltro()" (limpar)="limparFiltros()">
+          <of-filtro-chip chave="responsavel" rotulo="Responsável" icone="usuario" dica="Quem responde pelo departamento" [resumo]="resumo(opcoesResponsavel(), responsaveis())" (limpar)="responsaveis.set([])">
+            <of-filtro-opcoes [opcoes]="opcoesResponsavel()" [(marcados)]="responsaveis" />
+          </of-filtro-chip>
+          <of-filtro-chip chave="orcamento" rotulo="Orçamento" icone="moeda" dica="Com ou sem orçamento" [padrao]="false" [resumo]="resumo(opcoesOrcamento, orcamentos())" (limpar)="orcamentos.set([])">
+            <of-filtro-opcoes [opcoes]="opcoesOrcamento" [(marcados)]="orcamentos" />
+          </of-filtro-chip>
+        </of-barra-filtros>
+      </span>
+    </div>
+
+    <div class="dep-lista" (ofLinhasQueCabem)="linhasAuto.set($event)">
+      @if (carregando()) {
+        <p class="dep-vazio">Carregando…</p>
+      } @else if (filtrada().length === 0) {
+        <div class="dep-vazio">
+          <of-icone nome="camadas" />
+          <strong>Nenhum departamento nesta visão</strong>
+          <span>Troque a aba ou ajuste a busca e os filtros.</span>
+        </div>
+      } @else {
+        <table class="dep-tabela">
+          <thead>
+            <tr>
+              <th>Departamento</th>
+              <th>Responsável</th>
+              <th class="dep-opcional">Centro de custo</th>
+              <th class="dep-direita">Pessoas</th>
+              <th class="dep-direita dep-opcional">Orçamento mensal</th>
+              <th>Situação</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of paginaAtual(); track d.id) {
+              <tr tabindex="0" [class.dep-inativo]="!d.ativo" (click)="abrir(d)" (keydown.enter)="abrir(d)">
+                <td>
+                  <span class="dep-nome">
+                    <strong>{{ d.nome }}</strong>
+                    @if (d.sigla) { <span class="dep-sigla codigo">{{ d.sigla }}</span> }
+                  </span>
+                </td>
+                <td>
+                  @if (d.responsavel) {
+                    <span class="dep-pessoa"><span class="dep-avatar">{{ iniciais(d.responsavel) }}</span>{{ d.responsavel }}</span>
+                  } @else { <span class="dep-nada">Sem responsável</span> }
+                </td>
+                <td class="codigo dep-opcional">{{ d.centroCusto || '—' }}</td>
+                <td class="num dep-direita">{{ d.pessoas }}</td>
+                <td class="num dep-direita dep-opcional">{{ d.orcamentoMensal ? moeda(d.orcamentoMensal) : '—' }}</td>
+                <td class="dep-c-situacao">
+                  <span [class]="d.ativo ? 'selo selo-sucesso' : 'selo selo-neutro'">{{ d.ativo ? 'Ativo' : 'Inativo' }}</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+    <of-paginacao [total]="filtrada().length" [(pagina)]="pagina" [(porPagina)]="porPagina" [auto]="linhasAuto()" />
+  </div>
+</section>
+
+<of-dialogo [titulo]="editando() ? 'Editar departamento' : 'Novo departamento'"
+  [subtitulo]="editando() ? editando()!.nome : null"
+  [selo]="editando() ? (editando()!.sigla || 'Nº ' + editando()!.id) : null" [modo]="editando() ? 'Edição' : 'Cadastro'" [obrigatorios]="true"
+  [medio]="true" [aberto]="dialogoAberto()" (fechado)="dialogoAberto.set(false)">
+  <form class="dep-form" [formGroup]="form" (submit)="$event.preventDefault(); salvar()">
+    <section class="form-secao">
+      <h3 class="form-titulo"><span class="form-indice">01</span> Identificação</h3>
+      <div class="form-grade">
+        <label class="campo obrigatorio fg-4" [class.invalido]="invalido('nome')">
+          <span>Nome</span>
+          <input formControlName="nome" maxlength="100" autocomplete="off" placeholder="Ex.: Tecnologia da Informação" />
+          @if (erro('nome')) { <small class="erro-campo">{{ erro('nome') }}</small> }
+        </label>
+        <label class="campo fg-2" [class.invalido]="invalido('sigla')">
+          <span>Sigla</span>
+          <input formControlName="sigla" class="codigo" maxlength="10" autocomplete="off" placeholder="TI" (input)="maiusculas()" />
+          @if (erro('sigla')) { <small class="erro-campo">{{ erro('sigla') }}</small> }
+        </label>
+        <label class="campo fg-3" [class.invalido]="invalido('centroCusto')">
+          <span>Centro de custo padrão</span>
+          <input formControlName="centroCusto" class="codigo" maxlength="30" autocomplete="off" placeholder="TI-001" />
+          @if (erro('centroCusto')) { <small class="erro-campo">{{ erro('centroCusto') }}</small> } @else { <small class="form-ajuda">Sugerido nas solicitações deste departamento</small> }
+        </label>
+      </div>
+    </section>
+
+    <section class="form-secao">
+      <h3 class="form-titulo"><span class="form-indice">02</span> Gestão</h3>
+      <div class="form-grade">
+        <div class="campo fg-4" [class.invalido]="!!erro('idResponsavel')">
+          <span>Responsável</span>
+          <of-busca-pessoa rotulo="Responsável pelo departamento" [pessoas]="pessoas()" [(valor)]="idResponsavel" [invalido]="!!erro('idResponsavel')" />
+          @if (erro('idResponsavel')) { <small class="erro-campo">{{ erro('idResponsavel') }}</small> }
+        </div>
+        <label class="campo fg-2" [class.invalido]="!!erro('orcamentoMensal')">
+          <span>Orçamento mensal</span>
+          <span class="campo-prefixo"><b>R$</b><input formControlName="orcamento" class="num" inputmode="decimal" autocomplete="off" placeholder="0,00" (blur)="formatarOrcamento()" /></span>
+          @if (erro('orcamentoMensal')) { <small class="erro-campo">{{ erro('orcamentoMensal') }}</small> }
+        </label>
+        <p class="form-ajuda fg-6">O orçamento aparece no Início para comparar com o gasto do mês. Deixe em branco se o departamento não tiver teto.</p>
+      </div>
+    </section>
+
+    @if (editando(); as d) {
+      <div class="dep-resumo">
+        <span data-dica="Usuários ativos&#10;Quem tem este departamento no próprio cadastro (Cadastros › Usuários)"><of-icone nome="usuarios" /> <b class="num">{{ d.pessoas }}</b> {{ d.pessoas === 1 ? 'usuário neste departamento' : 'usuários neste departamento' }}</span>
+        <span><of-icone nome="calendario" /> Criado em {{ d.dataCriacao | date: 'dd/MM/yyyy' }}</span>
+        <span [class]="d.ativo ? 'selo selo-sucesso' : 'selo selo-neutro'">{{ d.ativo ? 'Ativo' : 'Inativo' }}</span>
+      </div>
+    }
+  </form>
+  <ng-container rodape>
+    @if (editando(); as d) {
+      <button type="button" class="btn btn-fantasma" [class.dep-perigo]="d.ativo" (click)="alterarSituacao(d)">{{ d.ativo ? 'Inativar' : 'Ativar' }}</button>
+    }
+    <button type="button" class="btn" (click)="dialogoAberto.set(false)">Cancelar</button>
+    <button type="button" class="btn btn-primario" [disabled]="salvando()" (click)="salvar()">
+      <of-icone nome="check" /> {{ salvando() ? 'Salvando…' : editando() ? 'Salvar alterações' : 'Criar departamento' }}
+    </button>
+  </ng-container>
+</of-dialogo>

@@ -3,7 +3,7 @@
 } @else if (propostas().length === 0) {
   <p class="cmp-aviso">Nenhuma proposta disponível.</p>
 } @else {
-  <p class="cmp-instrucao">Escolha a proposta que mais faz sentido. Depois, defina quem aprova.</p>
+  <h3 class="form-titulo"><span class="form-indice">1</span>Escolha a proposta<small>{{ propostas().length }} {{ propostas().length === 1 ? 'recebida' : 'recebidas' }}</small></h3>
 
   <div class="cmp-area">
     <table class="cmp-matriz">
@@ -14,6 +14,7 @@
             <th scope="col" [class.cmp-escolhida]="escolhida()?.id === p.id" [class.cmp-vencida]="vencida(p)">
               <label class="cmp-opcao">
                 <input type="radio" name="proposta" [checked]="escolhida()?.id === p.id" [disabled]="vencida(p)" (change)="escolher(p)" />
+                <span class="cmp-marca" aria-hidden="true"><of-icone nome="check" /></span>
                 <span>{{ p.fornecedor }}</span>
               </label>
               <span class="cmp-selos">
@@ -36,7 +37,7 @@
               @let ci = itemDe(p, item.id);
               <td [class.cmp-escolhida]="escolhida()?.id === p.id">
                 @if (ci?.disponivel) {
-                  <span class="mono">{{ ci!.valorTotal | currency: 'BRL' }}</span>
+                  <span class="num">{{ ci!.valorTotal | currency: 'BRL' }}</span>
                   <small>{{ ci!.quantidade | number: '1.0-4' }} × {{ ci!.valorUnitario | currency: 'BRL' }}</small>
                   @if (ci!.marcaModelo) { <small>{{ ci!.marcaModelo }}</small> }
                 } @else {
@@ -48,42 +49,42 @@
         }
         @if (temDesconto()) {
           <tr class="cmp-linha-resumo">
-            <th scope="row">Desconto</th>
+            <th scope="row"><of-icone nome="etiqueta" /> Desconto</th>
             @for (p of propostas(); track p.id) {
-              <td class="mono" [class.cmp-escolhida]="escolhida()?.id === p.id">{{ p.valorDesconto ? '− ' + (p.valorDesconto | currency: 'BRL') : '—' }}</td>
+              <td class="num" [class.cmp-escolhida]="escolhida()?.id === p.id">{{ p.valorDesconto ? '− ' + (p.valorDesconto | currency: 'BRL') : '—' }}</td>
             }
           </tr>
         }
         @if (temFrete()) {
           <tr class="cmp-linha-resumo">
-            <th scope="row">Frete</th>
+            <th scope="row"><of-icone nome="caminhao" /> Frete</th>
             @for (p of propostas(); track p.id) {
-              <td class="mono" [class.cmp-escolhida]="escolhida()?.id === p.id">{{ p.valorFrete ? (p.valorFrete | currency: 'BRL') : '—' }}</td>
+              <td class="num" [class.cmp-escolhida]="escolhida()?.id === p.id">{{ p.valorFrete ? (p.valorFrete | currency: 'BRL') : '—' }}</td>
             }
           </tr>
         }
         <tr class="cmp-linha-total">
-          <th scope="row">Total</th>
+          <th scope="row"><of-icone nome="moeda" /> Total</th>
           @for (p of propostas(); track p.id) {
-            <td class="mono" [class.cmp-escolhida]="escolhida()?.id === p.id">{{ p.valorTotal | currency: 'BRL' }}</td>
+            <td class="num" [class.cmp-escolhida]="escolhida()?.id === p.id">{{ p.valorTotal | currency: 'BRL' }}</td>
           }
         </tr>
         <tr class="cmp-linha-resumo">
-          <th scope="row">Entrega</th>
+          <th scope="row"><of-icone nome="caminhao" /> Entrega</th>
           @for (p of propostas(); track p.id) {
             <td [class.cmp-escolhida]="escolhida()?.id === p.id">{{ p.prazoEntregaDias === null ? '—' : p.prazoEntregaDias + ' dias' }}</td>
           }
         </tr>
         <tr class="cmp-linha-resumo">
-          <th scope="row">Pagamento</th>
+          <th scope="row"><of-icone nome="arquivo" /> Pagamento</th>
           @for (p of propostas(); track p.id) {
             <td [class.cmp-escolhida]="escolhida()?.id === p.id">{{ pagamento(p) }}</td>
           }
         </tr>
         <tr class="cmp-linha-resumo">
-          <th scope="row">Validade</th>
+          <th scope="row"><of-icone nome="calendario" /> Validade</th>
           @for (p of propostas(); track p.id) {
-            <td class="mono" [class.cmp-escolhida]="escolhida()?.id === p.id">{{ p.validade ? (p.validade | date: 'dd/MM/yyyy') : '—' }}</td>
+            <td class="num" [class.cmp-escolhida]="escolhida()?.id === p.id">{{ p.validade ? (p.validade | date: 'dd/MM/yyyy') : '—' }}</td>
           }
         </tr>
       </tbody>
@@ -92,29 +93,26 @@
 
   @if (escolhida(); as e) {
     <section class="cmp-escolha surgir">
-      <h3>Aprovação de {{ e.valorTotal | currency: 'BRL' }} · {{ e.fornecedor }}</h3>
+      <h3 class="form-titulo"><span class="form-indice">2</span>Quem aprova</h3>
       @if (carregandoElegiveis()) {
         <p class="cmp-aviso">Buscando aprovadores…</p>
       } @else if (elegiveis().length === 0) {
-        <p class="cmp-sem-aprovador">Ninguém tem alçada para este valor neste departamento e filial. Fale com o administrador ou escolha outra proposta.</p>
+        <p class="cmp-sem-aprovador"><of-icone nome="alerta-cheio" /> Ninguém tem alçada para este valor neste departamento e filial. Fale com o administrador ou escolha outra proposta.</p>
       } @else {
-        <label class="campo">
+        <div class="campo obrigatorio">
           <span>Aprovador</span>
-          <select [value]="idAprovador()" (change)="idAprovador.set(+$any($event.target).value)">
-            @for (a of elegiveis(); track a.idUsuario) {
-              <option [value]="a.idUsuario">{{ a.nome }} · alçada até {{ a.valorAlcada | currency: 'BRL' }}</option>
-            }
-          </select>
-        </label>
+          <of-busca-pessoa rotulo="Aprovador" placeholder="Digite o nome do aprovador" [pessoas]="pessoas()" [(valor)]="idAprovador" />
+          <small class="form-ajuda">Aparece quem tem alçada ativa em {{ solicitacao().departamento }} · {{ solicitacao().filial }} que cobre {{ e.valorTotal | currency: 'BRL' }}. O superior do aprovador também pode decidir.</small>
+        </div>
         @if (exigeMotivo()) {
-          <label class="campo">
+          <label class="campo obrigatorio">
             <span>Por que não a completa de menor valor?</span>
             <textarea [value]="motivo()" (input)="motivo.set($any($event.target).value)" maxlength="1000" placeholder="Prazo de entrega melhor e garantia estendida"></textarea>
           </label>
         }
         <div class="cmp-acoes">
           <button type="button" class="btn btn-primario" [disabled]="enviando() || !idAprovador()" (click)="enviar()">
-            {{ enviando() ? 'Enviando…' : 'Enviar para aprovação' }}
+            <of-icone nome="check" /> {{ enviando() ? 'Enviando…' : 'Enviar para aprovação' }}
           </button>
         </div>
       }

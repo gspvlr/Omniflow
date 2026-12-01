@@ -1,3 +1,4 @@
+using Omniflow.Application.Comum;
 using Omniflow.Application.Dtos.Ordens;
 using Omniflow.Application.Exceptions;
 using Omniflow.Application.Ordens;
@@ -29,21 +30,21 @@ public class RegrasOrdemTests
     [Fact]
     public void Token_e_aleatorio_e_so_o_hash_e_deterministico()
     {
-        var (token1, hash1) = RegrasOrdem.GerarToken();
-        var (token2, _) = RegrasOrdem.GerarToken();
+        var (token1, hash1) = Seguranca.GerarToken();
+        var (token2, _) = Seguranca.GerarToken();
 
         Assert.NotEqual(token1, token2);
         Assert.Equal(43, token1.Length);
         Assert.Equal(64, hash1.Length);
-        Assert.Equal(hash1, RegrasOrdem.HashToken(token1));
+        Assert.Equal(hash1, Seguranca.HashToken(token1));
         Assert.NotEqual(token1, hash1);
     }
 
     [Fact]
-    public void Total_nao_passa_do_aprovado()
+    public void Total_soma_frete_e_tira_desconto_sem_passar_do_subtotal()
     {
         Assert.Equal(950, RegrasOrdem.CalcularTotal(Ordem, new OrdemDadosInput(null, null, null, null, 100, 50, null, null)));
-        Assert.Throws<RegraNegocioException>(() => RegrasOrdem.CalcularTotal(Ordem, new OrdemDadosInput(null, null, null, null, 0, 0.01m, null, null)));
+        Assert.Equal(1000.01m, RegrasOrdem.CalcularTotal(Ordem, new OrdemDadosInput(null, null, null, null, 0, 0.01m, null, null)));
         Assert.Throws<RegraNegocioException>(() => RegrasOrdem.CalcularTotal(Ordem, new OrdemDadosInput(null, null, null, null, 1001, 2000, null, null)));
     }
 

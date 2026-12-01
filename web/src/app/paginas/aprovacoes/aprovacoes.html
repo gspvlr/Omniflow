@@ -1,0 +1,231 @@
+<section class="apr surgir">
+  <of-cabecalho eyebrow="Compras" titulo="Aprovações" [modulo]="3">
+    <of-exportar [dados]="dadosExportacao" [desabilitado]="filtrada().length === 0" />
+  </of-cabecalho>
+
+  <div class="apr-painel vidro">
+    <div class="apr-visoes">
+      <of-abas rotulo="Aprovações" [abas]="abas()" [ativa]="aba()" (ativaChange)="trocarAba($event)" />
+    </div>
+    <div class="apr-filtros">
+      <of-filtro-busca placeholder="Buscar número, título, solicitante ou fornecedor" [(valor)]="busca" />
+      @if (totalLista()) {
+        <span class="apr-total num">Total {{ moeda(totalFiltrado()) }}</span>
+      }
+      @if (!emRevisoes()) {
+      <span class="apr-chips">
+        <of-barra-filtros chave="compras.aprovacoes" [podeLimpar]="temFiltro()" (limpar)="limparFiltros()">
+          <of-filtro-chip chave="departamento" rotulo="Departamento" icone="camadas" dica="Área que pediu a compra" [resumo]="resumo(opcoesDepartamento(), departamentos())" (limpar)="departamentos.set([])">
+            <of-filtro-opcoes [opcoes]="opcoesDepartamento()" [(marcados)]="departamentos" />
+          </of-filtro-chip>
+          <of-filtro-chip chave="filial" rotulo="Filial" icone="predio" dica="Unidade da empresa" [resumo]="resumo(opcoesFilial(), filiais())" (limpar)="filiais.set([])">
+            <of-filtro-opcoes [opcoes]="opcoesFilial()" [(marcados)]="filiais" />
+          </of-filtro-chip>
+          <of-filtro-chip chave="solicitante" rotulo="Solicitante" icone="usuario" dica="Quem pediu" [padrao]="false" [resumo]="resumo(opcoesSolicitante(), solicitantes())" (limpar)="solicitantes.set([])">
+            <of-filtro-opcoes [opcoes]="opcoesSolicitante()" [(marcados)]="solicitantes" />
+          </of-filtro-chip>
+        </of-barra-filtros>
+      </span>
+      }
+    </div>
+
+    <div class="apr-lista" (ofLinhasQueCabem)="linhasAuto.set($event)">
+      @if (carregando()) {
+        <p class="apr-vazio">Carregando…</p>
+      } @else if (emRevisoes()) {
+        @if (revisoesFiltradas().length === 0) {
+          <div class="apr-vazio">
+            @if (revisoes().length === 0) {
+              <of-icone nome="check-cheio" class="apr-vazio-ok" />
+              <strong>Nenhuma revisão de OC esperando você</strong>
+              <span>Quando um comprador subir o total de uma OC e escolher você, a revisão aparece aqui.</span>
+            } @else {
+              <of-icone nome="funil" />
+              <strong>Nenhuma revisão nesta busca</strong>
+              <span>Ajuste a busca.</span>
+            }
+          </div>
+        } @else {
+          <table class="apr-tabela">
+            <thead>
+              <tr>
+                <th>Ordem de compra</th>
+                <th class="apr-largo">Comprador</th>
+                <th class="apr-opcional">Fornecedor</th>
+                <th class="apr-direita">Novo total</th>
+                <th class="apr-opcional">Na aprovação</th>
+                <th class="apr-acoes-col"><span class="sr-only">Decidir</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of paginaRevisoes(); track r.idRevisao) {
+                <tr tabindex="0" (click)="pedirDecisaoRevisao('aprovar', r)" (keydown.enter)="pedirDecisaoRevisao('aprovar', r)">
+                  <td>
+                    <span class="apr-titulo">
+                      <small class="codigo">{{ numeroOc(r.numero) }}</small>
+                      <strong>{{ r.titulo }}</strong>
+                      <small class="apr-quem">{{ r.solicitante }} · {{ r.departamento }}</small>
+                    </span>
+                    @if (r.comoSuperior) {
+                      <span class="apr-marcas"><span class="selo selo-lavanda" [attr.data-dica]="'Como superior\nO aprovador escolhido foi ' + r.aprovador"><of-icone nome="escudo" /> No lugar de {{ r.aprovador.split(' ')[0] }}</span></span>
+                    }
+                  </td>
+                  <td class="apr-largo">
+                    <span class="apr-pessoa">
+                      <span class="apr-avatar">{{ iniciais(r.solicitante) }}</span>
+                      <span class="apr-texto"><b>{{ r.solicitante }}</b><small>{{ r.departamento }} · {{ r.filial }}</small></span>
+                    </span>
+                  </td>
+                  <td class="apr-opcional">{{ r.fornecedor }}</td>
+                  <td class="apr-direita">
+                    <span class="apr-texto apr-direita">
+                      <b class="num apr-valor">{{ moeda(r.valor) }}</b>
+                      <small class="num">antes {{ moeda(r.valorAnterior) }}</small>
+                    </span>
+                  </td>
+                  <td class="apr-opcional"><span class="apr-texto"><b class="num">{{ esperando(r.dataEnvio) }}</b><small class="apr-motivo">{{ r.motivo }}</small></span></td>
+                  <td class="apr-acoes-col">
+                    <span class="apr-acoes">
+                      <button type="button" class="apr-rapido apr-rapido-nao" [attr.aria-label]="'Reprovar revisão da ' + numeroOc(r.numero)" data-dica="Reprovar"
+                        (click)="$event.stopPropagation(); pedirDecisaoRevisao('reprovar', r)"><of-icone nome="x" /></button>
+                      <button type="button" class="apr-rapido apr-rapido-sim" [attr.aria-label]="'Aprovar revisão da ' + numeroOc(r.numero)" data-dica="Aprovar"
+                        (click)="$event.stopPropagation(); pedirDecisaoRevisao('aprovar', r)"><of-icone nome="check" /></button>
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      } @else if (lista().length === 0) {
+        <div class="apr-vazio">
+          <of-icone nome="check-cheio" class="apr-vazio-ok" />
+          <strong>Nada esperando a sua aprovação</strong>
+          <span>Quando alguém escolher você como aprovador, a solicitação aparece aqui.</span>
+        </div>
+      } @else if (filtrada().length === 0) {
+        <div class="apr-vazio">
+          <of-icone nome="funil" />
+          <strong>Nenhuma aprovação nesta visão</strong>
+          <span>Troque a aba ou ajuste a busca e os filtros.</span>
+        </div>
+      } @else {
+        <table class="apr-tabela">
+          <thead>
+            <tr>
+              <th>Solicitação</th>
+              <th class="apr-largo">Solicitante</th>
+              <th class="apr-opcional">Fornecedor</th>
+              <th class="apr-direita">Valor</th>
+              <th class="apr-opcional">Na aprovação</th>
+              <th class="apr-acoes-col"><span class="sr-only">Decidir</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of paginaAtual(); track a.idAprovacao) {
+              @let prazo = prazoDe(a);
+              <tr tabindex="0" (click)="abrir(a)" (keydown.enter)="abrir(a)">
+                <td>
+                  <span class="apr-titulo">
+                    <small class="codigo">{{ numeroSc(a.numero) }}</small>
+                    <strong>{{ a.titulo }}</strong>
+                    <small class="apr-quem">{{ a.solicitante }} · {{ a.departamento }}</small>
+                  </span>
+                  <span class="apr-marcas">
+                    @if (a.comoSuperior) {
+                      <span class="selo selo-lavanda" [attr.data-dica]="'Como superior\nO aprovador escolhido foi ' + a.aprovador"><of-icone nome="escudo" /> No lugar de {{ a.aprovador.split(' ')[0] }}</span>
+                    }
+                    @if (a.prioridade === 'URGENTE' || a.prioridade === 'ALTA') {
+                      <span class="selo" [class.selo-erro]="a.prioridade === 'URGENTE'" [class.selo-atencao]="a.prioridade === 'ALTA'">{{ prioridades[a.prioridade] }}</span>
+                    }
+                  </span>
+                </td>
+                <td class="apr-largo">
+                  <span class="apr-pessoa">
+                    <span class="apr-avatar">{{ iniciais(a.solicitante) }}</span>
+                    <span class="apr-texto"><b>{{ a.solicitante }}</b><small>{{ a.departamento }} · {{ a.filial }}</small></span>
+                  </span>
+                </td>
+                <td class="apr-opcional">{{ a.fornecedor }}</td>
+                <td class="apr-direita"><b class="num apr-valor">{{ moeda(a.valor) }}</b></td>
+                <td class="apr-opcional">
+                  <span class="apr-texto">
+                    <b class="num">{{ esperando(a.dataEnvioAprovacao) }}</b>
+                    <small class="num" [class.apr-atrasada]="prazo?.atrasada" [class.apr-vence]="prazo && !prazo.atrasada">
+                      Necessário até {{ a.dataNecessidade | date: 'dd/MM' }}{{ prazo ? ' · ' + prazo.texto : '' }}
+                    </small>
+                  </span>
+                </td>
+                <td class="apr-acoes-col">
+                  <span class="apr-acoes">
+                    <button type="button" class="apr-rapido apr-rapido-nao" [attr.aria-label]="'Reprovar ' + numeroSc(a.numero)" data-dica="Reprovar"
+                      (click)="$event.stopPropagation(); pedirDecisao('reprovar', a)"><of-icone nome="x" /></button>
+                    <button type="button" class="apr-rapido apr-rapido-sim" [attr.aria-label]="'Aprovar ' + numeroSc(a.numero)" data-dica="Aprovar"
+                      (click)="$event.stopPropagation(); pedirDecisao('aprovar', a)"><of-icone nome="check" /></button>
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+    <of-paginacao [total]="totalLista()" [(pagina)]="pagina" [(porPagina)]="porPagina" [auto]="linhasAuto()" />
+  </div>
+</section>
+
+<of-painel rotulo="Aprovação" [aberto]="!!detalhe()" [link]="detalhe() ? linkDe(detalhe()!.id) : null" (fechado)="fechar()">
+  @if (detalhe(); as s) {
+    <of-detalhe-solicitacao [solicitacao]="s" [historico]="historico()" [propostas]="propostas()" [prioridades]="prioridades"
+      [rotuloAcao]="rotuloAcaoFn" [mostraDetalhe]="mostraDetalheFn" [decisao]="decisao()" [rota]="rota()" (acao)="acaoDoCard($event)" />
+  }
+</of-painel>
+
+<of-dialogo [titulo]="(decidindo() === 'reprovar' ? 'Reprovar ' : 'Aprovar ') + (revisaoAberta() ? 'revisão da OC' : 'solicitação')"
+  [subtitulo]="revisaoAberta()?.titulo ?? aberta()?.titulo ?? null"
+  [selo]="revisaoAberta() ? numeroOc(revisaoAberta()!.numero) : aberta() ? numeroSc(aberta()!.numero) : null"
+  [obrigatorios]="decidindo() === 'reprovar'" [aberto]="!!decidindo()" (fechado)="fecharDecisao()">
+  @if (revisaoAberta(); as r) {
+    <div class="apr-resumo">
+      <div><span>Valor aprovado</span><b class="num">{{ moeda(r.valorAnterior) }}</b></div>
+      <div><span>Novo total</span><b class="num">{{ moeda(r.valor) }} <small class="apr-aumento">+{{ moeda(r.valor - r.valorAnterior) }}</small></b></div>
+      <div><span>Fornecedor</span><b>{{ r.fornecedor }}</b></div>
+      <div><span>Comprador</span><b>{{ r.solicitante }}</b></div>
+      <div class="apr-resumo-largo"><span>Motivo da revisão</span><b>{{ r.motivo }}</b></div>
+    </div>
+    @if (r.comoSuperior) {
+      <p class="apr-superior"><of-icone nome="escudo" /><span>Você vai decidir no lugar de <b>{{ r.aprovador }}</b>, como superior.</span></p>
+    }
+    <label class="campo apr-justificativa" [class.obrigatorio]="decidindo() === 'reprovar'" [class.invalido]="tentou() && decidindo() === 'reprovar' && !justificativa().trim()">
+      <span>{{ decidindo() === 'reprovar' ? 'Justificativa' : 'Comentário' }}</span>
+      <textarea rows="3" maxlength="1000" [value]="justificativa()" (input)="justificativa.set($any($event.target).value)"
+        [placeholder]="decidindo() === 'reprovar' ? 'Explique por que o novo total não pode ser aprovado' : 'Opcional. Fica no histórico da OC.'"></textarea>
+      <small class="form-ajuda">{{ decidindo() === 'reprovar' ? 'A OC volta às condições anteriores e o comprador vê este motivo.' : 'O novo total vira o valor aprovado e a OC pode ser enviada ao fornecedor.' }}</small>
+    </label>
+  }
+  @if (aberta(); as a) {
+    <div class="apr-resumo">
+      <div><span>Valor</span><b class="num">{{ moeda(a.valor) }}</b></div>
+      <div><span>Fornecedor</span><b>{{ a.fornecedor }}</b></div>
+      <div><span>Solicitante</span><b>{{ a.solicitante }}</b></div>
+      <div><span>Departamento · filial</span><b>{{ a.departamento }} · {{ a.filial }}</b></div>
+    </div>
+    @if (a.comoSuperior) {
+      <p class="apr-superior"><of-icone nome="escudo" /><span>Você vai decidir no lugar de <b>{{ a.aprovador }}</b>, como superior. A rota de aprovação mostra os dois.</span></p>
+    }
+    <label class="campo apr-justificativa" [class.obrigatorio]="decidindo() === 'reprovar'" [class.invalido]="tentou() && decidindo() === 'reprovar' && !justificativa().trim()">
+      <span>{{ decidindo() === 'reprovar' ? 'Justificativa' : 'Comentário' }}</span>
+      <textarea rows="3" maxlength="1000" [value]="justificativa()" (input)="justificativa.set($any($event.target).value)"
+        [placeholder]="decidindo() === 'reprovar' ? 'Explique o que precisa mudar para ser aprovada' : 'Opcional. Fica no histórico da solicitação.'"></textarea>
+      <small class="form-ajuda">{{ decidindo() === 'reprovar' ? 'Quem pediu vê este motivo e pode reabrir a escolha com outra proposta.' : 'Depois de aprovada, a solicitação segue para o comprador emitir a ordem de compra.' }}</small>
+    </label>
+  }
+  <ng-container rodape>
+    <button type="button" class="btn" (click)="fecharDecisao()">Cancelar</button>
+    @if (decidindo() === 'reprovar') {
+      <button type="button" class="btn btn-primario apr-btn-reprovar" [disabled]="enviando()" (click)="confirmar()"><of-icone nome="x" /> {{ enviando() ? 'Reprovando…' : 'Reprovar' }}</button>
+    } @else {
+      <button type="button" class="btn btn-primario" [disabled]="enviando()" (click)="confirmar()"><of-icone nome="check" /> {{ enviando() ? 'Aprovando…' : 'Aprovar' }}</button>
+    }
+  </ng-container>
+</of-dialogo>

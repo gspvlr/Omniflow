@@ -7,9 +7,12 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
+import { Carregando } from '../../shared/carregando';
+import { Dialogo } from '../../shared/dialogo';
+import { Icone } from '../../shared/icone';
+import { Marca } from '../../shared/marca';
 import {
   ItemPortalFornecedor,
-  ORDEM_PORTAL_INICIAL,
   OrdemPortalFornecedor,
   PortalFornecedorService,
 } from './portal-fornecedor.service';
@@ -19,22 +22,21 @@ export type EstadoPortalFornecedor = 'formulario' | 'enviada' | 'recusada';
 @Component({
   selector: 'of-portal-fornecedor',
   standalone: true,
+  imports: [Carregando, Dialogo, Icone, Marca],
   templateUrl: './portal-fornecedor.component.html',
+  styleUrl: './portal-fornecedor.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {
-    class: 'block h-full max-h-screen w-full overflow-hidden',
-    '(document:keydown.escape)': 'fecharRecusa()',
-  },
 })
 export class PortalFornecedorComponent implements OnInit {
   private readonly servico = inject(PortalFornecedorService);
 
   readonly token = input<string | null>(null);
 
-  protected readonly ordem = signal<OrdemPortalFornecedor>(ORDEM_PORTAL_INICIAL);
-  protected readonly itens = signal<ItemPortalFornecedor[]>(
-    ORDEM_PORTAL_INICIAL.itens.map(item => ({ ...item }))
-  );
+  protected readonly dados = signal<OrdemPortalFornecedor | null>(null);
+  protected readonly ordem = computed(() => this.dados()!);
+  protected readonly itens = signal<ItemPortalFornecedor[]>([]);
+  protected readonly carregando = signal(true);
+  protected readonly erro = signal('');
   protected readonly recusaAberta = signal<boolean>(false);
   protected readonly motivoRecusa = signal<string>('');
   protected readonly erroRecusa = signal<string>('');
@@ -52,11 +54,19 @@ export class PortalFornecedorComponent implements OnInit {
   );
 
   async ngOnInit(): Promise<void> {
-    const dados = await this.servico.obterOrdem(this.token());
-    this.ordem.set(dados);
-    this.itens.set(dados.itens.map(item => ({ ...item })));
-    if (dados.respondida) {
-      this.estadoResultado.set('enviada');
+    const token = this.token();
+    try {
+      if (!token) throw new Error();
+      const dados = await this.servico.obterOrdem(token);
+      this.dados.set(dados);
+      this.itens.set(dados.itens.map(item => ({ ...item })));
+      if (dados.respondida) {
+        this.estadoResultado.set('enviada');
+      }
+    } catch {
+      this.erro.set('Este link não é válido ou já expirou. Peça um novo link ao comprador.');
+    } finally {
+      this.carregando.set(false);
     }
   }
 
@@ -120,10 +130,10 @@ export class PortalFornecedorComponent implements OnInit {
     if (this.enviando() || !this.formularioValido()) return;
     this.enviando.set(true);
     try {
-      await this.servico.enviarResposta(this.token(), this.itens());
+      await this.servico.enviarResposta(this.token()!, this.itens());
       this.estadoResultado.set('enviada');
     } catch {
-      this.estadoResultado.set('enviada');
+      this.erro.set('Não foi possível enviar a resposta. Confira a conexão e tente de novo.');
     } finally {
       this.enviando.set(false);
     }
@@ -138,12 +148,11 @@ export class PortalFornecedorComponent implements OnInit {
     }
     this.enviando.set(true);
     try {
-      await this.servico.recusarOrdem(this.token(), motivo);
+      await this.servico.recusarOrdem(this.token()!, motivo);
       this.recusaAberta.set(false);
       this.estadoResultado.set('recusada');
     } catch {
-      this.recusaAberta.set(false);
-      this.estadoResultado.set('recusada');
+      this.erroRecusa.set('Não foi possível registrar a recusa. Tente de novo.');
     } finally {
       this.enviando.set(false);
     }

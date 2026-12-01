@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API } from '../../core/auth';
-import { Prioridade, SolicitacaoResumo } from '../../core/modelos';
+import { Cotacao, Prioridade, Solicitacao, SolicitacaoResumo } from '../../core/modelos';
 import { numeroSc } from '../../shared/situacoes';
 
 export type TomPrioridade = 'urgent' | 'high' | 'normal' | 'low';
@@ -19,82 +19,9 @@ export interface CotacaoFilaItem {
   department: string;
   departmentInitials: string;
   assumed?: boolean;
+  situacao: string;
+  idComprador: number | null;
 }
-
-export const FILA_COTACAO_INICIAL: CotacaoFilaItem[] = [
-  {
-    id: 'SOL-2026-0189',
-    solicitacaoId: 189,
-    date: '04 NOV 2026 · 09:42',
-    priority: 'Urgente',
-    prioridadeCodigo: 'URGENTE',
-    tone: 'urgent',
-    title: 'Notebooks para equipe de desenvolvimento',
-    summary: '12 × Notebook 16 GB RAM · 12 × Dock station USB-C',
-    department: 'Tecnologia',
-    departmentInitials: 'TE',
-  },
-  {
-    id: 'SOL-2026-0184',
-    solicitacaoId: 184,
-    date: '03 NOV 2026 · 16:28',
-    priority: 'Urgente',
-    prioridadeCodigo: 'URGENTE',
-    tone: 'urgent',
-    title: 'Licenças anuais de software de design',
-    summary: '18 × Licença profissional · Plano anual corporativo',
-    department: 'Marketing',
-    departmentInitials: 'MA',
-  },
-  {
-    id: 'SOL-2026-0191',
-    solicitacaoId: 191,
-    date: '04 NOV 2026 · 11:05',
-    priority: 'Alta',
-    prioridadeCodigo: 'ALTA',
-    tone: 'high',
-    title: 'Equipamentos de proteção individual',
-    summary: '6 itens · Capacetes, luvas e óculos de proteção',
-    department: 'Operações',
-    departmentInitials: 'OP',
-  },
-  {
-    id: 'SOL-2026-0187',
-    solicitacaoId: 187,
-    date: '04 NOV 2026 · 08:17',
-    priority: 'Alta',
-    prioridadeCodigo: 'ALTA',
-    tone: 'high',
-    title: 'Mobiliário para nova sala de reunião',
-    summary: '1 × Mesa 12 lugares · 12 × Cadeiras ergonômicas',
-    department: 'Facilities',
-    departmentInitials: 'FA',
-  },
-  {
-    id: 'SOL-2026-0182',
-    solicitacaoId: 182,
-    date: '03 NOV 2026 · 14:50',
-    priority: 'Normal',
-    prioridadeCodigo: 'NORMAL',
-    tone: 'normal',
-    title: 'Material de escritório — reposição mensal',
-    summary: '14 itens · Papelaria e suprimentos administrativos',
-    department: 'Administrativo',
-    departmentInitials: 'AD',
-  },
-  {
-    id: 'SOL-2026-0179',
-    solicitacaoId: 179,
-    date: '03 NOV 2026 · 10:36',
-    priority: 'Normal',
-    prioridadeCodigo: 'NORMAL',
-    tone: 'normal',
-    title: 'Serviço de manutenção preventiva',
-    summary: '4 × Equipamentos de climatização · Unidade Centro',
-    department: 'Facilities',
-    departmentInitials: 'FA',
-  },
-];
 
 const ROTULO_PRIORIDADE: Record<Prioridade, { rotulo: string; tom: TomPrioridade }> = {
   URGENTE: { rotulo: 'Urgente', tom: 'urgent' },
@@ -103,20 +30,68 @@ const ROTULO_PRIORIDADE: Record<Prioridade, { rotulo: string; tom: TomPrioridade
   BAIXA: { rotulo: 'Baixa', tom: 'low' },
 };
 
+export interface PropostaDados {
+  idFornecedor: number;
+  condicaoPagamento: string | null;
+  formaPagamento: string | null;
+  prazoEntregaDias: number | null;
+  validade: string | null;
+  valorFrete: number;
+  valorDesconto: number;
+  observacao: string | null;
+  itens: { idSolicitacaoItem: number; disponivel: boolean; quantidade: number; valorUnitario: number; valorDesconto: number; marcaModelo: string | null; observacao: string | null }[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class CotacaoService {
   private readonly http = inject(HttpClient);
 
   async listarFila(): Promise<CotacaoFilaItem[]> {
     const resposta = await firstValueFrom(this.http.get<SolicitacaoResumo[]>(`${API}/cotacoes/fila`));
-    if (!resposta || resposta.length === 0) {
-      return FILA_COTACAO_INICIAL;
-    }
-    return resposta.map(s => this.mapearResumo(s));
+    return (resposta ?? []).map(s => this.mapearResumo(s));
   }
 
   assumir(solicitacaoId: number): Promise<unknown> {
     return firstValueFrom(this.http.post(`${API}/solicitacoes/${solicitacaoId}/assumir`, null));
+  }
+
+  async listarAprovadas(): Promise<CotacaoFilaItem[]> {
+    const resposta = await firstValueFrom(this.http.get<SolicitacaoResumo[]>(`${API}/solicitacoes`, { params: { situacao: 'A', todas: true } }));
+    return resposta.map(s => this.mapearResumo(s));
+  }
+
+  obterSolicitacao(id: number): Promise<Solicitacao> {
+    return firstValueFrom(this.http.get<Solicitacao>(`${API}/solicitacoes/${id}`));
+  }
+
+  propostas(id: number): Promise<Cotacao[]> {
+    return firstValueFrom(this.http.get<Cotacao[]>(`${API}/solicitacoes/${id}/cotacoes`));
+  }
+
+  fornecedores(): Promise<{ id: number; nome: string }[]> {
+    return firstValueFrom(this.http.get<{ id: number; nome: string }[]>(`${API}/geral/fornecedores`));
+  }
+
+  salvarProposta(idSolicitacao: number, idCotacao: number | null, dados: PropostaDados): Promise<unknown> {
+    return firstValueFrom(idCotacao
+      ? this.http.put(`${API}/cotacoes/${idCotacao}`, dados)
+      : this.http.post(`${API}/solicitacoes/${idSolicitacao}/cotacoes`, dados));
+  }
+
+  excluirProposta(idCotacao: number): Promise<unknown> {
+    return firstValueFrom(this.http.delete(`${API}/cotacoes/${idCotacao}`));
+  }
+
+  enviarPropostas(id: number): Promise<unknown> {
+    return firstValueFrom(this.http.post(`${API}/solicitacoes/${id}/enviar-propostas`, null));
+  }
+
+  devolver(id: number, motivo: string): Promise<unknown> {
+    return firstValueFrom(this.http.post(`${API}/solicitacoes/${id}/devolver`, { motivo }));
+  }
+
+  emitirOc(id: number, previsaoEntrega: string | null, observacao: string | null): Promise<{ id: number }> {
+    return firstValueFrom(this.http.post<{ id: number }>(`${API}/solicitacoes/${id}/emitir-oc`, { previsaoEntrega, observacao }));
   }
 
   private mapearResumo(s: SolicitacaoResumo): CotacaoFilaItem {
@@ -134,6 +109,8 @@ export class CotacaoService {
       department: s.departamento,
       departmentInitials: s.departamento.slice(0, 2).toUpperCase(),
       assumed: s.situacao === 'Q',
+      situacao: s.situacao,
+      idComprador: s.idComprador,
     };
   }
 

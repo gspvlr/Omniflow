@@ -26,12 +26,37 @@ public class EmailFalso : IEmailService
 public class ApiFixture : WebApplicationFactory<Program>
 {
     public const string Senha = "Omniflow@2026";
+    private const string Banco = "omniflow_testes";
+    private const string Conexao = "Host=localhost;Port=5440;Database=" + Banco + ";Username=omniflow;Password=omniflow_dev;Search Path=omniflow";
     private readonly ConcurrentDictionary<string, string> tokens = new();
 
     public EmailFalso Emails { get; } = new();
 
+    public ApiFixture()
+    {
+        RecriarBanco();
+        Environment.SetEnvironmentVariable("ConnectionStrings__Omniflow", Conexao);
+    }
+
+    private static void RecriarBanco()
+    {
+        using (var servidor = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(Conexao) { Database = "postgres", SearchPath = null }.ConnectionString))
+        {
+            servidor.Open();
+            servidor.Execute($"DROP DATABASE IF EXISTS {Banco} WITH (FORCE)");
+            servidor.Execute($"CREATE DATABASE {Banco}");
+        }
+
+        var pasta = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!Directory.Exists(Path.Combine(pasta!.FullName, "database", "init"))) pasta = pasta.Parent;
+        using var banco = new NpgsqlConnection(Conexao);
+        banco.Open();
+        foreach (var script in Directory.GetFiles(Path.Combine(pasta.FullName, "database", "init"), "*.sql").Order())
+            banco.Execute(File.ReadAllText(script));
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
-        builder.ConfigureServices(servicos =>
+        builder.UseSetting("Limites:LoginPorMinuto", "1000").ConfigureServices(servicos =>
         {
             servicos.RemoveAll<IEmailService>();
             servicos.AddSingleton<IEmailService>(Emails);

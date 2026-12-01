@@ -22,6 +22,7 @@ export interface UsuarioLogado {
   email: string;
   login: string;
   trocarSenha: boolean;
+  foto?: string | null;
   idDepartamento: number | null;
   idFilial: number | null;
   permissoes: Permissao[];
@@ -52,6 +53,35 @@ export interface SolicitacaoResumo {
   idComprador: number | null;
   comprador: string | null;
   quantidadeItens: number;
+  quantidadePropostas: number;
+  valorEscolhido: number | null;
+}
+
+export interface AprovacaoPendente extends SolicitacaoResumo {
+  idAprovacao: number;
+  valor: number;
+  fornecedor: string;
+  idAprovador: number;
+  aprovador: string;
+  comoSuperior: boolean;
+  dataEnvioAprovacao: string;
+}
+
+export interface EtapaAprovacao {
+  id: number;
+  idSolicitacao: number;
+  idCotacao: number;
+  nivel: number;
+  idAprovador: number;
+  aprovador: string;
+  idDecididoPor: number | null;
+  decididoPor: string | null;
+  valor: number;
+  valorAlcadaSnapshot: number;
+  situacao: 'P' | 'A' | 'R' | 'I';
+  justificativa: string | null;
+  dataEnvio: string;
+  dataDecisao: string | null;
 }
 
 export interface SolicitacaoItem {
@@ -60,6 +90,8 @@ export interface SolicitacaoItem {
   especificacao: string | null;
   quantidade: number;
   unidade: string;
+  link?: string | null;
+  imagem?: string | null;
 }
 
 export interface Solicitacao extends SolicitacaoResumo {
@@ -112,11 +144,207 @@ export interface AprovadorElegivel {
   valorAlcada: number;
 }
 
+export interface Mensagem {
+  id: number;
+  idUsuario: number;
+  autor: string;
+  texto: string;
+  dataCriacao: string;
+  minha: boolean;
+  mencionados: number[];
+  anexoNome: string | null;
+  anexoTipo: string | null;
+  anexoTamanho: number | null;
+}
+
+export interface Reacao {
+  idMensagem: number;
+  idUsuario: number;
+  usuario: string;
+  emoji: string;
+}
+
+export interface Participante {
+  id: number;
+  nome: string;
+  papel: string;
+}
+
+export interface Conversa {
+  participantes: Participante[];
+  mensagens: Mensagem[];
+  reacoes: Reacao[];
+}
+
 export interface Historico {
   dataHora: string;
   acao: string;
   usuario: string | null;
   detalhes: string | null;
+}
+
+export interface UsuarioResumo {
+  id: number;
+  nome: string;
+  login: string;
+  email: string;
+  cpf: string | null;
+  cargo: string | null;
+  idDepartamento: number | null;
+  departamento: string | null;
+  idFilial: number | null;
+  filial: string | null;
+  idGestor: number | null;
+  gestor: string | null;
+  eGestor: boolean;
+  ativo: boolean;
+  dataAdmissao: string | null;
+  ultimoAcesso: string | null;
+}
+
+export interface PermissaoUsuario {
+  idFilial: number;
+  idModulo: number;
+}
+
+export interface Usuario extends UsuarioResumo {
+  matricula: string | null;
+  telefone: string | null;
+  celular: string | null;
+  idSupervisor: number | null;
+  supervisor: string | null;
+  dataCriacao: string;
+  permissoes: PermissaoUsuario[];
+}
+
+export interface UsuarioDados {
+  nome: string;
+  cpf: string;
+  email: string;
+  login: string;
+  matricula: string | null;
+  telefone: string | null;
+  celular: string | null;
+  cargo: string | null;
+  dataAdmissao: string | null;
+  idDepartamento: number;
+  idFilial: number;
+  idGestor: number | null;
+  idSupervisor: number | null;
+  eGestor: boolean;
+  permissoes: PermissaoUsuario[];
+}
+
+export interface ApoioUsuarios {
+  filiais: Opcao[];
+  departamentos: Opcao[];
+  modulos: { id: number; descricao: string; grupo: string }[];
+  gestores: Opcao[];
+  cargos: string[];
+}
+
+export interface Departamento {
+  id: number;
+  nome: string;
+  sigla: string | null;
+  centroCusto: string | null;
+  idResponsavel: number | null;
+  responsavel: string | null;
+  orcamentoMensal: number | null;
+  pessoas: number;
+  ativo: boolean;
+  dataCriacao: string;
+}
+
+export interface DepartamentoDados {
+  nome: string;
+  sigla: string | null;
+  centroCusto: string | null;
+  idResponsavel: number | null;
+  orcamentoMensal: number | null;
+}
+
+export interface Endereco {
+  cep: string | null;
+  logradouro: string | null;
+  numero: string | null;
+  complemento: string | null;
+  bairro: string | null;
+  cidade: string | null;
+  uf: string | null;
+}
+
+export interface FilialDados extends Endereco {
+  nome: string;
+  razaoSocial: string;
+  cnpj: string;
+  inscricaoEstadual: string | null;
+  telefone: string | null;
+  emailNf: string | null;
+  endereco: string | null;
+  instrucoesEntrega: string | null;
+}
+
+export interface Filial extends FilialDados {
+  id: number;
+  ativo: boolean;
+  dataCriacao: string;
+}
+
+export interface FornecedorDados extends Endereco {
+  razaoSocial: string;
+  nomeFantasia: string | null;
+  documento: string;
+  inscricaoEstadual: string | null;
+  email: string | null;
+  telefone: string | null;
+  contato: string | null;
+  categoria: string | null;
+  condicaoPagamento: string | null;
+  prazoEntregaDias: number | null;
+  observacoes: string | null;
+}
+
+export interface Fornecedor extends FornecedorDados {
+  id: number;
+  ativo: boolean;
+  dataCriacao: string;
+}
+
+export interface PessoaOpcao {
+  id: number;
+  nome: string;
+  login: string;
+  cargo: string | null;
+}
+
+export interface Alcada {
+  id: number;
+  idUsuario: number;
+  usuario: string;
+  login: string | null;
+  cargo: string | null;
+  idDepartamento: number;
+  departamento: string;
+  idFilial: number;
+  filial: string;
+  valor: number;
+  ativo: boolean;
+  dataCriacao: string;
+  dataEdicao: string | null;
+}
+
+export interface AlcadaDados {
+  idUsuario: number;
+  idDepartamento: number;
+  idFilial: number;
+  valor: number;
+}
+
+export interface ApoioAlcadas {
+  usuarios: Opcao[];
+  departamentos: Opcao[];
+  filiais: Opcao[];
 }
 
 export interface SolicitacaoDados {

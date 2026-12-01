@@ -7,7 +7,7 @@ public interface ISolicitacoesRepository
     Task<SolicitacaoCriadaDto> CriarAsync(SolicitacaoDadosInput dados, long idUsuario);
     Task<bool> EditarAsync(long id, SolicitacaoDadosInput dados, long idUsuario);
     Task<SolicitacaoDto?> ObterAsync(long id);
-    Task<IEnumerable<SolicitacaoResumoDto>> ListarDoSolicitanteAsync(long idUsuario, char? situacao);
+    Task<IEnumerable<SolicitacaoResumoDto>> ListarDoSolicitanteAsync(long idUsuario, char? situacao, bool todasQueVe = false);
     Task<IEnumerable<SolicitacaoResumoDto>> ListarFilaCotacaoAsync(long idUsuario);
     Task<bool> EhAprovadorAsync(long id, long idUsuario);
     Task<bool> EnviarAsync(long id, long idUsuario);

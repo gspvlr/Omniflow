@@ -87,6 +87,29 @@ public class SolicitacoesTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Item_guarda_link_e_foto_de_referencia()
+    {
+        var ana = await api.ClienteAsync("ana");
+        var foto = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
+        object Dados(string link) => new
+        {
+            titulo = "Cadeira com referência",
+            idDepartamento = 1,
+            idFilial = 1,
+            prioridade = "NORMAL",
+            dataNecessidade = DateTime.Today.AddDays(5),
+            itens = new object[] { new { descricao = "Cadeira ergonômica", quantidade = 2, unidade = "UN", link, imagem = foto } }
+        };
+
+        var id = await Cenario.CriarSolicitacaoAsync(ana, Dados("https://loja.exemplo/cadeira"));
+        var item = (await (await ana.GetAsync($"/solicitacoes/{id}")).JsonAsync()).GetProperty("itens")[0];
+        Assert.Equal("https://loja.exemplo/cadeira", item.GetProperty("link").GetString());
+        Assert.Equal(foto, item.GetProperty("imagem").GetString());
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await ana.PostAsJsonAsync("/solicitacoes", Dados("javascript:alert(1)"))).StatusCode);
+    }
+
+    [Fact]
     public async Task Envio_vai_para_fila_notifica_compradores_e_trava_edicao()
     {
         var ana = await api.ClienteAsync("ana");

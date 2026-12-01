@@ -1,0 +1,21 @@
+.acs-cartao { view-transition-name: acs-cartao; position: relative; width: 100%; padding: 32px; border-radius: 18px; border: 1px solid var(--borda); background: var(--superficie-solida); box-shadow: var(--sombra); }
+.acs-cabecalho { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; margin-bottom: 24px; }
+.acs-titulo { margin-top: 12px; font-size: 20px; font-weight: 600; color: var(--acao); }
+.acs-subtitulo { font-size: 15px; color: var(--tinta-2); }
+.acs-form { display: flex; flex-direction: column; gap: 18px; }
+.acs-link { border: 0; background: transparent; padding: 0; color: var(--acao); font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; text-decoration: none; transition: opacity var(--t-3) var(--curva); }
+.acs-link:hover { text-decoration: underline; }
+.acs-enviar { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 44px; margin-top: 4px; border: 0; border-radius: 10px; background: var(--primario); color: var(--primario-texto); font: inherit; font-weight: 600; cursor: pointer; transition: background .3s var(--curva), transform var(--t-1) var(--curva); }
+.acs-enviar:hover:not(:disabled) { background: var(--primario-hover); }
+.acs-enviar:disabled { opacity: .6; cursor: default; }
+.acs-enviar of-icone { font-size: 17px; }
+.acs-rodape { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--borda); text-align: center; font-size: 14.5px; color: var(--tinta-2); display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.acs-rodape .acs-link { font-size: 14.5px; }
+.acs-voltar { display: inline-flex; align-items: center; gap: 6px; }
+.acs-sucesso { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+.acs-sucesso-icone { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; background: var(--sucesso-fundo); color: var(--sucesso); }
+.acs-sucesso p { color: var(--tinta-2); }
+.acs-surgir { animation: acs-surgir .5s var(--curva) both; }
+@keyframes acs-surgir { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (max-width: 480px) { .acs-cartao { padding: 26px 20px; } }
+@media (prefers-reduced-motion: reduce) { .acs-surgir { animation: acs-aparecer var(--t-3) both; } @keyframes acs-aparecer { from { opacity: 0; } to { opacity: 1; } } }

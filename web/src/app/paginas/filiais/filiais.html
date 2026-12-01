@@ -1,0 +1,164 @@
+<section class="fil surgir">
+  <of-cabecalho eyebrow="Cadastros" titulo="Filiais" [modulo]="11">
+    <of-exportar [dados]="dadosExportacao" [desabilitado]="filtrada().length === 0" />
+    <button type="button" class="btn btn-primario" (click)="novo()"><of-icone nome="mais" /> Nova filial</button>
+  </of-cabecalho>
+
+  <div class="fil-painel vidro">
+    <div class="fil-visoes">
+      <of-abas rotulo="Situação das filiais" [abas]="abas()" [ativa]="aba()" (ativaChange)="trocarAba($event)" />
+    </div>
+    <div class="fil-filtros">
+      <of-filtro-busca placeholder="Buscar nome, razão social, CNPJ ou cidade" [(valor)]="busca" />
+      <span class="fil-chips">
+        <of-barra-filtros chave="cadastros.filiais" [podeLimpar]="temFiltro()" (limpar)="limparFiltros()">
+          <of-filtro-chip chave="uf" rotulo="UF" icone="mapa" dica="Estado" [resumo]="resumo(opcoesUf(), ufs())" (limpar)="ufs.set([])">
+            <of-filtro-opcoes [opcoes]="opcoesUf()" [(marcados)]="ufs" />
+          </of-filtro-chip>
+          <of-filtro-chip chave="cidade" rotulo="Cidade" icone="mapa" dica="Cidade da filial" [padrao]="false" [resumo]="resumo(opcoesCidade(), cidades())" (limpar)="cidades.set([])">
+            <of-filtro-opcoes [opcoes]="opcoesCidade()" [(marcados)]="cidades" />
+          </of-filtro-chip>
+        </of-barra-filtros>
+      </span>
+    </div>
+
+    <div class="fil-lista" (ofLinhasQueCabem)="linhasAuto.set($event)">
+      @if (carregando()) {
+        <p class="fil-vazio">Carregando…</p>
+      } @else if (filtrada().length === 0) {
+        <div class="fil-vazio">
+          <of-icone nome="predio" />
+          <strong>Nenhuma filial nesta visão</strong>
+          <span>Troque a aba ou ajuste a busca e os filtros.</span>
+        </div>
+      } @else {
+        <table class="fil-tabela">
+          <thead>
+            <tr>
+              <th>Filial</th>
+              <th class="fil-opcional">CNPJ</th>
+              <th>Cidade</th>
+              <th class="fil-opcional">Contato</th>
+              <th>Situação</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (f of paginaAtual(); track f.id) {
+              <tr tabindex="0" [class.fil-inativo]="!f.ativo" (click)="abrir(f)" (keydown.enter)="abrir(f)">
+                <td>
+                  <span class="fil-nome">{{ f.nome }}</span>
+                  <span class="fil-sub">{{ f.razaoSocial }}</span>
+                </td>
+                <td class="codigo fil-opcional fil-nowrap">{{ formatarCnpj(f.cnpj) }}</td>
+                <td>
+                  @if (f.cidade) {
+                    <span class="fil-nome">{{ f.cidade }}{{ f.uf ? '/' + f.uf : '' }}</span>
+                    @if (f.bairro) { <span class="fil-sub">{{ f.bairro }}</span> }
+                  } @else { <span class="fil-sub">Endereço não informado</span> }
+                </td>
+                <td class="fil-opcional">
+                  <span class="fil-nome num">{{ f.telefone ? formatarTelefone(f.telefone) : '—' }}</span>
+                  @if (f.emailNf) { <span class="fil-sub">{{ f.emailNf }}</span> }
+                </td>
+                <td class="fil-c-situacao">
+                  <span [class]="f.ativo ? 'selo selo-sucesso' : 'selo selo-neutro'">{{ f.ativo ? 'Ativa' : 'Inativa' }}</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+    <of-paginacao [total]="filtrada().length" [(pagina)]="pagina" [(porPagina)]="porPagina" [auto]="linhasAuto()" />
+  </div>
+</section>
+
+<of-dialogo [titulo]="editando() ? 'Editar filial' : 'Nova filial'"
+  [selo]="editando() ? formatarCnpj(editando()!.cnpj) : null" [modo]="editando() ? 'Edição' : 'Cadastro'" [obrigatorios]="true"
+  [largo]="true" [aberto]="dialogoAberto()" (fechado)="dialogoAberto.set(false)">
+  <div class="fil-dialogo">
+    <form class="fil-form" [formGroup]="form" (submit)="$event.preventDefault(); salvar()">
+      <section class="form-secao">
+        <h3 class="form-titulo"><span class="form-indice">01</span> Identificação</h3>
+        <div class="form-grade">
+          <label class="campo obrigatorio fg-3" [class.invalido]="invalido('nome')">
+            <span>Nome da filial</span>
+            <input formControlName="nome" maxlength="100" autocomplete="off" placeholder="Ex.: Matriz Curitiba" />
+            @if (erro('nome')) { <small class="erro-campo">{{ erro('nome') }}</small> }
+          </label>
+          <label class="campo obrigatorio fg-3" [class.invalido]="invalido('cnpj')">
+            <span>CNPJ</span>
+            <input formControlName="cnpj" class="codigo" inputmode="numeric" placeholder="00.000.000/0000-00" (input)="mascararCnpj($event)" />
+            @if (erro('cnpj')) { <small class="erro-campo">{{ erro('cnpj') }}</small> }
+          </label>
+          <label class="campo obrigatorio fg-4" [class.invalido]="invalido('razaoSocial')">
+            <span>Razão social</span>
+            <input formControlName="razaoSocial" maxlength="150" autocomplete="off" />
+            @if (erro('razaoSocial')) { <small class="erro-campo">{{ erro('razaoSocial') }}</small> }
+          </label>
+          <label class="campo fg-2" [class.invalido]="invalido('inscricaoEstadual')">
+            <span>Inscrição estadual</span>
+            <input formControlName="inscricaoEstadual" class="codigo" maxlength="20" autocomplete="off" placeholder="Ou ISENTO" />
+            @if (erro('inscricaoEstadual')) { <small class="erro-campo">{{ erro('inscricaoEstadual') }}</small> }
+          </label>
+        </div>
+      </section>
+
+      <section class="form-secao">
+        <h3 class="form-titulo"><span class="form-indice">02</span> Endereço <small>Digite o CEP para preencher sozinho</small></h3>
+        <of-campos-endereco [grupo]="endereco" />
+        @for (c of ['cep', 'uf', 'logradouro']; track c) { @if (erro(c)) { <small class="erro-campo fil-erro">{{ erro(c) }}</small> } }
+      </section>
+
+    </form>
+
+    <aside class="fil-previa" aria-label="Contato e prévia na ordem de compra">
+      <section class="form-secao fil-contato-secao">
+        <h3 class="form-titulo"><span class="form-indice">03</span> Contato e entrega</h3>
+        <div class="fil-contato" [formGroup]="form">
+          <label class="campo" [class.invalido]="invalido('emailNf')">
+            <span>E-mail para nota fiscal</span>
+            <input formControlName="emailNf" type="email" maxlength="150" autocomplete="off" placeholder="nf@empresa.com.br" />
+            @if (erro('emailNf')) { <small class="erro-campo">{{ erro('emailNf') }}</small> }
+          </label>
+          <label class="campo" [class.invalido]="invalido('telefone')">
+            <span>Telefone</span>
+            <input formControlName="telefone" inputmode="numeric" placeholder="(41) 3333-0000" (input)="mascararTelefone($event)" />
+            @if (erro('telefone')) { <small class="erro-campo">{{ erro('telefone') }}</small> }
+          </label>
+          <label class="campo" [class.invalido]="invalido('instrucoesEntrega')">
+            <span>Instruções de entrega</span>
+            <textarea formControlName="instrucoesEntrega" rows="2" maxlength="250" placeholder="Horário de recebimento, doca, portaria, quem recebe…"></textarea>
+            @if (erro('instrucoesEntrega')) { <small class="erro-campo">{{ erro('instrucoesEntrega') }}</small> }
+          </label>
+        </div>
+      </section>
+      @let p = previa();
+      <span class="fil-previa-rotulo"><of-icone nome="arquivo" /> Como sai na ordem de compra</span>
+      <div class="fil-previa-folha">
+        <span class="fil-previa-titulo">Faturar e entregar para</span>
+        <strong>{{ p.razaoSocial || 'Razão social' }}</strong>
+        <span class="codigo">CNPJ {{ p.cnpj ? formatarCnpj(p.cnpj) : '00.000.000/0000-00' }}{{ p.inscricaoEstadual ? ' · IE ' + p.inscricaoEstadual : '' }}</span>
+        <span>{{ linhaEndereco(p) || 'Endereço da filial' }}</span>
+        @if (p.emailNf || p.telefone) { <span>{{ p.emailNf }}{{ p.emailNf && p.telefone ? ' · ' : '' }}{{ p.telefone ? formatarTelefone(p.telefone) : '' }}</span> }
+        @if (p.instrucoesEntrega) { <span class="fil-previa-obs"><of-icone nome="caminhao" /> {{ p.instrucoesEntrega }}</span> }
+      </div>
+      @if (editando(); as f) {
+        <div class="fil-previa-meta">
+          <span><of-icone nome="calendario" /> Criada em {{ f.dataCriacao | date: 'dd/MM/yyyy' }}</span>
+          <span [class]="f.ativo ? 'selo selo-sucesso' : 'selo selo-neutro'">{{ f.ativo ? 'Ativa' : 'Inativa' }}</span>
+        </div>
+        <p class="form-ajuda">Inativar a filial tira dela os acessos de quem trabalha lá.</p>
+      }
+    </aside>
+  </div>
+  <ng-container rodape>
+    @if (editando(); as f) {
+      <button type="button" class="btn btn-fantasma" [class.fil-perigo]="f.ativo" (click)="alterarSituacao(f)">{{ f.ativo ? 'Inativar' : 'Ativar' }}</button>
+    }
+    <button type="button" class="btn" (click)="dialogoAberto.set(false)">Cancelar</button>
+    <button type="button" class="btn btn-primario" [disabled]="salvando()" (click)="salvar()">
+      <of-icone nome="check" /> {{ salvando() ? 'Salvando…' : editando() ? 'Salvar alterações' : 'Criar filial' }}
+    </button>
+  </ng-container>
+</of-dialogo>

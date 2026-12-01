@@ -19,6 +19,8 @@ public class SolicitacaoResumoDto
     public long? IdComprador { get; init; }
     public string? Comprador { get; init; }
     public int QuantidadeItens { get; init; }
+    public int QuantidadePropostas { get; init; }
+    public decimal? ValorEscolhido { get; init; }
 }
 
 public class SolicitacaoDto : SolicitacaoResumoDto
@@ -39,6 +41,8 @@ public class SolicitacaoItemDto
     public string? Especificacao { get; init; }
     public decimal Quantidade { get; init; }
     public string Unidade { get; init; } = "";
+    public string? Link { get; init; }
+    public string? Imagem { get; init; }
 }
 
 public class HistoricoDto
@@ -55,7 +59,7 @@ public class SolicitacaoCriadaDto
     public long Numero { get; init; }
 }
 
-public record SolicitacaoItemInput(string Descricao, string? Especificacao, decimal Quantidade, string Unidade);
+public record SolicitacaoItemInput(string Descricao, string? Especificacao, decimal Quantidade, string Unidade, string? Link = null, string? Imagem = null);
 
 public record SolicitacaoDadosInput(
     string Titulo,

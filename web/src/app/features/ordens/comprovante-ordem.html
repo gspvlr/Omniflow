@@ -1,0 +1,249 @@
+<of-dialogo [titulo]="codigo() ? 'Ordem de compra ' + codigo() : 'Ordem de compra'" [subtitulo]="ordem()?.titulo ?? null" [amplo]="true" [aberto]="aberto()" (fechado)="aoFechar()">
+  <ng-container acoes>
+    @if (ordem(); as o) {
+      @if (revisando()) {
+        <button type="button" class="btn" [disabled]="ocupado()" (click)="revisando.set(false)">Cancelar</button>
+        <button type="button" class="btn btn-primario" [disabled]="ocupado()" (click)="salvarRevisao()">
+          @if (acimaDoAprovado()) { <of-icone nome="enviar" /> Enviar para aprovação } @else { <of-icone nome="check" /> Salvar alterações }
+        </button>
+      } @else if (o.situacao === 'E') {
+        <button type="button" class="btn btn-primario" (click)="revisar()"><of-icone nome="editar" /> Revisar</button>
+      }
+      @if (o.situacao === 'C') {
+        <button type="button" class="btn btn-primario" [disabled]="ocupado()" (click)="avancar('receber')"><of-icone nome="caixa" /> Registrar recebimento</button>
+      }
+      @if (o.situacao === 'D') {
+        <button type="button" class="btn btn-primario" [disabled]="ocupado()" (click)="avancar('aceitar')"><of-icone nome="check" /> Aceitar divergência</button>
+      }
+      @if (podeEnviar()) {
+        <button type="button" class="btn" [disabled]="ocupado() || !o.emailFornecedor" [attr.data-dica]="o.emailFornecedor ? 'Enviar por e-mail\n' + o.emailFornecedor : 'Sem e-mail\nInforme o e-mail em Revisar'" (click)="enviarEmail()"><of-icone nome="enviar" /> {{ o.situacao === 'F' ? 'Reenviar e-mail' : 'Enviar e-mail' }}</button>
+        <button type="button" class="btn" [disabled]="ocupado() || !o.telefoneFornecedor" [attr.data-dica]="o.telefoneFornecedor ? 'Enviar pelo WhatsApp\n' + formatarTelefone(o.telefoneFornecedor) : 'Sem telefone\nCadastre o telefone do fornecedor'" (click)="enviarWhatsApp()"><of-icone nome="conversa" /> Enviar WhatsApp</button>
+      }
+      @if (!revisando()) { <button type="button" class="btn" (click)="imprimir()"><of-icone nome="impressora" /> Imprimir</button> }
+    }
+  </ng-container>
+
+  @if (carregando() || !ordem()) {
+    <of-carregando />
+  } @else {
+    @let o = ordem()!;
+    <div class="cpv">
+      <section class="cpv-faixa">
+        <div class="cpv-situacao">
+          @if (revisando()) {
+            <span class="cpv-icone cpv-acao" aria-hidden="true"><of-icone nome="editar" /></span>
+            <div>
+              <h3>Revisando a OC</h3>
+              <p>{{ acimaDoAprovado() ? 'O novo total passa do aprovado. Ao enviar, a OC volta para aprovação.' : 'Até o valor aprovado, as alterações salvam direto.' }}</p>
+            </div>
+          } @else {
+            <span class="cpv-icone" [class]="'cpv-icone cpv-' + faixa().tom" aria-hidden="true"><of-icone [nome]="faixa().icone" /></span>
+            <div>
+              <h3>{{ faixa().titulo }}</h3>
+              <p>{{ o.situacao === 'A' && o.revisaoAprovador ? 'Aguardando a decisão de ' + o.revisaoAprovador + '. O envio ao fornecedor fica bloqueado até lá.' : faixa().texto }}</p>
+            </div>
+          }
+        </div>
+        <dl class="cpv-destaques">
+          <div>
+            <dt>Fornecedor</dt>
+            <dd>{{ o.razaoSocialFornecedor || o.fornecedor }}</dd>
+            @if (o.documentoFornecedor) { <small class="codigo">{{ formatarDocumento(o.documentoFornecedor) }}</small> }
+          </div>
+          <div>
+            <dt>{{ revisando() ? 'Novo total' : 'Valor total' }}</dt>
+            <dd class="cpv-valor num" [class.cpv-acima]="acimaDoAprovado()">{{ formatarMoeda(revisando() ? totalEdicao() : o.valorTotal) }}</dd>
+            @if (revisando() || o.situacao === 'A') {
+              <small class="num">Aprovado: {{ formatarMoeda(o.situacao === 'A' ? (o.revisaoValorAnterior ?? o.valorAprovado) : o.valorAprovado) }}</small>
+            }
+          </div>
+        </dl>
+        <p class="cpv-aberta">Emitida em <span class="num">{{ o.dataEmissao | date: 'dd/MM/yyyy' }}</span> por {{ o.comprador }} · Solicitação <span class="codigo">{{ numeroSc(o.numeroSolicitacao) }}</span> de {{ o.solicitante }}</p>
+        @if (o.situacao === 'N' && o.respostaFornecedor) { <p class="cpv-motivo"><b>Motivo da recusa:</b> {{ o.respostaFornecedor }}</p> }
+        @if (o.situacao === 'X' && o.motivoCancelamento) { <p class="cpv-motivo"><b>Motivo do cancelamento:</b> {{ o.motivoCancelamento }}</p> }
+        @if (!revisando() && o.situacao === 'A' && o.revisaoMotivo) { <p class="cpv-motivo"><b>Motivo da revisão:</b> {{ o.revisaoMotivo }}</p> }
+        @if (!revisando() && o.situacao === 'E' && o.revisaoSituacao === 'R') { <p class="cpv-motivo"><b>Última revisão reprovada:</b> {{ o.revisaoJustificativa }}. As condições anteriores foram mantidas.</p> }
+      </section>
+
+      <div class="cpv-grade">
+        <div class="cpv-coluna">
+          <section class="cpv-bloco">
+            <header class="cpv-bloco-topo">
+              <h4>Itens <span class="cpv-cont">{{ o.itens.length }}</span></h4>
+              <span class="cpv-meta">{{ o.departamento }}</span>
+            </header>
+            <div class="cpv-tabela-area">
+              <table class="cpv-tabela">
+                <thead>
+                  <tr>
+                    <th class="cpv-n">#</th>
+                    <th>Descrição</th>
+                    <th class="cpv-dir">Qtd</th>
+                    <th>Un</th>
+                    <th class="cpv-dir">Valor unitário</th>
+                    <th class="cpv-dir">Total</th>
+                    @if (mostraResposta()) { <th>Fornecedor</th> }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of o.itens; track item.id) {
+                    <tr>
+                      <td class="cpv-n num">{{ item.sequencia }}</td>
+                      <td>
+                        <span class="cpv-item">{{ item.descricao }}</span>
+                        @if (item.marcaModelo) { <small>{{ item.marcaModelo }}</small> }
+                      </td>
+                      <td class="cpv-dir num">{{ item.quantidade }}</td>
+                      <td class="cpv-un">{{ item.unidade }}</td>
+                      <td class="cpv-dir num">{{ formatarMoeda(item.valorUnitario) }}</td>
+                      <td class="cpv-dir num cpv-forte">{{ formatarMoeda(item.valorTotal) }}</td>
+                      @if (mostraResposta()) {
+                        <td>
+                          @if (item.quantidadeConfirmada !== null) {
+                            <span class="cpv-resposta" [class.cpv-divergente]="item.quantidadeConfirmada !== item.quantidade"><span class="num">{{ item.quantidadeConfirmada }}</span> confirmado(s)</span>
+                            @if (item.prazoEntrega) { <small class="num">Entrega {{ item.prazoEntrega | date: 'dd/MM/yyyy' }}</small> }
+                          } @else {
+                            <small>Aguardando</small>
+                          }
+                        </td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            @if (revisando()) {
+              <footer class="cpv-totais cpv-totais-edicao">
+                <div><span>Subtotal</span><b class="num">{{ formatarMoeda(o.valorSubtotal) }}</b></div>
+                <label class="campo"><span>Frete</span><span class="campo-prefixo"><b>R$</b><input type="text" inputmode="decimal" class="num" placeholder="0,00" [value]="edicao().frete" (input)="editar('frete', $any($event.target).value)" /></span></label>
+                <label class="campo"><span>Desconto</span><span class="campo-prefixo"><b>R$</b><input type="text" inputmode="decimal" class="num" placeholder="0,00" [value]="edicao().desconto" (input)="editar('desconto', $any($event.target).value)" /></span></label>
+              </footer>
+            } @else if (o.valorFrete || o.valorDesconto) {
+              <footer class="cpv-totais">
+                <div><span>Subtotal</span><b class="num">{{ formatarMoeda(o.valorSubtotal) }}</b></div>
+                @if (o.valorFrete) { <div><span>Frete</span><b class="num">+ {{ formatarMoeda(o.valorFrete) }}</b></div> }
+                @if (o.valorDesconto) { <div><span>Desconto</span><b class="num">− {{ formatarMoeda(o.valorDesconto) }}</b></div> }
+              </footer>
+            }
+          </section>
+
+          @if (revisando()) {
+            <section class="cpv-bloco cpv-edicao">
+              <h4>Dados da compra</h4>
+              <div class="form-grade">
+                <label class="campo fg-2"><span>Condição de pagamento</span><input type="text" maxlength="60" placeholder="Ex.: 30/60 dias" [value]="edicao().condicaoPagamento" (input)="editar('condicaoPagamento', $any($event.target).value)" /></label>
+                <label class="campo fg-2"><span>Forma de pagamento</span><input type="text" maxlength="60" placeholder="Ex.: Boleto" [value]="edicao().formaPagamento" (input)="editar('formaPagamento', $any($event.target).value)" /></label>
+                <div class="campo fg-2"><span>Previsão de entrega</span><of-data rotulo="Previsão de entrega" [ngModel]="edicao().previsaoEntrega" (ngModelChange)="editar('previsaoEntrega', $event ?? '')" /></div>
+                <label class="campo fg-6"><span>Observação para o fornecedor</span><textarea rows="2" maxlength="2000" [value]="edicao().observacao" (input)="editar('observacao', $any($event.target).value)"></textarea></label>
+              </div>
+            </section>
+          } @else {
+          <details class="cpv-bloco cpv-dobra">
+            <summary>
+              <h4>Dados da compra</h4>
+              <span class="cpv-ver" aria-hidden="true"><of-icone nome="direita" /></span>
+            </summary>
+            <dl class="cpv-dados">
+              <div class="cpv-largo">
+                <dt>Filial pagadora</dt>
+                <dd>{{ o.filialRazaoSocial || o.filial }}</dd>
+                <small><span class="codigo">{{ formatarCnpj(o.filialCnpj) }}</span>@if (o.filialEndereco) { · {{ o.filialEndereco }} }</small>
+              </div>
+              <div><dt>Previsão de entrega</dt><dd class="num">{{ o.previsaoEntrega ? (o.previsaoEntrega | date: 'dd/MM/yyyy') : '—' }}</dd></div>
+              <div><dt>Pagamento</dt><dd>{{ o.condicaoPagamento || '—' }}</dd>@if (o.formaPagamento) { <small>{{ o.formaPagamento }}</small> }</div>
+              @if (o.valorAprovado !== o.valorTotal) { <div><dt>Valor aprovado</dt><dd class="num">{{ formatarMoeda(o.valorAprovado) }}</dd></div> }
+              @if (o.observacao) { <div class="cpv-largo"><dt>Observação</dt><dd>{{ o.observacao }}</dd></div> }
+            </dl>
+          </details>
+          }
+
+          <details class="cpv-bloco cpv-dobra">
+            <summary>
+              <h4>Histórico <span class="cpv-cont">{{ historico().length }}</span></h4>
+              <span class="cpv-ver" aria-hidden="true"><of-icone nome="direita" /></span>
+            </summary>
+            <of-linha-tempo class="cpv-historico" [itens]="eventos()" />
+          </details>
+        </div>
+
+        <aside class="cpv-coluna">
+          @if (acimaDoAprovado()) {
+            <section class="cpv-bloco cpv-lado cpv-reaprovar">
+              <h4>Nova aprovação</h4>
+              <p class="cpv-vazio">O total sobe <b class="num">{{ formatarMoeda(totalEdicao() - o.valorAprovado) }}</b> acima do aprovado.</p>
+              <label class="campo obrigatorio" [class.invalido]="tentouSalvar() && !idAprovador()">
+                <span>Quem aprova</span>
+                <select [ngModel]="idAprovador()" (ngModelChange)="idAprovador.set($event)" [disabled]="aprovadores().length === 0">
+                  @for (a of aprovadores(); track a.idUsuario) { <option [ngValue]="a.idUsuario">{{ a.nome }} · até {{ formatarMoeda(a.valorAlcada) }}</option> }
+                  @empty { <option [ngValue]="null">Ninguém com alçada para este total</option> }
+                </select>
+              </label>
+              <label class="campo obrigatorio" [class.invalido]="tentouSalvar() && !edicao().motivo.trim()">
+                <span>Motivo da revisão</span>
+                <textarea rows="3" maxlength="1000" placeholder="Ex.: frete expresso para chegar antes da auditoria" [value]="edicao().motivo" (input)="editar('motivo', $any($event.target).value)"></textarea>
+              </label>
+            </section>
+          }
+
+          <section class="cpv-bloco cpv-lado">
+            <h4>Aprovação</h4>
+            @if (o.situacao === 'A' && o.revisaoAprovador) {
+              <div class="cpv-aprovacao">
+                <span class="cpv-icone cpv-lavanda" aria-hidden="true"><of-icone nome="relogio" /></span>
+                <div>
+                  <span class="cpv-linha"><b>{{ o.revisaoAprovador }}</b><span class="selo selo-lavanda">Em aprovação</span></span>
+                  @if (o.revisaoDataEnvio) { <small class="num">Revisão enviada em {{ o.revisaoDataEnvio | date: 'dd/MM/yyyy HH:mm' }}</small> }
+                </div>
+              </div>
+            }
+            @if (o.aprovadoPor) {
+              <div class="cpv-aprovacao">
+                <span class="cpv-icone cpv-sucesso" aria-hidden="true"><of-icone nome="check" /></span>
+                <div>
+                  <span class="cpv-linha"><b>{{ o.aprovadoPor }}</b><span class="selo selo-sucesso">Aprovado</span></span>
+                  @if (o.dataAprovacao) { <small class="num">{{ o.dataAprovacao | date: 'dd/MM/yyyy HH:mm' }}</small> }
+                </div>
+              </div>
+            } @else if (o.situacao !== 'A') {
+              <p class="cpv-vazio">Sem registro de aprovação.</p>
+            }
+          </section>
+
+          <section class="cpv-bloco cpv-lado">
+            <h4>Contato do fornecedor</h4>
+            @if (revisando()) {
+              <label class="campo"><span>Contato</span><input type="text" maxlength="100" [value]="edicao().contatoFornecedor" (input)="editar('contatoFornecedor', $any($event.target).value)" /></label>
+              <label class="campo"><span>E-mail para envio</span><input type="email" maxlength="150" [value]="edicao().emailFornecedor" (input)="editar('emailFornecedor', $any($event.target).value)" /></label>
+              <small class="cpv-ajuda">O telefone vem do cadastro do fornecedor.</small>
+            } @else {
+            <dl class="cpv-contato">
+              <div><dt><of-icone nome="usuario" /></dt><dd>{{ o.contatoFornecedor || 'Sem contato' }}</dd></div>
+              <div><dt><of-icone nome="email" /></dt><dd>{{ o.emailFornecedor || 'Sem e-mail' }}</dd></div>
+              <div><dt><of-icone nome="telefone" /></dt><dd class="num">{{ o.telefoneFornecedor ? formatarTelefone(o.telefoneFornecedor) : 'Sem telefone' }}</dd></div>
+            </dl>
+            }
+          </section>
+
+          @if (link(); as l) {
+            <section class="cpv-bloco cpv-lado">
+              <h4>Link do fornecedor</h4>
+              <p class="cpv-vazio">Válido até <span class="num">{{ l.expiraEm | date: 'dd/MM/yyyy' }}</span></p>
+              <div class="cpv-link-acoes">
+                <button type="button" class="btn" (click)="copiarLink(l.url)"><of-icone nome="copiar" /> Copiar link</button>
+                <a class="btn" [href]="l.url" target="_blank" rel="noopener"><of-icone nome="olho" /> Ver como fornecedor</a>
+              </div>
+            </section>
+          }
+        </aside>
+      </div>
+    </div>
+  }
+</of-dialogo>
+
+<of-dialogo titulo="A OC já foi entregue ao fornecedor?" [selo]="perguntaEnvio() ? numeroOc(perguntaEnvio()!.numero) : null" [aberto]="!!perguntaEnvio()" (fechado)="perguntaEnvio.set(null)">
+  <p class="cpv-pergunta">Confirmar registra o envio no histórico.</p>
+  <ng-container rodape>
+    <button type="button" class="btn" (click)="perguntaEnvio.set(null)">Ainda não enviei</button>
+    <button type="button" class="btn btn-primario" [disabled]="ocupado()" (click)="confirmarEnvioManual()"><of-icone nome="check" /> Sim, já enviei</button>
+  </ng-container>
+</of-dialogo>
