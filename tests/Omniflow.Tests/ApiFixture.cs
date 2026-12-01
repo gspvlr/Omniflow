@@ -26,8 +26,8 @@ public class EmailFalso : IEmailService
 public class ApiFixture : WebApplicationFactory<Program>
 {
     public const string Senha = "Omniflow@2026";
-    private const string Banco = "omniflow_testes";
-    private const string Conexao = "Host=localhost;Port=5440;Database=" + Banco + ";Username=omniflow;Password=omniflow_dev;Search Path=omniflow";
+    private static readonly string Banco = Environment.GetEnvironmentVariable("OMNIFLOW_BANCO_TESTES") ?? "omniflow_testes";
+    private static readonly string Conexao = "Host=localhost;Port=5440;Database=" + Banco + ";Username=omniflow;Password=omniflow_dev;Search Path=omniflow";
     private readonly ConcurrentDictionary<string, string> tokens = new();
 
     public EmailFalso Emails { get; } = new();

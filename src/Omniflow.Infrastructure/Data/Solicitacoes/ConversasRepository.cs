@@ -7,7 +7,7 @@ namespace Omniflow.Infrastructure.Data.Solicitacoes;
 
 public class ConversasRepository(NpgsqlDataSource dataSource) : IConversasRepository
 {
-    private const string Envolvidos = """
+    internal const string Envolvidos = """
         envolvidos AS (
             SELECT s.id AS id_solicitacao, s.id_solicitante AS id_usuario, 'Solicitante' AS papel, 1 AS ordem FROM cmp_solicitacao s
             UNION ALL SELECT s.id, s.id_comprador, 'Comprador', 2 FROM cmp_solicitacao s WHERE s.id_comprador IS NOT NULL
