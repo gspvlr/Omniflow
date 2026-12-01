@@ -23,7 +23,7 @@ import { Component, input } from '@angular/core';
   `,
   styles: `
     .crg { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px; }
-    .crg-tela { position: fixed; inset: 0; z-index: 900; justify-content: center; background: color-mix(in srgb, var(--fundo) 72%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); animation: crg-aparecer var(--t-3) var(--curva) both; }
+    .crg-tela { position: fixed; inset: 0; z-index: 900; justify-content: center; background: color-mix(in srgb, var(--fundo) 72%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); animation: crg-aparecer var(--dur-transicao) var(--curva) var(--atraso) backwards; }
     .crg-palco { display: flex; flex-direction: column; align-items: center; gap: 4px; }
     .crg-felino { width: 84px; height: auto; animation: crg-batida 1.4s var(--curva) infinite; transform-origin: 50% 60%; }
     .crg-pulso { width: 200px; height: 40px; overflow: visible; }

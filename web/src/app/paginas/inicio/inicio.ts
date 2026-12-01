@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { ApplicationRef, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { ApplicationRef, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { API, AuthService } from '../../core/auth';
@@ -47,6 +47,7 @@ function diasAte(data: string): number {
 
 @Component({
   selector: 'of-inicio',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icone, Painel, Atalhos, SeloSituacao, NgTemplateOutlet],
   templateUrl: './inicio.html',
   styleUrl: './inicio.css',
@@ -81,7 +82,8 @@ export class Inicio implements OnInit {
   protected readonly redimensionando = signal<string | null>(null);
   private ocupado = false;
   protected readonly agora = signal(new Date());
-  protected readonly hora = computed(() => this.agora().toLocaleTimeString('pt-BR'));
+  protected readonly horaInicial = this.agora().toLocaleTimeString('pt-BR');
+  private readonly relogio = viewChild<ElementRef<HTMLElement>>('relogio');
   private readonly clima = signal<{ temperatura: number; codigo: number; dia: boolean } | null>(null);
   protected readonly temperatura = computed(() => this.clima()?.temperatura ?? null);
   protected readonly condicao = computed(() => {
@@ -204,7 +206,18 @@ export class Inicio implements OnInit {
   });
 
   constructor() {
-    const relogio = setInterval(() => this.agora.set(new Date()), 1000);
+    let ultimaHora = this.agora().getHours();
+    let ultimoDia = this.agora().getDate();
+    const relogio = setInterval(() => {
+      const agora = new Date();
+      const el = this.relogio()?.nativeElement;
+      if (el) el.textContent = agora.toLocaleTimeString('pt-BR');
+      if (agora.getHours() !== ultimaHora || agora.getDate() !== ultimoDia) {
+        ultimaHora = agora.getHours();
+        ultimoDia = agora.getDate();
+        this.agora.set(agora);
+      }
+    }, 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(relogio));
   }
 
@@ -423,7 +436,7 @@ export class Inicio implements OnInit {
 
   private animar(aplicar: () => void, fora?: string): void {
     const blocos = () => [...document.querySelectorAll<HTMLElement>('.ini-grade > [data-bloco]')].filter(e => e.dataset['bloco'] !== fora);
-    const parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const parado = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('sem-animacao');
     const antes = new Map(parado ? [] : blocos().map(e => [e.dataset['bloco']!, e.getBoundingClientRect()]));
     aplicar();
     this.app.tick();

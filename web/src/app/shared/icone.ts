@@ -9,7 +9,7 @@ export function iconeModulo(nome: string | null | undefined): NomeIcone {
   return iconesModulo[nome ?? ''] ?? 'arquivo';
 }
 
-export type NomeIcone = 'usuario' | 'cadeado' | 'olho' | 'olho-fechado' | 'entrar' | 'email' | 'lua' | 'sol' | 'voltar' | 'check' | 'chave' | 'alerta' | 'info' | 'check-cheio' | 'alerta-cheio' | 'info-cheio' | 'planilha' | 'relatorio' | 'csv' | 'engrenagem' | 'telefone' | 'camera' | 'sair' | 'copiar' | 'lixo' | 'arrastar' | 'grafico' | 'moeda' | 'economia' | 'funil' | 'ajustes' | 'restaurar' | 'mapa' | 'etiqueta' | 'grade' | 'menos' | 'x' | 'estrela' | 'estrela-cheia' | 'mais' | 'seta' | 'baixar' | 'pino' | 'caixa' | 'esquerda' | 'direita' | 'casa' | 'balanca' | 'arquivo' | 'usuarios' | 'predio' | 'camadas' | 'caminhao' | 'escudo' | 'recolher' | 'calendario' | 'link' | 'expandir' | 'recolher-tela' | 'enviar' | 'conversa' | 'reticencias' | 'editar' | 'desfazer' | 'lista' | 'quadro' | 'relogio' | 'monitor' | 'ajuda' | 'codigo' | 'lupa' | 'impressora' | 'carrinho' | 'clipe' | 'imagem' | 'video';
+export type NomeIcone = 'usuario' | 'cadeado' | 'olho' | 'olho-fechado' | 'entrar' | 'email' | 'lua' | 'sol' | 'voltar' | 'check' | 'chave' | 'alerta' | 'info' | 'check-cheio' | 'alerta-cheio' | 'info-cheio' | 'planilha' | 'relatorio' | 'csv' | 'engrenagem' | 'telefone' | 'camera' | 'sair' | 'copiar' | 'lixo' | 'arrastar' | 'grafico' | 'moeda' | 'economia' | 'funil' | 'ajustes' | 'restaurar' | 'mapa' | 'etiqueta' | 'grade' | 'menos' | 'x' | 'estrela' | 'estrela-cheia' | 'mais' | 'seta' | 'baixar' | 'pino' | 'caixa' | 'esquerda' | 'direita' | 'casa' | 'balanca' | 'arquivo' | 'usuarios' | 'predio' | 'camadas' | 'caminhao' | 'escudo' | 'recolher' | 'calendario' | 'link' | 'expandir' | 'recolher-tela' | 'enviar' | 'conversa' | 'reticencias' | 'editar' | 'desfazer' | 'lista' | 'quadro' | 'relogio' | 'monitor' | 'ajuda' | 'codigo' | 'lupa' | 'impressora' | 'carrinho' | 'menu' | 'clipe' | 'imagem' | 'video';
 
 @Component({
   selector: 'of-icone',
@@ -92,6 +92,7 @@ export type NomeIcone = 'usuario' | 'cadeado' | 'olho' | 'olho-fechado' | 'entra
         @case ('lupa') { <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /> }
         @case ('x') { <path d="M18 6 6 18M6 6l12 12" /> }
         @case ('chave') { <circle cx="7.5" cy="15.5" r="5.5" /><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3" /> }
+        @case ('menu') { <path d="M4 6h16M4 12h16M4 18h16" /> }
       }
     </svg>
   `,

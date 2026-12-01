@@ -45,7 +45,7 @@ export interface Previa {
     }
   `,
   styles: `
-    :host { position: fixed; z-index: 60; width: 320px; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 1px solid var(--borda-forte); border-radius: 14px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); pointer-events: none; animation: prv-entrar var(--t-2) cubic-bezier(.2, .9, .3, 1.2) both; transform-origin: 24px 0; }
+    :host { position: fixed; z-index: 60; width: 320px; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 1px solid var(--borda-forte); border-radius: 14px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); pointer-events: none; animation: prv-entrar var(--dur-pop) var(--curva) var(--atraso) backwards; transform-origin: 24px 0; }
     :host(.prv-acima) { transform-origin: 24px 100%; animation-name: prv-entrar-acima; }
     .prv-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .prv-codigo { padding: 2px 7px; border-radius: 5px; background: var(--ciano-fundo); color: var(--acao); font-size: 12.5px; font-weight: 700; }

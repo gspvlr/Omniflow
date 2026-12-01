@@ -1,4 +1,4 @@
-import { ApplicationRef, Component, computed, inject, signal } from '@angular/core';
+import { ApplicationRef, Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -56,6 +56,7 @@ export class Shell {
   private readonly menu = inject(MenuService);
   private readonly aparencia = inject(AparenciaService);
   private readonly router = inject(Router);
+  protected readonly ehMovel = signal(typeof matchMedia !== 'undefined' && matchMedia('(max-width: 900px)').matches);
   protected readonly menuAberto = signal(false);
   protected readonly contaAberta = signal(false);
   protected readonly senhaAberta = signal(false);
@@ -69,7 +70,9 @@ export class Shell {
   protected readonly soltarAntes = signal<number | null>(null);
   private readonly preferencias = inject(PreferenciasService);
   private readonly app = inject(ApplicationRef);
+  protected readonly modoMenu = this.menu.modo;
   protected readonly fixo = this.menu.fixo;
+  protected readonly reduzido = this.menu.reduzido;
   protected readonly telefone = formatarTelefone;
   protected readonly iniciais = iniciais;
   protected readonly ondeTrabalha = computed(() => {
@@ -77,50 +80,131 @@ export class Shell {
     return [p?.departamento, p?.filial].filter(Boolean).join(' · ');
   });
   protected readonly expandido = signal(false);
-  protected readonly compacto = computed(() => !this.fixo() && !this.expandido() && !this.menuAberto());
+  protected readonly compacto = computed(() => !this.ehMovel() && !this.fixo() && !this.expandido() && !this.menuAberto());
+  protected readonly dicaLogo = computed(() => {
+    if (this.ehMovel()) return null;
+    if (this.modoMenu() === 'fixo') return 'Fixar reduzida\nCtrl + B';
+    if (this.modoMenu() === 'reduzido') return 'Fixar estendida\nCtrl + B';
+    return this.expandido() ? 'Fixar estendida\nCtrl + B' : 'Fixar reduzida\nCtrl + B';
+  });
+  protected readonly rotuloLogo = computed(() => {
+    if (this.ehMovel()) return 'Fechar menu';
+    if (this.modoMenu() === 'fixo') return 'Fixar menu reduzido (Ctrl + B)';
+    if (this.modoMenu() === 'reduzido') return 'Fixar menu estendido (Ctrl + B)';
+    return this.expandido() ? 'Fixar menu estendido (Ctrl + B)' : 'Fixar menu reduzido (Ctrl + B)';
+  });
   protected readonly fechados = signal(lerFechados());
   private readonly url = toSignal(this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(() => this.router.url)), { initialValue: this.router.url });
+  private readonly lateral = viewChild<ElementRef<HTMLElement>>('lateral');
+  private readonly botaoConta = viewChild<ElementRef<HTMLElement>>('botaoConta');
   private espera?: ReturnType<typeof setTimeout>;
 
   constructor() {
+    const destruir = inject(DestroyRef);
+    if (typeof matchMedia !== 'undefined') {
+      const mq = matchMedia('(max-width: 900px)');
+      const aoMudar = (e: MediaQueryListEvent) => {
+        this.ehMovel.set(e.matches);
+        if (!e.matches) this.menuAberto.set(false);
+        else this.expandido.set(false);
+      };
+      mq.addEventListener('change', aoMudar);
+      destruir.onDestroy(() => mq.removeEventListener('change', aoMudar));
+    }
+    destruir.onDestroy(() => clearTimeout(this.espera));
+
     this.preferencias.lerJson<{ ocultos?: number[]; ordem?: number[] }>(CHAVE_MENU).then(m => {
       this.ocultos.set(Array.isArray(m?.ocultos) ? m!.ocultos! : []);
       this.ordem.set(Array.isArray(m?.ordem) ? m!.ordem! : []);
     });
     if (this.router.url === '/') {
       this.preferencias.ler(CHAVE_PAGINA_INICIAL).then(url => {
-        if (url && url !== '/' && this.router.url === '/') this.router.navigateByUrl(url);
+        if (url && url !== '/' && url.startsWith('/') && !url.startsWith('//') && this.router.url === '/') this.router.navigateByUrl(url);
       });
     }
   }
 
   protected abrirConfig(secao: SecaoConfig): void {
-    this.contaAberta.set(false);
+    this.fecharMenu();
     this.config.set(secao);
   }
 
+  protected abrirBusca(): void {
+    this.fecharMenu();
+    this.buscaAberta.set(true);
+  }
+
+  protected abrirFoto(): void {
+    this.fecharMenu();
+    this.fotoAberta.set(true);
+  }
+
+  protected alternarLogo(): void {
+    if (this.ehMovel()) {
+      this.fecharMenu();
+      return;
+    }
+    clearTimeout(this.espera);
+    this.fecharConta();
+    if (this.modoMenu() === 'recolhido') {
+      this.menu.definirModo(this.expandido() ? 'fixo' : 'reduzido');
+    } else {
+      this.menu.alternar();
+    }
+    this.expandido.set(false);
+  }
+
   protected atalho(evento: KeyboardEvent): void {
+    if (evento.key === 'Escape') {
+      if (this.contaAberta()) this.fecharConta(true);
+      else if (this.menuAberto() && !this.buscaAberta() && !this.config() && !this.fotoAberta() && !this.senhaAberta()) this.fecharMenu();
+      return;
+    }
     if (!(evento.ctrlKey || evento.metaKey) || evento.altKey || evento.shiftKey) return;
     const tecla = evento.key.toLowerCase();
     if (tecla === 'k') {
       evento.preventDefault();
-      this.buscaAberta.set(true);
-    } else if (tecla === 'b' && matchMedia('(min-width: 901px)').matches) {
+      this.abrirBusca();
+    } else if (tecla === 'b' && !this.ehMovel()) {
       evento.preventDefault();
-      clearTimeout(this.espera);
-      this.menu.alternar();
-      this.expandido.set(false);
+      this.alternarLogo();
     }
   }
 
   protected abrirConta(): void {
-    this.contaAberta.update(aberta => !aberta);
-    if (this.contaAberta()) this.perfil.carregar().catch(() => {});
+    const abrir = !this.contaAberta();
+    this.contaAberta.set(abrir);
+    if (abrir) {
+      clearTimeout(this.espera);
+      if (this.modoMenu() === 'recolhido' && !this.ehMovel()) this.expandido.set(true);
+      this.perfil.carregar().catch(() => {});
+    } else {
+      this.recolherSeFora();
+    }
   }
 
-  protected passar(dentro: boolean): void {
+  protected fecharConta(focarBotao = false): void {
+    if (!this.contaAberta()) return;
+    this.contaAberta.set(false);
+    if (focarBotao) this.botaoConta()?.nativeElement.focus();
+    else this.recolherSeFora();
+  }
+
+  protected fecharMenu(): void {
+    this.menuAberto.set(false);
+    this.fecharConta();
+  }
+
+  private recolherSeFora(): void {
+    const el = this.lateral()?.nativeElement;
+    if (this.modoMenu() === 'recolhido' && !this.ehMovel() && this.expandido() && el && !el.matches(':hover')) this.passar(false);
+  }
+
+  protected passar(dentro: boolean, evento?: PointerEvent): void {
+    if (evento?.pointerType === 'touch' || this.ehMovel()) return;
     clearTimeout(this.espera);
-    if (this.fixo() || dentro === this.expandido()) return;
+    if (!dentro && this.contaAberta()) return;
+    if (this.fixo() || this.reduzido() || dentro === this.expandido()) return;
     this.espera = setTimeout(() => this.expandido.set(dentro), dentro ? 140 : 260);
   }
 

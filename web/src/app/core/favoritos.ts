@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { API } from './auth';
+import { API, AuthService } from './auth';
 import { AvisosService } from './avisos';
 
 export interface Favorito {
@@ -23,10 +23,23 @@ export const LIMITE_FAVORITOS = 5;
 @Injectable({ providedIn: 'root' })
 export class FavoritosService {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
   private readonly avisos = inject(AvisosService);
   private carregado?: Promise<void>;
+  private usuarioAtual: number | null = null;
   readonly lista = signal<Favorito[]>([]);
   readonly ids = computed(() => new Set(this.lista().map(f => f.idModulo)));
+
+  constructor() {
+    effect(() => {
+      const id = this.auth.usuario()?.id ?? null;
+      if (id !== this.usuarioAtual) {
+        this.usuarioAtual = id;
+        this.carregado = undefined;
+        this.lista.set([]);
+      }
+    });
+  }
 
   carregar(forcar = false): Promise<void> {
     if (!this.carregado || forcar) {

@@ -32,18 +32,19 @@ let primeiraEntrada = true;
   `,
   styles: `
     .acs { position: relative; min-height: calc(100dvh / var(--zoom, 1)); display: flex; align-items: center; justify-content: center; padding: 40px 16px; overflow: hidden; }
-    .acs-luz { position: absolute; inset: -20%; pointer-events: none; filter: blur(60px); background:
-      radial-gradient(30rem 22rem at 30% 30%, rgba(140, 203, 216, .10), transparent 70%),
-      radial-gradient(28rem 20rem at 70% 75%, rgba(185, 170, 221, .08), transparent 70%); }
+    .acs-luz { position: absolute; inset: 0; pointer-events: none; background:
+      radial-gradient(42rem 30rem at 28% 28%, rgba(140, 203, 216, .11), rgba(140, 203, 216, .04) 45%, transparent 72%),
+      radial-gradient(40rem 28rem at 72% 74%, rgba(185, 170, 221, .09), rgba(185, 170, 221, .03) 45%, transparent 72%); }
     .acs-luz-entrada { animation: acs-luz 2s var(--curva) both; }
     .acs-fumaca { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-    .acs-tema { position: absolute; top: 16px; right: 16px; z-index: 5; display: flex; gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid var(--borda); background: var(--superficie); backdrop-filter: blur(10px); }
+    .acs-tema { position: absolute; top: 16px; right: 16px; z-index: 5; display: flex; gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid var(--borda); background: var(--superficie-solida); box-shadow: var(--sombra); }
     .acs-tema button { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--tinta-2); font-size: 16px; cursor: pointer; transition: background .4s var(--curva), color .4s var(--curva); }
     .acs-tema button:hover { color: var(--tinta); }
     .acs-tema .acs-tema-ativo { background: var(--ciano-fundo); color: var(--acao); }
     .acs-centro { position: relative; width: 100%; max-width: 440px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
     .acs-copyright { font-size: 13.5px; color: var(--tinta-2); text-align: center; }
     @keyframes acs-luz { from { opacity: 0; } to { opacity: 1; } }
+    @media (max-width: 560px), (max-height: 640px) { .acs { padding: 72px 16px 28px; } }
   `,
 })
 export class TelaAcesso {
@@ -63,7 +64,7 @@ export class TelaAcesso {
   }
 
   private iniciarFumaca(): void {
-    if (matchMedia('(prefers-reduced-motion: reduce), (pointer: coarse)').matches) return;
+    if (matchMedia('(prefers-reduced-motion: reduce), (pointer: coarse)').matches || document.documentElement.classList.contains('sem-animacao')) return;
     const canvas = this.tela().nativeElement;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -83,6 +84,7 @@ export class TelaAcesso {
 
     const desenhar = () => {
       quadro = 0;
+      if (document.hidden) return;
       ctx.clearRect(0, 0, innerWidth, innerHeight);
       const escuro = document.documentElement.classList.contains('dark');
 
@@ -93,7 +95,7 @@ export class TelaAcesso {
         guia.y += (alvo.y - guia.y) * 0.14;
         const dx = guia.x - ax;
         const dy = guia.y - ay;
-        if (Math.hypot(dx, dy) > 0.3) {
+        if (Math.hypot(dx, dy) > 0.3 && nuvem.length < 48) {
           tom = (tom + 0.01) % coresMarca.length;
           nuvem.push({
             x: guia.x, y: guia.y,
@@ -132,6 +134,7 @@ export class TelaAcesso {
     };
 
     const mover = (e: PointerEvent) => {
+      if (document.documentElement.classList.contains('sem-animacao')) return;
       if (!alvo) {
         guia.x = e.clientX;
         guia.y = e.clientY;
@@ -142,9 +145,9 @@ export class TelaAcesso {
     const sair = () => (alvo = null);
 
     medir();
-    addEventListener('resize', medir);
-    addEventListener('pointermove', mover);
-    document.documentElement.addEventListener('pointerleave', sair);
+    addEventListener('resize', medir, { passive: true });
+    addEventListener('pointermove', mover, { passive: true });
+    document.documentElement.addEventListener('pointerleave', sair, { passive: true });
     this.parar = () => {
       cancelAnimationFrame(quadro);
       removeEventListener('resize', medir);

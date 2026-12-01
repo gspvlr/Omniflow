@@ -26,7 +26,7 @@ interface Dica {
     </div>
   `,
   styles: `
-    .dic { position: fixed; z-index: 3000; top: 0; left: 0; max-width: 300px; display: flex; align-items: flex-start; gap: 10px; padding: 7px 11px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); font: 500 12.5px/1.5 var(--fonte); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(6px) scale(.97); transform-origin: var(--ax, 50%) 0; transition: opacity var(--t-2) ease, transform var(--t-3) cubic-bezier(.2, .9, .3, 1.2); }
+    .dic { position: fixed; z-index: 3000; top: 0; left: 0; max-width: 300px; display: flex; align-items: flex-start; gap: 10px; padding: 7px 11px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); font: 500 12.5px/1.5 var(--fonte); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(6px) scale(.97); transform-origin: var(--ax, 50%) 0; transition: opacity var(--dur-pop) var(--curva), transform var(--dur-pop) var(--curva); }
     .dic-acima { transform: translateY(-6px) scale(.97); transform-origin: var(--ax, 50%) 100%; }
     .dic-visivel { opacity: 1; transform: none; }
     .dic-rica { padding: 11px 13px; border-radius: 13px; }
@@ -48,23 +48,29 @@ export class Interacoes {
   private readonly balao = viewChild.required<ElementRef<HTMLElement>>('balao');
   private alvo: HTMLElement | null = null;
   private espera?: ReturnType<typeof setTimeout>;
+  private rolandoAte = 0;
 
   constructor() {
     const destruir = inject(DestroyRef);
     afterNextRender(() => {
-      const reduzido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const reduzido = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('sem-animacao');
       const pressionar = (e: PointerEvent) => this.pressionar(e, reduzido());
       const sobre = (e: PointerEvent) => this.sobre(e);
       const esconder = () => this.esconder();
+      const aoRolar = () => {
+        this.rolandoAte = performance.now() + 160;
+        if (this.alvo || this.visivel() || this.espera) this.esconder();
+      };
       document.addEventListener('pointerdown', pressionar, { capture: true, passive: true });
       document.addEventListener('pointerover', sobre, { passive: true });
       document.addEventListener('pointerdown', esconder, { capture: true, passive: true });
-      document.addEventListener('scroll', esconder, { capture: true, passive: true });
+      document.addEventListener('scroll', aoRolar, { capture: true, passive: true });
       destruir.onDestroy(() => {
+        clearTimeout(this.espera);
         document.removeEventListener('pointerdown', pressionar, { capture: true });
         document.removeEventListener('pointerover', sobre);
         document.removeEventListener('pointerdown', esconder, { capture: true });
-        document.removeEventListener('scroll', esconder, { capture: true });
+        document.removeEventListener('scroll', aoRolar, { capture: true });
       });
     });
   }
@@ -75,7 +81,7 @@ export class Interacoes {
     if (!el || el.matches(':disabled, [aria-disabled="true"]')) return;
     const caixa = el.getBoundingClientRect();
     const escala = caixa.width > 260 || caixa.height > 72 ? 0.985 : 0.96;
-    const entrada = el.animate([{ scale: '1', filter: 'brightness(1)' }, { scale: String(escala), filter: 'brightness(.96)' }], {
+    const entrada = el.animate([{ scale: '1' }, { scale: String(escala) }], {
       duration: 150,
       easing: 'cubic-bezier(.32, .32, .2, 1)',
       fill: 'forwards',
@@ -84,7 +90,7 @@ export class Interacoes {
       removeEventListener('pointerup', soltar);
       removeEventListener('pointercancel', soltar);
       entrada.cancel();
-      el.animate([{ scale: String(escala), filter: 'brightness(.96)' }, { scale: '1', filter: 'brightness(1)' }], {
+      el.animate([{ scale: String(escala) }, { scale: '1' }], {
         duration: 320,
         easing: 'cubic-bezier(.3, .8, .3, 1.1)',
       });
@@ -94,10 +100,10 @@ export class Interacoes {
   }
 
   private sobre(e: PointerEvent): void {
-    if (e.pointerType === 'touch') return;
+    if (e.pointerType === 'touch' || performance.now() < this.rolandoAte) return;
     const el = (e.target as Element | null)?.closest<HTMLElement>(COM_DICA) ?? null;
     if (el === this.alvo) return;
-    this.esconder();
+    if (this.alvo || this.visivel() || this.espera) this.esconder();
     if (!el || el.closest('.dic, input, textarea, select')) return;
     const texto = el.getAttribute('data-dica') ?? el.getAttribute('title');
     if (!texto?.trim()) return;
@@ -110,6 +116,7 @@ export class Interacoes {
   }
 
   private mostrar(el: HTMLElement): void {
+    this.espera = undefined;
     if (!el.isConnected || this.alvo !== el) return;
     const texto = (el.getAttribute('data-dica') ?? el.getAttribute('data-dica-titulo') ?? '').trim();
     const [titulo, ...resto] = texto.split('\n');
@@ -135,12 +142,14 @@ export class Interacoes {
   }
 
   private esconder(): void {
+    if (!this.alvo && !this.visivel() && !this.espera) return;
     clearTimeout(this.espera);
+    this.espera = undefined;
     if (this.alvo?.hasAttribute('data-dica-titulo')) {
       this.alvo.setAttribute('title', this.alvo.getAttribute('data-dica-titulo')!);
       this.alvo.removeAttribute('data-dica-titulo');
     }
     this.alvo = null;
-    this.visivel.set(false);
+    if (this.visivel()) this.visivel.set(false);
   }
 }

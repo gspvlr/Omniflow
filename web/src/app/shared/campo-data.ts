@@ -59,7 +59,7 @@ function lerDigitado(texto: string): string | null {
     .dat-botao { width: 34px; height: 100%; display: grid; place-items: center; border: 0; background: transparent; color: var(--tinta-2); font-size: 15px; cursor: pointer; }
     .dat-botao:hover { color: var(--acao); }
     .dat-pop { position: fixed; inset: auto; margin: 0; width: 292px; padding: 12px; border: 1px solid var(--borda-forte); border-radius: 14px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); }
-    .dat-pop:popover-open { animation: dat-entrar var(--t-2) var(--curva); transform-origin: top left; }
+    .dat-pop:popover-open { animation: dat-entrar var(--dur-pop) var(--curva) var(--atraso) backwards; transform-origin: top left; }
     .dat-topo { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
     .dat-topo strong { font-size: 15px; font-weight: 600; }
     .dat-nav { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--tinta-2); cursor: pointer; }

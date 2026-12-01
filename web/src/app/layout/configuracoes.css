@@ -1,17 +1,18 @@
-.cfg { width: min(880px, calc(calc(100vw / var(--zoom, 1)) - 32px)); max-width: none; height: min(600px, calc(calc(100dvh / var(--zoom, 1)) - 48px)); max-height: none; padding: 0; border: 1px solid var(--borda); border-radius: 16px; background: var(--superficie-solida); color: var(--tinta); box-shadow: 0 24px 60px rgba(14, 20, 24, .22); overflow: hidden; }
-.cfg[open] { display: flex; animation: cfg-entrar var(--t-3) var(--curva); }
-.cfg::backdrop { background: rgba(14, 20, 24, .32); backdrop-filter: blur(3px); }
+.cfg { width: min(880px, calc(100vw / var(--zoom, 1) - 32px)); max-width: none; height: min(600px, calc(100dvh / var(--zoom, 1) - 48px)); max-height: none; padding: 0; border: 1px solid var(--borda); border-radius: 16px; background: var(--superficie-solida); color: var(--tinta); box-shadow: 0 24px 60px rgba(14, 20, 24, .22); overflow: hidden; }
+.cfg[open] { display: flex; animation: cfg-entrar var(--dur-transicao) var(--curva) var(--atraso) backwards; }
+.cfg::backdrop { background: rgba(14, 20, 24, .38); }
+.cfg[open]::backdrop { animation: cfg-fundo var(--dur-transicao) var(--curva) backwards; }
 .cfg-caixa { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
 .cfg-topo { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 14px 22px; border-bottom: 1px solid var(--borda); }
 .cfg-topo h2 { font-size: 16px; font-weight: 650; }
-.cfg-fechar { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 9px; background: transparent; color: var(--tinta-2); font-size: 16px; cursor: pointer; transition: background var(--t-2) var(--curva), color var(--t-2) var(--curva); }
+.cfg-fechar { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 9px; background: transparent; color: var(--tinta-2); font-size: 16px; cursor: pointer; transition: background var(--dur-micro) var(--curva), color var(--dur-micro) var(--curva); }
 .cfg-fechar:hover { background: var(--hover); color: var(--tinta); }
 
 .cfg-corpo { display: grid; grid-template-columns: 216px minmax(0, 1fr); flex: 1; min-height: 0; }
-.cfg-nav { display: flex; flex-direction: column; gap: 2px; padding: 18px 12px 14px; border-right: 1px solid var(--borda); background: var(--fundo); overflow-y: auto; }
+.cfg-nav { display: flex; flex-direction: column; gap: 2px; padding: 18px 12px 14px; border-right: 1px solid var(--borda); background: var(--fundo); overflow-y: auto; overscroll-behavior: contain; }
 .cfg-grupo { padding: 0 10px 8px; font-size: 13.5px; color: var(--tinta-2); }
 .cfg-grupo-suporte { margin-top: 18px; }
-.cfg-nav button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 9px; background: none; color: var(--tinta-2); font: inherit; font-size: 15px; text-align: left; cursor: pointer; transition: background var(--t-2) var(--curva), color var(--t-2) var(--curva); }
+.cfg-nav button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 9px; background: none; color: var(--tinta-2); font: inherit; font-size: 15px; text-align: left; cursor: pointer; transition: background var(--dur-micro) var(--curva), color var(--dur-micro) var(--curva); }
 .cfg-nav button of-icone { font-size: 17px; }
 .cfg-nav button:hover { background: var(--hover); color: var(--tinta); }
 .cfg-nav button.cfg-ativa { background: var(--neutro-fundo); color: var(--tinta); font-weight: 600; }
@@ -19,8 +20,8 @@
 .cfg-nav .cfg-sobre { margin-top: auto; }
 .cfg-sobre of-icone { color: var(--acao); }
 
-.cfg-conteudo { padding: 22px 28px 28px; overflow-y: auto; scrollbar-width: thin; }
-.cfg-secao { animation: cfg-surgir var(--t-3) var(--curva) both; }
+.cfg-conteudo { padding: 22px 28px 28px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.cfg-secao { animation: cfg-surgir var(--dur-transicao) var(--curva) var(--atraso) backwards; }
 .cfg-secao h3 { margin-bottom: 14px; font-size: 15px; font-weight: 650; }
 .cfg-carregando, .cfg-texto { color: var(--tinta-2); font-size: 14.5px; line-height: 1.5; }
 .cfg-texto { margin-bottom: 8px; }
@@ -37,7 +38,7 @@
 .cfg-entrada { width: 200px; height: 36px; padding: 0 12px; border: 1px solid var(--borda-forte); border-radius: var(--raio); background: var(--superficie-solida); color: var(--tinta); font: inherit; font-size: 14.5px; text-align: right; transition: border-color var(--t-2) var(--curva), box-shadow var(--t-2) var(--curva); }
 .cfg-entrada:hover { border-color: var(--tinta-2); }
 .cfg-entrada:focus { outline: none; border-color: var(--acao); box-shadow: 0 0 0 3px var(--ciano-fundo); text-align: left; }
-.cfg-salvar { display: flex; justify-content: flex-end; gap: 8px; padding: 0 0 12px; animation: cfg-surgir var(--t-3) var(--curva) both; }
+.cfg-salvar { display: flex; justify-content: flex-end; gap: 8px; padding: 0 0 12px; animation: cfg-surgir var(--dur-transicao) var(--curva) var(--atraso) backwards; }
 
 .cfg-perfil { display: flex; align-items: center; gap: 20px; padding: 4px 0 20px; border-bottom: 1px solid var(--borda); }
 .cfg-perfil + .cfg-linha { border-top: 0; }
@@ -70,10 +71,10 @@
 
 .cfg-cartoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--borda); }
 .cfg-cartoes-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.cfg-cartao { display: flex; flex-direction: column; gap: 10px; padding: 10px; border: 1px solid var(--borda); border-radius: 12px; background: var(--superficie-solida); color: var(--tinta-2); font: inherit; cursor: pointer; transition: border-color var(--t-2) var(--curva), box-shadow var(--t-2) var(--curva), color var(--t-2) var(--curva); }
+.cfg-cartao { display: flex; flex-direction: column; gap: 10px; padding: 10px; border: 1px solid var(--borda); border-radius: 12px; background: var(--superficie-solida); color: var(--tinta-2); font: inherit; cursor: pointer; transition: var(--dur-micro) var(--curva); transition-property: border-color, box-shadow, color; }
 .cfg-cartao:hover { border-color: var(--borda-forte); }
 .cfg-cartao[aria-checked='true'] { border-color: var(--acao); box-shadow: 0 0 0 3px var(--ciano-fundo); color: var(--tinta); }
-.cfg-cartao-nome { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600; }
+.cfg-cartao-nome { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600; text-align: center; }
 .cfg-previa { position: relative; display: flex; flex-direction: column; gap: 5px; height: 72px; padding: 20px 10px 10px; border: 1px solid #E1E6EA; border-radius: 8px; background: #F1F3F5; overflow: hidden; }
 .cfg-previa i { position: absolute; inset: 0 0 auto; height: 10px; background: #22272B; }
 .cfg-previa b { display: block; height: 6px; border-radius: 3px; background: #D5DCE1; }
@@ -111,13 +112,14 @@
 .cfg-duvida { border: 1px solid var(--borda); border-radius: 10px; background: var(--superficie-solida); transition: border-color var(--t-2) var(--curva); }
 .cfg-duvida:hover, .cfg-duvida-aberta { border-color: var(--borda-forte); }
 .cfg-duvida button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 12px 14px; border: 0; background: none; color: var(--tinta); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
-.cfg-duvida button of-icone { flex: none; color: var(--acao); transition: transform var(--t-3) var(--curva); }
+.cfg-duvida button of-icone { flex: none; color: var(--acao); transition: transform var(--dur-pop) var(--curva); }
 .cfg-duvida-aberta button of-icone { transform: rotate(45deg); }
-.cfg-duvida p { padding: 0 14px 14px; font-size: 14.5px; line-height: 1.55; color: var(--tinta-2); animation: cfg-surgir var(--t-3) var(--curva) both; }
+.cfg-duvida p { padding: 0 14px 14px; font-size: 14.5px; line-height: 1.55; color: var(--tinta-2); animation: cfg-surgir var(--dur-transicao) var(--curva) var(--atraso) backwards; }
 
-@keyframes cfg-entrar { from { opacity: 0; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: none; } }
-@keyframes cfg-surgir { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .cfg[open], .cfg-secao, .cfg-salvar, .cfg-duvida p { animation: none; } }
+@keyframes cfg-entrar { from { opacity: 0; transform: translateY(8px) scale(.985); } }
+@keyframes cfg-fundo { from { opacity: 0; } }
+@keyframes cfg-surgir { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .cfg[open], .cfg[open]::backdrop, .cfg-secao, .cfg-salvar, .cfg-duvida p { animation: none; } }
 
 @media (max-width: 640px) {
   .cfg { width: calc(100vw / var(--zoom, 1)); height: calc(100dvh / var(--zoom, 1)); max-height: calc(100dvh / var(--zoom, 1)); border: 0; border-radius: 0; }

@@ -73,7 +73,7 @@
 .usr-etapa-texto b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .usr-falta { display: flex; align-items: center; gap: 8px; margin: -6px 0 14px; padding: 9px 12px; border-radius: 10px; background: var(--erro-fundo); color: var(--erro); font-size: 13px; font-weight: 500; }
 .usr-form { min-height: 300px; }
-.usr-form .usr-secao { animation: usr-entrar var(--t-3) var(--curva); }
+.usr-form .usr-secao { animation: usr-entrar var(--dur-transicao) var(--curva) var(--atraso) backwards; }
 .usr-revisao { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; margin: 0; }
 .usr-revisao div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--borda); }
 .usr-revisao dt { color: var(--tinta-2); font-size: 13px; }
@@ -82,4 +82,5 @@
 .usr-passo { margin-right: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; }
 .usr-passo-n { padding: 3px 8px; border-radius: 6px; background: var(--ciano-fundo); color: var(--acao); font-size: 12.5px; }
 @keyframes usr-entrar { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .usr-form .usr-secao { animation: none; } }
 @media (max-width: 600px) { .usr-etapas { grid-template-columns: repeat(5, 1fr); } .usr-etapa { justify-content: center; } .usr-etapa-texto { display: none; } .usr-revisao { grid-template-columns: 1fr; } .usr-passo { width: 100%; } }

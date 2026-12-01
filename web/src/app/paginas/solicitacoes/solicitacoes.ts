@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, ElementRef, inject, input, OnInit, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { AbstractControl, FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { caixaSemZoom, telaSemZoom } from '../../core/aparencia';
@@ -164,10 +164,25 @@ export class Solicitacoes implements OnInit {
   }
 
   private readonly router = inject(Router);
+  private readonly listaRolavel = viewChild<ElementRef<HTMLElement>>('listaRolavel');
+  private rolandoAte = 0;
 
   constructor() {
     const relogio = setInterval(() => this.carregarNaoLidas(), 30000);
-    inject(DestroyRef).onDestroy(() => clearInterval(relogio));
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(relogio);
+      clearTimeout(this.esperaPrevia);
+    });
+    effect(aoLimpar => {
+      const el = this.listaRolavel()?.nativeElement;
+      if (!el) return;
+      const aoRolar = () => {
+        this.rolandoAte = performance.now() + 180;
+        if (this.esperaPrevia || this.previa()) this.esconderPrevia();
+      };
+      el.addEventListener('scroll', aoRolar, { passive: true });
+      aoLimpar(() => el.removeEventListener('scroll', aoRolar));
+    });
   }
 
   async ngOnInit(): Promise<void> {
@@ -228,9 +243,11 @@ export class Solicitacoes implements OnInit {
   }
 
   protected mostrarPrevia(evento: MouseEvent, s: SolicitacaoResumo): void {
+    if (performance.now() < this.rolandoAte) return;
     clearTimeout(this.esperaPrevia);
     const linha = evento.currentTarget as HTMLElement;
     this.esperaPrevia = setTimeout(() => {
+      this.esperaPrevia = undefined;
       if (!linha.matches(':hover')) return;
       const celula = (linha.querySelector('.sol-c-titulo') as HTMLElement | null) ?? linha;
       const caixa = caixaSemZoom(celula);
@@ -247,6 +264,7 @@ export class Solicitacoes implements OnInit {
 
   protected esconderPrevia(): void {
     clearTimeout(this.esperaPrevia);
+    this.esperaPrevia = undefined;
     if (this.previa()) this.previa.set(null);
   }
 

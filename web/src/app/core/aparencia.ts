@@ -54,8 +54,10 @@ export class AparenciaService {
   }
 }
 
+const FATORES_ZOOM: Record<string, number> = { p: 0.92, g: 1.08 };
+
 export function zoomTela(): number {
-  return parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+  return FATORES_ZOOM[document.documentElement.dataset['tamanho'] ?? ''] ?? 1;
 }
 
 export function caixaSemZoom(el: Element): { left: number; top: number; right: number; bottom: number; width: number; height: number } {

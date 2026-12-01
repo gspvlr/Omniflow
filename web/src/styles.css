@@ -33,9 +33,11 @@
   --raio: 10px;
   --fonte: 'Inter', system-ui, sans-serif;
   --curva: cubic-bezier(.32, .32, .2, 1);
-  --t-1: .16s;
-  --t-2: .2s;
-  --t-3: .28s;
+  --atraso: 60ms;
+  --dur-micro: .22s;
+  --dur-pop: .26s;
+  --dur-transicao: .36s;
+  --dur-painel: .42s;
   color-scheme: light;
 }
 
@@ -78,7 +80,7 @@ html, body { height: 100%; margin: 0; }
 dialog:modal { margin: auto; }
 
 .escopo { display: inline-flex; padding: 3px; border: 1px solid var(--borda); border-radius: 10px; background: var(--neutro-fundo); }
-.escopo button { height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta-2); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; transition: background var(--t-2) var(--curva), color var(--t-2) var(--curva); }
+.escopo button { height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta-2); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; transition: background var(--dur-micro) var(--curva), color var(--dur-micro) var(--curva); }
 .escopo button[aria-checked="true"] { background: var(--superficie-solida); color: var(--tinta); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
 
 body {
@@ -128,7 +130,7 @@ td, th { font-variant-numeric: tabular-nums; }
   font: inherit;
   font-weight: 500;
   cursor: pointer;
-  transition: background var(--t-3) var(--curva), border-color var(--t-3) var(--curva), box-shadow var(--t-3) var(--curva), transform var(--t-1) var(--curva), color var(--t-3) var(--curva);
+  transition: background var(--dur-micro) var(--curva), border-color var(--dur-micro) var(--curva), box-shadow var(--dur-micro) var(--curva), transform .14s var(--curva), color var(--dur-micro) var(--curva);
   -webkit-tap-highlight-color: transparent;
 }
 .btn:hover { background: var(--hover); }
@@ -149,7 +151,7 @@ td, th { font-variant-numeric: tabular-nums; }
   color: var(--tinta);
   font: inherit;
   min-width: 0;
-  transition: border-color var(--t-3) var(--curva), box-shadow var(--t-3) var(--curva), background var(--t-3) var(--curva);
+  transition: border-color var(--dur-micro) var(--curva), box-shadow var(--dur-micro) var(--curva), background var(--dur-micro) var(--curva);
 }
 .campo input::placeholder, .campo textarea::placeholder { color: var(--tinta-2); opacity: .7; }
 .campo input:hover, .campo select:hover, .campo textarea:hover { border-color: var(--tinta-2); }
@@ -186,10 +188,10 @@ td, th { font-variant-numeric: tabular-nums; }
 @supports (appearance: base-select) {
   .campo select, .campo select::picker(select), .lista-suspensa, .lista-suspensa::picker(select) { appearance: base-select; }
   .campo select { display: flex; align-items: center; padding-right: 11px; background-image: none; }
-  .campo select::picker-icon, .lista-suspensa::picker-icon { content: ''; width: 16px; height: 16px; background: var(--tinta-2); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / 16px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / 16px no-repeat; transition: rotate var(--t-3) var(--curva); }
+  .campo select::picker-icon, .lista-suspensa::picker-icon { content: ''; width: 16px; height: 16px; background: var(--tinta-2); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / 16px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / 16px no-repeat; transition: rotate var(--dur-pop) var(--curva); }
   .campo select:open::picker-icon, .lista-suspensa:open::picker-icon { rotate: 180deg; }
   .campo select::picker(select), .lista-suspensa::picker(select) { margin-block: 6px; padding: 4px; max-height: min(320px, 50vh); overflow-y: auto; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); }
-  .campo select option, .lista-suspensa option { padding: 8px 10px; border-radius: 7px; font: inherit; font-size: 15px; cursor: pointer; transition: background var(--t-1) var(--curva); }
+  .campo select option, .lista-suspensa option { padding: 8px 10px; border-radius: 7px; font: inherit; font-size: 15px; cursor: pointer; transition: background var(--dur-micro) var(--curva); }
   .campo select option::checkmark, .lista-suspensa option::checkmark { display: none; }
   .campo select option:hover, .campo select option:focus-visible, .lista-suspensa option:hover, .lista-suspensa option:focus-visible { background: var(--hover); outline: none; }
   .campo select option:checked, .lista-suspensa option:checked { background: var(--ciano-fundo); color: var(--acao); font-weight: 600; }
@@ -213,19 +215,20 @@ td, th { font-variant-numeric: tabular-nums; }
 .selo-erro { background: var(--erro-fundo); color: var(--erro); }
 .selo-atencao { background: var(--atencao-fundo); color: var(--atencao); }
 
-.surgir { animation: surgir var(--t-3) var(--curva); }
-.pop-entrar { animation: pop-entrar var(--t-2) var(--curva) both; transform-origin: top right; }
-@keyframes pop-entrar { from { opacity: 0; transform: translateY(-6px) scale(.96); } }
-@keyframes surgir { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.surgir { animation: surgir var(--dur-transicao) var(--curva) var(--atraso) backwards; }
+.pop-entrar { animation: pop-entrar var(--dur-pop) var(--curva) var(--atraso) backwards; transform-origin: top right; }
+@keyframes pop-entrar { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes surgir { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .surgir { animation-name: aparecer; }
+  :root { --atraso: 0ms; --dur-micro: .01s; --dur-pop: .12s; --dur-transicao: .15s; --dur-painel: .15s; }
+  .surgir, .pop-entrar { animation-name: aparecer; }
   @keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
 }
 
 ::view-transition { pointer-events: none; }
-::view-transition-group(*) { animation-duration: var(--t-3); animation-timing-function: var(--curva); }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .3s; animation-timing-function: var(--curva); }
+::view-transition-group(*) { animation-duration: var(--dur-transicao); animation-timing-function: var(--curva); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--dur-painel); animation-timing-function: var(--curva); }
 ::view-transition-group(acs-cartao) { animation-duration: .6s; animation-timing-function: var(--curva); }
 ::view-transition-old(acs-cartao), ::view-transition-new(acs-cartao) { animation-duration: .45s; animation-timing-function: ease; }
 
@@ -235,4 +238,5 @@ td, th { font-variant-numeric: tabular-nums; }
 :root[data-tamanho='g'] { zoom: 1.08; --zoom: 1.08; }
 :root[data-fonte='sistema'] { --fonte: system-ui, 'Segoe UI', Roboto, sans-serif; }
 :root[data-fonte='roboto'] { --fonte: 'Roboto', system-ui, sans-serif; }
-:root.sem-animacao *, :root.sem-animacao *::before, :root.sem-animacao *::after { animation-duration: 0s !important; animation-delay: 0s !important; transition-duration: 0s !important; }
+:root.sem-animacao { --atraso: 0ms; --dur-micro: 0s; --dur-pop: 0s; --dur-transicao: 0s; --dur-painel: 0s; }
+:root.sem-animacao *, :root.sem-animacao *::before, :root.sem-animacao *::after, :root.sem-animacao *::backdrop { animation-duration: 0s !important; animation-delay: 0s !important; transition-duration: 0s !important; transition-delay: 0s !important; }

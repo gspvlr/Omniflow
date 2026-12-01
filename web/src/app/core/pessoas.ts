@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
+import { effect, inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Pessoa } from '../shared/busca-pessoa';
-import { API } from './auth';
+import { API, AuthService } from './auth';
 import { PessoaOpcao } from './modelos';
 
 export function comoPessoa(p: PessoaOpcao): Pessoa {
@@ -12,7 +12,19 @@ export function comoPessoa(p: PessoaOpcao): Pessoa {
 @Injectable({ providedIn: 'root' })
 export class PessoasService {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
   private lista?: Promise<PessoaOpcao[]>;
+  private usuarioAtual: number | null = null;
+
+  constructor() {
+    effect(() => {
+      const id = this.auth.usuario()?.id ?? null;
+      if (id !== this.usuarioAtual) {
+        this.usuarioAtual = id;
+        this.lista = undefined;
+      }
+    });
+  }
 
   listar(): Promise<PessoaOpcao[]> {
     this.lista ??= firstValueFrom(this.http.get<PessoaOpcao[]>(`${API}/geral/usuarios`)).catch(erro => {

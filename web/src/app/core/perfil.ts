@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable, signal } from '@angular/core';
+import { effect, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API, AuthService } from './auth';
 
@@ -26,6 +26,13 @@ export class PerfilService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
   readonly perfil = signal<Perfil | null>(null);
+
+  constructor() {
+    effect(() => {
+      const id = this.auth.usuario()?.id ?? null;
+      if (this.perfil()?.id !== id) this.perfil.set(null);
+    });
+  }
 
   async carregar(): Promise<Perfil> {
     const perfil = await firstValueFrom(this.http.get<Perfil>(`${API}/perfil`));

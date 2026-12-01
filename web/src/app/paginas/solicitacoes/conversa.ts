@@ -69,7 +69,7 @@ function diaDe(data: string): string {
         }
       </div>
 
-      <div #lista class="cnv-lista" aria-live="polite" (scroll)="lendo()">
+      <div #lista class="cnv-lista" aria-live="polite">
         @if (!carregado()) {
           <p class="cnv-carregando">Carregando a conversa…</p>
         } @else if (itens().length === 0) {
@@ -208,10 +208,10 @@ function diaDe(data: string): string {
     .cnv-avatar { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 30%; background: var(--ciano-fundo); color: var(--acao); font-size: 10.5px; font-weight: 700; }
     .cnv-avatar-msg { width: 24px; height: 24px; align-self: flex-start; }
     .cnv-avatar-espaco { width: 24px; flex: none; }
-    .cnv-lista { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; margin: 0 -16px; padding: 12px 20px; border-top: 1px solid var(--borda); border-bottom: 1px solid var(--borda); background: #F4F9FD url('/papel-conversa-claro.svg') 0 0 / 600px; scroll-behavior: smooth; scrollbar-width: thin; }
+    .cnv-lista { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 3px; margin: 0 -16px; padding: 12px 20px; border-top: 1px solid var(--borda); border-bottom: 1px solid var(--borda); background: #F4F9FD url('/papel-conversa-claro.svg') 0 0 / 600px; scrollbar-width: thin; }
     :host-context(.dark) .cnv-lista { background: #020B18 url('/fundo-conversa-escuro.webp') center / cover no-repeat; }
     .cnv-dia { align-self: center; margin: 12px 0 8px; padding: 3px 12px; border: 1px solid var(--borda); border-radius: 999px; background: var(--superficie-elevada); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); }
-    .cnv-msg { display: flex; align-items: flex-start; gap: 7px; max-width: min(72%, 540px); margin-top: 2px; animation: cnv-chegar var(--t-2) ease-out; }
+    .cnv-msg { display: flex; align-items: flex-start; gap: 7px; max-width: min(72%, 540px); margin-top: 2px; animation: cnv-chegar var(--dur-pop) var(--curva) var(--atraso) backwards; }
     .cnv-novo { margin-top: 8px; }
     .cnv-minha { align-self: flex-end; flex-direction: row-reverse; }
     .cnv-balao { min-width: 0; padding: 6px 11px; border: 1px solid var(--borda); border-radius: 12px; background: var(--superficie-elevada); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
@@ -227,14 +227,14 @@ function diaDe(data: string): string {
     .cnv-citou { border-color: var(--acao); box-shadow: 0 0 0 2px var(--ciano-fundo); }
     .cnv-mencao { padding: 0 3px; border-radius: 4px; background: var(--ciano-fundo); color: var(--acao); font-weight: 600; }
     .cnv-reacoes { display: flex; flex-wrap: wrap; gap: 4px; }
-    .cnv-reacao { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border: 1px solid var(--borda); border-radius: 999px; background: var(--superficie-elevada); color: var(--tinta); font: inherit; font-size: 13.5px; cursor: pointer; animation: cnv-reagiu var(--t-3) cubic-bezier(.2, .9, .3, 1.3); transition: border-color var(--t-2) var(--curva), background var(--t-2) var(--curva); }
+    .cnv-reacao { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border: 1px solid var(--borda); border-radius: 999px; background: var(--superficie-elevada); color: var(--tinta); font: inherit; font-size: 13.5px; cursor: pointer; animation: cnv-reagiu var(--dur-pop) var(--curva) var(--atraso) backwards; transition: border-color var(--dur-micro) var(--curva), background var(--dur-micro) var(--curva); }
     .cnv-reacao b { font-size: 12.5px; font-weight: 600; color: var(--tinta-2); }
     .cnv-reacao:hover { border-color: var(--acao); }
     .cnv-reacao-minha { border-color: color-mix(in srgb, var(--acao) 55%, var(--borda)); background: var(--ciano-fundo); }
     .cnv-reacao-minha b { color: var(--acao); }
     .cnv-fora { position: fixed; inset: 0; z-index: 40; }
     .cnv-reagir-ancora { position: relative; flex: none; align-self: center; }
-    .cnv-reagir { width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--borda); border-radius: 50%; background: var(--superficie-elevada); font-size: 14px; line-height: 1; cursor: pointer; opacity: 0; filter: grayscale(1); transition: opacity var(--t-2) var(--curva), filter var(--t-2) var(--curva), border-color var(--t-2) var(--curva); }
+    .cnv-reagir { width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--borda); border-radius: 50%; background: var(--superficie-elevada); font-size: 14px; line-height: 1; cursor: pointer; opacity: 0; filter: grayscale(1); transition: opacity var(--dur-micro) var(--curva), filter var(--dur-micro) var(--curva), border-color var(--dur-micro) var(--curva); }
     .cnv-msg:hover .cnv-reagir, .cnv-reagir:focus-visible, .cnv-reagir[aria-expanded="true"] { opacity: 1; }
     .cnv-reagir:hover, .cnv-reagir[aria-expanded="true"] { filter: none; border-color: var(--acao); }
     .cnv-rapidas { position: absolute; z-index: 41; bottom: calc(100% + 6px); left: 50%; translate: -50% 0; display: flex; gap: 2px; padding: 4px 6px; border: 1px solid var(--borda-forte); border-radius: 999px; background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); transform-origin: bottom center; }
@@ -242,7 +242,7 @@ function diaDe(data: string): string {
     .cnv-rapidas button, .cnv-emojis button { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; font-size: 19px; line-height: 1; cursor: pointer; transition: background var(--t-1) var(--curva), scale var(--t-1) var(--curva); }
     .cnv-rapidas button:hover, .cnv-emojis button:hover { background: var(--hover); scale: 1.18; }
     .cnv-carregando { margin: auto; padding: 4px 14px; border-radius: 999px; background: var(--superficie-elevada); color: var(--tinta-2); }
-    .cnv-ola { margin: auto; max-width: 320px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 26px; border: 1px solid var(--borda); border-radius: 16px; background: var(--superficie-solida); text-align: center; color: var(--tinta-2); font-size: 14.5px; animation: cnv-chegar .35s var(--curva); }
+    .cnv-ola { margin: auto; max-width: 320px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 26px; border: 1px solid var(--borda); border-radius: 16px; background: var(--superficie-solida); text-align: center; color: var(--tinta-2); font-size: 14.5px; animation: cnv-chegar var(--dur-transicao) var(--curva) var(--atraso) backwards; }
     .cnv-ola strong { color: var(--tinta); font-weight: 600; }
     .cnv-ola-icone { width: 46px; height: 46px; display: grid; place-items: center; margin-bottom: 4px; border-radius: 13px; background: var(--ciano-fundo); color: var(--acao); font-size: 21px; }
     .cnv-escrever { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px; margin-top: 12px; padding: 4px; border: 1px solid var(--borda-forte); border-radius: 14px; background: var(--superficie-solida); transition: border-color var(--t-3) var(--curva), box-shadow var(--t-3) var(--curva); }
@@ -287,7 +287,7 @@ function diaDe(data: string): string {
     .cnv-foto-grande { display: block; max-width: 100%; max-height: 70dvh; margin: 0 auto; border-radius: 8px; object-fit: contain; }
     @keyframes cnv-reagiu { from { opacity: 0; scale: .6; } }
     @keyframes cnv-chegar { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-    @media (prefers-reduced-motion: reduce) { .cnv-msg, .cnv-ola, .cnv-reacao { animation: none; } .cnv-lista { scroll-behavior: auto; } }
+    @media (prefers-reduced-motion: reduce) { .cnv-msg, .cnv-ola, .cnv-reacao { animation: none; } }
   `,
 })
 export class ConversaSolicitacao implements OnInit {
@@ -396,6 +396,15 @@ export class ConversaSolicitacao implements OnInit {
     effect(() => {
       this.idSolicitacao();
       untracked(() => this.reiniciar());
+    });
+    effect(aoLimpar => {
+      const el = this.lista()?.nativeElement;
+      if (!el) return;
+      const aoRolar = () => {
+        if (this.naoVistas() > 0) this.lendo();
+      };
+      el.addEventListener('scroll', aoRolar, { passive: true });
+      aoLimpar(() => el.removeEventListener('scroll', aoRolar));
     });
     afterNextRender(() => this.rolarParaFim(false));
   }
