@@ -93,6 +93,40 @@ public class AlcadasTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Ninguem_mexe_na_propria_alcada_nem_em_filial_que_nao_administra()
+    {
+        var admin = await api.ClienteAsync("admin");
+        var departamento = await DepartamentosTests.CriarAsync(admin);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await PostarAsync(admin, 1, departamento, Matriz, 1000)).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await LoteAsync(admin, [departamento], [Matriz], 1000, idUsuario: 1)).StatusCode);
+
+        var sufixo = GeradorDocumentos.Sufixo();
+        var criado = await admin.PostAsJsonAsync("/usuarios", new
+        {
+            nome = "Gil Alçadas Matriz",
+            cpf = GeradorDocumentos.NovoCpf(),
+            email = $"gil.{sufixo}@omniflow.local",
+            login = $"gil.{sufixo}",
+            idDepartamento = 3,
+            idFilial = Matriz,
+            eGestor = false,
+            permissoes = new[] { new { idFilial = Matriz, idModulo = 14 } }
+        });
+        Assert.Equal(HttpStatusCode.Created, criado.StatusCode);
+        await api.SqlAsync<int>("UPDATE ger_usuario SET senha_hash = (SELECT senha_hash FROM ger_usuario WHERE id = 1) WHERE login = @login",
+            new { login = $"gil.{sufixo}" });
+        var gil = await api.ClienteAsync($"gil.{sufixo}");
+
+        var daFilial = await CriarAsync(admin, Carla, departamento, 2, 1000);
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostarAsync(gil, Carla, departamento, 2, 5000)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await LoteAsync(gil, [departamento], [Matriz, 2], 5000)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await gil.PutAsJsonAsync($"/alcadas/{daFilial}", new { valor = 5000 })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await gil.PutAsJsonAsync($"/alcadas/{daFilial}/situacao", new { ativo = false })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await gil.DeleteAsync($"/alcadas/{daFilial}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await PostarAsync(gil, Carla, departamento, Matriz, 5000)).StatusCode);
+    }
+
+    [Fact]
     public async Task Cria_consulta_com_nomes_e_edita_so_o_valor()
     {
         var admin = await api.ClienteAsync("admin");

@@ -27,6 +27,7 @@ public class CriarAlcadaCommandHandler(AcessoCadastro acesso, IAlcadasRepository
 
         RegrasAlcada.GarantirReferencias(
             await repository.ConferirReferenciasAsync(dados.IdUsuario, [dados.IdDepartamento], [dados.IdFilial]));
+        await AcessoAlcadas.GarantirAsync(acesso, request.IdUsuario, dados.IdUsuario, [dados.IdFilial]);
 
         switch (await repository.SituacaoDoTrioAsync(dados.IdUsuario, dados.IdDepartamento, dados.IdFilial))
         {
@@ -64,6 +65,7 @@ public class CriarAlcadasEmLoteCommandHandler(AcessoCadastro acesso, IAlcadasRep
 
         RegrasAlcada.GarantirReferencias(
             await repository.ConferirReferenciasAsync(dados.IdUsuario, dados.Departamentos, dados.Filiais));
+        await AcessoAlcadas.GarantirAsync(acesso, request.IdUsuario, dados.IdUsuario, dados.Filiais);
 
         return await repository.CriarEmLoteAsync(dados, request.IdUsuario);
     }
@@ -84,6 +86,8 @@ public class EditarAlcadaCommandHandler(AcessoCadastro acesso, IAlcadasRepositor
     public async Task Handle(EditarAlcadaCommand request, CancellationToken cancellationToken)
     {
         await acesso.GarantirAsync(request.IdUsuario, Modulos.Alcadas, "alçadas");
+        var alcada = await repository.ObterAsync(request.Id) ?? throw new NaoEncontradoException("Alçada não encontrada.");
+        await AcessoAlcadas.GarantirAsync(acesso, request.IdUsuario, alcada.IdUsuario, [alcada.IdFilial]);
 
         if (!await repository.EditarValorAsync(request.Id, request.Dados.Valor, request.IdUsuario))
             throw new NaoEncontradoException("Alçada não encontrada.");
@@ -98,7 +102,8 @@ public class AlterarSituacaoAlcadaCommandHandler(AcessoCadastro acesso, IAlcadas
     public async Task Handle(AlterarSituacaoAlcadaCommand request, CancellationToken cancellationToken)
     {
         await acesso.GarantirAsync(request.IdUsuario, Modulos.Alcadas, "alçadas");
-        _ = await repository.ObterAsync(request.Id) ?? throw new NaoEncontradoException("Alçada não encontrada.");
+        var alcada = await repository.ObterAsync(request.Id) ?? throw new NaoEncontradoException("Alçada não encontrada.");
+        await AcessoAlcadas.GarantirAsync(acesso, request.IdUsuario, alcada.IdUsuario, [alcada.IdFilial]);
 
         if (!await repository.AlterarSituacaoAsync(request.Id, request.Ativo, request.IdUsuario))
             throw new RegraNegocioException(request.Ativo ? "A alçada já está ativa." : "A alçada já está inativa.");
@@ -113,7 +118,20 @@ public class ExcluirAlcadaCommandHandler(AcessoCadastro acesso, IAlcadasReposito
     public async Task Handle(ExcluirAlcadaCommand request, CancellationToken cancellationToken)
     {
         await acesso.GarantirAsync(request.IdUsuario, Modulos.Alcadas, "alçadas");
-        _ = await repository.ObterAsync(request.Id) ?? throw new NaoEncontradoException("Alçada não encontrada.");
+        var alcada = await repository.ObterAsync(request.Id) ?? throw new NaoEncontradoException("Alçada não encontrada.");
+        await AcessoAlcadas.GarantirAsync(acesso, request.IdUsuario, alcada.IdUsuario, [alcada.IdFilial]);
         await repository.ExcluirAsync(request.Id, request.IdUsuario);
+    }
+}
+
+public static class AcessoAlcadas
+{
+    public static async Task GarantirAsync(AcessoCadastro acesso, long idEditor, long idAprovador, IEnumerable<long> filiais)
+    {
+        if (idAprovador == idEditor)
+            throw new RegraNegocioException("Você não pode criar ou alterar a própria alçada. Peça a outro administrador.");
+
+        await acesso.GarantirFiliaisAsync(idEditor, Modulos.Alcadas, filiais,
+            "Você só pode mexer em alçadas das filiais em que administra alçadas.");
     }
 }
