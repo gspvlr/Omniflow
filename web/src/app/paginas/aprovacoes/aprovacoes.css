@@ -14,7 +14,7 @@
 .apr-tabela { width: 100%; border-collapse: collapse; }
 .apr-tabela th { position: sticky; top: 0; z-index: 1; text-align: left; font-size: 12.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--acao); padding: 12px 16px; background: var(--superficie-solida); border-bottom: 1px solid var(--borda); white-space: nowrap; }
 .apr-tabela td { padding: 10px 16px; border-bottom: 1px solid var(--borda); vertical-align: middle; }
-.apr-tabela tbody tr { cursor: pointer; transition: background .15s var(--curva); }
+.apr-tabela tbody tr { cursor: pointer; transition: background var(--t-2) var(--curva); }
 .apr-tabela tbody tr:hover, .apr-tabela tbody tr:focus-visible { background: var(--hover); outline: none; }
 .apr-tabela tbody tr:last-child td { border-bottom: 0; }
 .apr-tabela .apr-direita { text-align: right; }
@@ -33,9 +33,9 @@
 .apr-texto .apr-atrasada { color: var(--erro); font-weight: 600; }
 .apr-texto .apr-vence { color: var(--atencao); font-weight: 600; }
 .apr-acoes-col { width: 1%; }
-.apr-acoes { display: flex; gap: 6px; opacity: 0; transition: opacity .15s var(--curva); }
+.apr-acoes { display: flex; gap: 6px; opacity: 0; transition: opacity var(--t-2) var(--curva); }
 .apr-tabela tbody tr:hover .apr-acoes, .apr-tabela tbody tr:focus-within .apr-acoes { opacity: 1; }
-.apr-rapido { width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--borda-forte); border-radius: 9px; background: var(--superficie-solida); color: var(--tinta-2); font-size: 15px; cursor: pointer; transition: border-color .15s var(--curva), color .15s var(--curva), background .15s var(--curva); }
+.apr-rapido { width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--borda-forte); border-radius: 9px; background: var(--superficie-solida); color: var(--tinta-2); font-size: 15px; cursor: pointer; transition: border-color var(--t-2) var(--curva), color var(--t-2) var(--curva), background var(--t-2) var(--curva); }
 .apr-rapido-sim:hover { border-color: var(--acao); background: var(--primario); color: var(--primario-texto); }
 .apr-rapido-nao:hover { border-color: var(--erro); background: var(--erro-fundo); color: var(--erro); }
 
@@ -46,6 +46,11 @@
 .apr-superior { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--lavanda-fundo); color: var(--lavanda-forte); font-size: 14.5px; }
 .apr-superior of-icone { flex: none; margin-top: 2px; }
 .apr-justificativa { margin-top: 14px; }
+.apr-resumo-largo { grid-column: 1 / -1; }
+.apr-aumento { margin-left: 4px; color: var(--atencao); font-size: 13px; font-weight: 600; }
+.apr-texto.apr-direita { align-items: flex-end; }
+.apr-texto.apr-direita small { white-space: nowrap; }
+.apr-motivo { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .apr-btn-reprovar, .apr-btn-reprovar:hover { background: var(--erro); border-color: var(--erro); color: var(--primario-texto); }
 
 @media (max-width: 900px) {

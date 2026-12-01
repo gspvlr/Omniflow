@@ -33,6 +33,7 @@ const visoes: { id: FiltroSituacaoOrdem; rotulo: string; filtro: (o: OrdemCompra
 
 const selos: Record<TomSituacaoOrdem, string> = {
   draft: 'selo-neutro',
+  approval: 'selo-lavanda',
   sent: 'selo-ciano',
   answered: 'selo-sucesso',
   received: 'selo-sucesso',

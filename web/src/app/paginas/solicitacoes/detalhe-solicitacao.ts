@@ -4,6 +4,7 @@ import { Cotacao, EtapaAprovacao, Historico, Solicitacao, SolicitacaoItem } from
 import { Ficha } from '../../shared/ficha';
 import { formatarMoeda } from '../../shared/formatos';
 import { Icone, NomeIcone } from '../../shared/icone';
+import { EventoTempo, LinhaTempo } from '../../shared/linha-tempo';
 import { Painel } from '../../shared/painel';
 import { numeroSc, SeloSituacao } from '../../shared/situacoes';
 import { caixaSemZoom, zoomTela } from '../../core/aparencia';
@@ -97,7 +98,7 @@ function gravar(chave: string, valor: unknown): void {
 
 @Component({
   selector: 'of-detalhe-solicitacao',
-  imports: [DatePipe, DecimalPipe, CurrencyPipe, Icone, SeloSituacao, ConversaSolicitacao, Painel, Ficha],
+  imports: [DatePipe, DecimalPipe, CurrencyPipe, Icone, SeloSituacao, ConversaSolicitacao, Painel, Ficha, LinhaTempo],
   templateUrl: './detalhe-solicitacao.html',
   styleUrl: './detalhe-solicitacao.css',
 })
@@ -246,19 +247,10 @@ export class DetalheSolicitacao {
     return null;
   });
 
-  protected readonly grupos = computed(() => {
-    const hoje = new Date().toLocaleDateString('sv-SE');
-    const ontem = new Date(Date.now() - 86400000).toLocaleDateString('sv-SE');
-    const mapa = new Map<string, Historico[]>();
-    for (const h of [...this.historico()].reverse()) {
-      const chave = new Date(h.dataHora).toLocaleDateString('sv-SE');
-      mapa.set(chave, [...(mapa.get(chave) ?? []), h]);
-    }
-    return [...mapa.entries()].map(([chave, itens]) => ({
-      rotulo: chave === hoje ? 'Hoje' : chave === ontem ? 'Ontem' : new Date(chave + 'T12:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' }),
-      itens,
-    }));
-  });
+  protected readonly eventos = computed<EventoTempo[]>(() => this.historico().map(h => ({
+    dataHora: h.dataHora, titulo: this.rotuloAcao()(h.acao), usuario: h.usuario,
+    detalhe: this.mostraDetalhe()(h.acao) ? h.detalhes : null,
+  })));
 
   protected executar(acao: AcaoDetalhe): void {
     this.menuAberto.set(false);

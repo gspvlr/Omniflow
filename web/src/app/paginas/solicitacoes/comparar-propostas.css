@@ -2,7 +2,7 @@
 .cmp-aviso { color: var(--tinta-2); }
 .cmp-area { overflow-x: auto; border: 1px solid var(--borda); border-radius: 12px; background: var(--superficie-elevada); scrollbar-width: thin; }
 .cmp-matriz { width: 100%; border-collapse: collapse; min-width: 520px; }
-.cmp-matriz th, .cmp-matriz td { padding: 11px 16px; border-bottom: 1px solid var(--borda); text-align: left; vertical-align: top; transition: background .15s var(--curva); }
+.cmp-matriz th, .cmp-matriz td { padding: 11px 16px; border-bottom: 1px solid var(--borda); text-align: left; vertical-align: top; transition: background var(--t-2) var(--curva); }
 .cmp-matriz thead th { vertical-align: bottom; background: var(--neutro-fundo); border-bottom-color: var(--borda-forte); }
 .cmp-matriz tbody th { width: 30%; font-weight: 500; }
 .cmp-matriz tbody th of-icone { margin-right: 6px; font-size: 14px; color: var(--acao); vertical-align: -2px; }
@@ -14,7 +14,7 @@
 .cmp-canto { font-size: 12.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--acao); }
 .cmp-opcao { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 650; cursor: pointer; }
 .cmp-opcao input { position: absolute; opacity: 0; pointer-events: none; }
-.cmp-marca { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border: 1.5px solid var(--borda-forte); border-radius: 50%; background: var(--superficie-solida); color: transparent; font-size: 12px; transition: background .15s var(--curva), border-color .15s var(--curva), color .15s var(--curva); }
+.cmp-marca { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border: 1.5px solid var(--borda-forte); border-radius: 50%; background: var(--superficie-solida); color: transparent; font-size: 12px; transition: background var(--t-2) var(--curva), border-color var(--t-2) var(--curva), color var(--t-2) var(--curva); }
 .cmp-opcao:hover .cmp-marca { border-color: var(--acao); }
 .cmp-opcao input:checked + .cmp-marca { border-color: var(--primario); background: var(--primario); color: var(--primario-texto); }
 .cmp-opcao input:focus-visible + .cmp-marca { outline: 2px solid var(--acao); outline-offset: 2px; }

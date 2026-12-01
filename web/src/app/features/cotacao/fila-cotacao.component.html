@@ -3,7 +3,7 @@
 
   <div class="cot-painel vidro">
     <div class="cot-visoes">
-      <of-abas rotulo="Fila de cotação" [abas]="abas()" [ativa]="filtroAtivo()" (ativaChange)="definirFiltro($event)" />
+      <of-abas rotulo="Fila de cotação" [abas]="abas()" [ativa]="abaAtual()" (ativaChange)="definirFiltro($event)" />
     </div>
     <div class="cot-filtros">
       <of-filtro-busca placeholder="Buscar número, título ou departamento" [(valor)]="busca" />
@@ -20,12 +20,8 @@
       } @else if (cotacoesFiltradas().length === 0) {
         <div class="cot-vazio">
           <of-icone nome="funil" />
-          <strong>Nenhuma solicitação nesta visão</strong>
-          @if (filtroAtivo() === 'urgentes') {
-            <button type="button" class="btn" (click)="definirFiltro('todas')">Ver todas</button>
-          } @else {
-            <span>Ajuste a busca.</span>
-          }
+          <strong>{{ abaAtual() === 'fila' ? 'Ninguém esperando cotação' : abaAtual() === 'cotando' ? 'Nada sendo cotado por você' : 'Nenhuma solicitação aprovada para emitir' }}</strong>
+          @if (busca()) { <span>Ajuste a busca.</span> }
         </div>
       } @else {
         <table class="cot-tabela">
@@ -36,13 +32,13 @@
               <th class="cot-opcional">Pedido</th>
               <th class="cot-largo">Departamento</th>
               <th class="cot-opcional">Enviada em</th>
-              <th class="cot-acoes-col"><span class="sr-only">Assumir</span></th>
+              <th class="cot-acoes-col"><span class="sr-only">Ação</span></th>
             </tr>
           </thead>
           <tbody>
             @for (item of paginaAtual(); track item.id) {
               <tr tabindex="0" [class.cot-selecionada]="cotacaoSelecionada()?.id === item.id"
-                (click)="selecionarCotacao(item)" (keydown.enter)="selecionarCotacao(item)">
+                (click)="selecionarCotacao(item); item.situacao !== 'C' && agir(item)" (keydown.enter)="agir(item)">
                 <td>
                   <span class="cot-titulo">
                     <small class="codigo">{{ item.id }} <span class="cot-prio-celular" [class]="seloPrioridade(item.tone)">{{ item.priority }}</span></small>
@@ -56,8 +52,8 @@
                 <td class="cot-opcional cot-secundario cot-data num">{{ item.date }}</td>
                 <td class="cot-acoes-col">
                   <button type="button" class="btn btn-primario cot-assumir" [disabled]="assumindoId() === item.id"
-                    [attr.aria-label]="'Assumir ' + item.id" (click)="$event.stopPropagation(); assumirCotacao(item)">
-                    {{ assumindoId() === item.id ? 'Assumindo…' : 'Assumir' }} <of-icone nome="direita" />
+                    [attr.aria-label]="rotuloAcao(item) + ' ' + item.id" (click)="$event.stopPropagation(); agir(item)">
+                    {{ rotuloAcao(item) }} <of-icone nome="direita" />
                   </button>
                 </td>
               </tr>
@@ -69,3 +65,16 @@
     <of-paginacao [total]="cotacoesFiltradas().length" [(pagina)]="pagina" [(porPagina)]="porPagina" [auto]="linhasAuto()" />
   </div>
 </section>
+
+<of-cotar-solicitacao [solicitacaoId]="cotando()" (fechado)="cotando.set(0)" (alterada)="carregarFila()" />
+
+<of-dialogo titulo="Emitir ordem de compra" [selo]="emitindo()?.id ?? null" [subtitulo]="emitindo()?.title ?? null" [aberto]="!!emitindo()" (fechado)="emitindo.set(null)">
+  <div class="form-grade">
+    <div class="campo fg-3"><span>Previsão de entrega</span><of-data rotulo="Previsão de entrega" [ngModel]="previsao()" (ngModelChange)="previsao.set($event ?? '')" /></div>
+    <label class="campo fg-6"><span>Observação para o fornecedor</span><input type="text" maxlength="2000" placeholder="Ex.: entregar na portaria" [value]="observacao()" (input)="observacao.set($any($event.target).value)" /></label>
+  </div>
+  <ng-container rodape>
+    <button type="button" class="btn btn-fantasma" (click)="emitindo.set(null)">Cancelar</button>
+    <button type="button" class="btn btn-primario" [disabled]="ocupado()" (click)="emitir()"><of-icone nome="arquivo" /> Emitir OC</button>
+  </ng-container>
+</of-dialogo>

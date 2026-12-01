@@ -36,7 +36,7 @@ import { Icone } from './icone';
     .dlg-medio { width: min(820px, calc(calc(100vw / var(--zoom, 1)) - 32px)); }
     .dlg-largo { width: min(1100px, calc(calc(100vw / var(--zoom, 1)) - 32px)); }
     .dlg-amplo { width: min(1240px, calc(calc(100vw / var(--zoom, 1)) - 32px)); height: min(88dvh, 860px); }
-    .dlg[open] { display: flex; animation: dlg-entrar .2s var(--curva); }
+    .dlg[open] { display: flex; animation: dlg-entrar var(--t-3) var(--curva); }
     .dlg::backdrop { background: rgba(14, 20, 24, .32); backdrop-filter: blur(3px); }
     .dlg-corpo { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
     .dlg-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 20px 14px; border-bottom: 1px solid var(--borda); }
@@ -47,7 +47,7 @@ import { Icone } from './icone';
     .dlg-sub { font-size: 14px; color: var(--tinta-2); }
     .dlg-acoes { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-left: auto; }
     .dlg-acoes:empty { display: none; }
-    .dlg-fechar { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border: 1px solid var(--borda-forte); border-radius: 9px; background: transparent; color: var(--tinta-2); font-size: 15px; cursor: pointer; transition: background .15s var(--curva), color .15s var(--curva), border-color .15s var(--curva); }
+    .dlg-fechar { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border: 1px solid var(--borda-forte); border-radius: 9px; background: transparent; color: var(--tinta-2); font-size: 15px; cursor: pointer; transition: background var(--t-2) var(--curva), color var(--t-2) var(--curva), border-color var(--t-2) var(--curva); }
     .dlg-fechar:hover { background: var(--hover); color: var(--tinta); border-color: var(--tinta-2); }
     .dlg-conteudo { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; scrollbar-width: thin; }
     .dlg-rodape { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--borda); background: color-mix(in srgb, var(--neutro-fundo) 45%, var(--superficie-solida)); }

@@ -30,7 +30,7 @@ import { Icone, iconeModulo, NomeIcone } from '../shared/icone';
   `,
   styles: `
     .bst { width: min(560px, calc(100vw - 32px)); max-width: none; margin: 12vh auto auto; padding: 8px; border: 1px solid var(--borda-forte); border-radius: 16px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); }
-    .bst[open] { display: flex; flex-direction: column; gap: 6px; animation: bst-entrar .18s var(--curva); }
+    .bst[open] { display: flex; flex-direction: column; gap: 6px; animation: bst-entrar var(--t-2) var(--curva); }
     .bst::backdrop { background: rgba(14, 20, 24, .28); backdrop-filter: blur(2px); }
     .bst-campo { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 12px; border-bottom: 1px solid var(--borda); color: var(--tinta-2); font-size: 16px; }
     .bst-campo input { flex: 1; min-width: 0; border: 0; background: none; color: var(--tinta); font: inherit; font-size: 15px; outline: none; }

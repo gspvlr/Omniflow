@@ -14,17 +14,17 @@
 .sol-tabela { width: 100%; border-collapse: collapse; }
 .sol-tabela th { position: sticky; top: 0; z-index: 1; text-align: left; font-size: 12.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--acao); padding: 12px 16px; background: var(--superficie-solida); border-bottom: 1px solid var(--borda); }
 .sol-tabela td { padding: 12px 16px; border-bottom: 1px solid var(--borda); vertical-align: middle; }
-.sol-tabela tbody tr { cursor: pointer; transition: background .2s var(--curva); }
+.sol-tabela tbody tr { cursor: pointer; transition: background var(--t-3) var(--curva); }
 .sol-tabela tbody tr:hover, .sol-tabela tbody tr:focus-visible { background: var(--hover); outline: none; }
 .sol-tabela tbody tr:last-child td { border-bottom: 0; }
 .sol-numero { white-space: nowrap; color: var(--tinta-2); }
 .sol-titulo { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; font-weight: 500; }
-.sol-chat { height: 22px; min-width: 22px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 5px; border: 0; border-radius: 6px; background: transparent; color: var(--tinta-2); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; opacity: 0; transition: opacity .18s ease, background .18s ease, color .18s ease; }
+.sol-chat { height: 22px; min-width: 22px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 5px; border: 0; border-radius: 6px; background: transparent; color: var(--tinta-2); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; opacity: 0; transition: opacity var(--t-2) ease, background var(--t-2) ease, color var(--t-2) ease; }
 .sol-tabela tr:hover .sol-chat, .sol-tabela tr:focus-within .sol-chat, .sol-chat-novas { opacity: 1; }
 .sol-chat:hover { background: var(--ciano-fundo); color: var(--acao); }
 .sol-chat-novas, .sol-chat-novas:hover { background: var(--primario); color: var(--primario-texto); }
 .sol-modo { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--neutro-fundo); }
-.sol-modo button { width: 32px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 7px; background: transparent; color: var(--tinta-2); font-size: 15px; cursor: pointer; transition: background .15s ease, color .15s ease; }
+.sol-modo button { width: 32px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 7px; background: transparent; color: var(--tinta-2); font-size: 15px; cursor: pointer; transition: background var(--t-2) ease, color var(--t-2) ease; }
 .sol-modo button:hover { color: var(--tinta); }
 .sol-modo .sol-modo-ativo { background: var(--superficie-solida); color: var(--acao); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
 .sol-sub { display: block; font-size: 13.5px; color: var(--tinta-2); }
@@ -54,7 +54,7 @@
 
 .asl { display: flex; flex-direction: column; gap: 14px; min-height: 100%; }
 .asl-etapas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 6px; border: 1px solid var(--borda); border-radius: 12px; background: var(--neutro-fundo); }
-.asl-etapa { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 7px 10px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--tinta-2); font: inherit; text-align: left; cursor: pointer; transition: background .2s var(--curva), border-color .2s var(--curva); }
+.asl-etapa { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 7px 10px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--tinta-2); font: inherit; text-align: left; cursor: pointer; transition: background var(--t-3) var(--curva), border-color var(--t-3) var(--curva); }
 .asl-etapa:disabled { cursor: default; opacity: .6; }
 .asl-etapa:hover:not(:disabled) { background: var(--superficie-solida); }
 .asl-atual, .asl-atual:hover:not(:disabled) { background: var(--superficie-solida); border-color: var(--borda-forte); color: var(--tinta); }
@@ -84,7 +84,7 @@
 .asl-item-linha { display: grid; grid-template-columns: 28px minmax(0, 1fr) 96px 80px 36px; gap: 10px; align-items: center; }
 .asl-item-n { align-self: center; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; background: var(--superficie-solida); font-size: 12.5px; color: var(--tinta-2); }
 .asl-item-extras { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-left: 38px; }
-.asl-extra { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px dashed var(--borda-forte); border-radius: 999px; background: transparent; color: var(--tinta-2); font: inherit; font-size: 12.5px; cursor: pointer; transition: border-color .15s var(--curva), color .15s var(--curva); }
+.asl-extra { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px dashed var(--borda-forte); border-radius: 999px; background: transparent; color: var(--tinta-2); font: inherit; font-size: 12.5px; cursor: pointer; transition: border-color var(--t-2) var(--curva), color var(--t-2) var(--curva); }
 .asl-extra:hover { border-color: var(--acao); color: var(--acao); }
 .asl-extra input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .asl-foto { position: relative; display: inline-flex; }

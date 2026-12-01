@@ -1,4 +1,3 @@
-using System.Globalization;
 using Omniflow.Application.Dtos.Ordens;
 using Omniflow.Application.Exceptions;
 using Omniflow.Domain;
@@ -7,19 +6,12 @@ namespace Omniflow.Application.Ordens;
 
 public static class RegrasOrdem
 {
-    private static readonly CultureInfo PtBr = new("pt-BR");
-
     public static decimal CalcularTotal(OrdemDto ordem, OrdemDadosInput dados)
     {
         if (dados.ValorDesconto > ordem.ValorSubtotal)
             throw new RegraNegocioException("O desconto não pode ser maior que o subtotal da OC.");
 
-        var total = ordem.ValorSubtotal - dados.ValorDesconto + dados.ValorFrete;
-        if (total > ordem.ValorAprovado)
-            throw new RegraNegocioException(
-                $"O total da OC ({total.ToString("C", PtBr)}) passaria do valor aprovado ({ordem.ValorAprovado.ToString("C", PtBr)}). Isso exige nova aprovação.");
-
-        return total;
+        return ordem.ValorSubtotal - dados.ValorDesconto + dados.ValorFrete;
     }
 
     public static char AvaliarResposta(OrdemDto ordem, RespostaFornecedorInput resposta)

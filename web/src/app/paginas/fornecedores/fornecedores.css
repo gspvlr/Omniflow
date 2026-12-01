@@ -12,7 +12,7 @@
 .frn-tabela { width: 100%; border-collapse: collapse; }
 .frn-tabela th { position: sticky; top: 0; z-index: 1; text-align: left; font-size: 12.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--acao); padding: 12px 16px; background: var(--superficie-solida); border-bottom: 1px solid var(--borda); white-space: nowrap; }
 .frn-tabela td { padding: 10px 16px; border-bottom: 1px solid var(--borda); vertical-align: middle; }
-.frn-tabela tbody tr { cursor: pointer; transition: background .15s var(--curva); }
+.frn-tabela tbody tr { cursor: pointer; transition: background var(--t-2) var(--curva); }
 .frn-tabela tbody tr:hover, .frn-tabela tbody tr:focus-visible { background: var(--hover); outline: none; }
 .frn-tabela tbody tr:last-child td { border-bottom: 0; }
 .frn-tabela .frn-direita { text-align: right; }

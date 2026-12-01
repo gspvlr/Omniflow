@@ -9,6 +9,7 @@
 .cpv-acao { background: color-mix(in srgb, var(--acao) 14%, transparent); color: var(--acao); }
 .cpv-atencao { background: color-mix(in srgb, var(--atencao) 16%, transparent); color: var(--atencao); }
 .cpv-erro { background: color-mix(in srgb, var(--erro) 14%, transparent); color: var(--erro); }
+.cpv-lavanda { background: var(--lavanda-fundo); color: var(--lavanda-forte); }
 .cpv-destaques { display: flex; margin: 0; }
 .cpv-destaques > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; max-width: 260px; padding: 0 20px; border-left: 1px solid var(--borda); }
 .cpv-destaques dt, .cpv-dados dt { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); }
@@ -44,23 +45,18 @@
 .cpv-totais div { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .cpv-totais span { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); }
 
-.cpv-dobra summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; cursor: pointer; list-style: none; border-radius: 14px; transition: background .15s var(--curva); }
+.cpv-dobra summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; cursor: pointer; list-style: none; border-radius: 14px; transition: background var(--t-2) var(--curva); }
 .cpv-dobra summary::-webkit-details-marker { display: none; }
 .cpv-dobra summary:hover { background: var(--hover); }
 .cpv-ver { display: inline-flex; color: var(--tinta-2); }
-.cpv-ver of-icone { transition: transform .2s var(--curva); }
+.cpv-ver of-icone { transition: transform var(--t-3) var(--curva); }
 .cpv-dobra[open] .cpv-ver of-icone { transform: rotate(90deg); }
 .cpv-dados { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 20px; margin: 0; padding: 4px 18px 18px; }
 .cpv-dados > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .cpv-dados dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .cpv-largo { grid-column: span 3; }
 
-.cpv-historico { margin: 0; padding: 4px 18px 18px; list-style: none; display: flex; flex-direction: column; gap: 12px; }
-.cpv-historico li { display: flex; gap: 12px; }
-.cpv-ponto { width: 9px; height: 9px; margin-top: 6px; flex: none; border-radius: 50%; background: var(--acao); }
-.cpv-historico b { font-weight: 600; }
-.cpv-historico small { display: block; color: var(--tinta-2); font-size: 13px; }
-.cpv-historico p { margin: 3px 0 0; font-size: 13.5px; color: var(--tinta-2); }
+.cpv-historico { padding: 4px 18px 18px; }
 
 .cpv-lado { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; }
 .cpv-aprovacao { display: flex; gap: 12px; }
@@ -76,11 +72,13 @@
 .cpv-link-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
 .cpv-link-acoes .btn { text-decoration: none; }
 
-.cpv-previa { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; margin: 14px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--neutro-fundo); }
-.cpv-previa span { color: var(--tinta-2); font-size: 14px; }
-.cpv-previa b { font-size: 18px; }
-.cpv-previa small { margin-left: auto; color: var(--tinta-2); font-size: 13px; }
-.cpv-acima b { color: var(--erro); }
+.cpv-valor.cpv-acima { color: var(--atencao); }
+.cpv-totais-edicao { align-items: flex-end; }
+.cpv-totais-edicao .campo { width: 150px; }
+.cpv-edicao { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; }
+.cpv-lado .campo { gap: 4px; }
+.cpv-reaprovar { border-color: var(--lavanda-forte); }
+.cpv-ajuda { color: var(--tinta-2); font-size: 13px; }
 .cpv-pergunta { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--tinta-2); }
 .cpv-pergunta b { color: var(--tinta); }
 
@@ -94,4 +92,7 @@
   .cpv-destaques > div { padding: 0; border-left: 0; max-width: none; }
   .cpv-dados { grid-template-columns: 1fr 1fr; }
   .cpv-largo { grid-column: span 2; }
+  .cpv-totais-edicao .campo { width: 100%; }
+  .cpv-totais-edicao { justify-content: flex-start; }
+  .cpv-totais-edicao > div { align-items: flex-start; }
 }

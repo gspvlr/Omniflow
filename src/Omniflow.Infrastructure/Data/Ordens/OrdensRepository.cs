@@ -15,14 +15,18 @@ public class OrdensRepository(NpgsqlDataSource dataSource) : IOrdensRepository
     private const string SqlSelect = """
         SELECT o.id, o.numero, o.situacao, o.id_solicitacao, s.numero AS numero_solicitacao, s.titulo,
                o.id_filial, f.nome AS filial, o.id_fornecedor, coalesce(fo.nome_fantasia, fo.razao_social) AS fornecedor,
-               o.id_comprador, uc.nome AS comprador, s.id_solicitante, o.valor_total, o.valor_aprovado,
+               o.id_comprador, uc.nome AS comprador, o.id_departamento, s.id_solicitante, o.valor_total, o.valor_aprovado,
                o.previsao_entrega, o.data_emissao, o.data_envio_fornecedor, o.data_resposta,
                d.nome AS departamento, o.email_fornecedor, o.contato_fornecedor, o.condicao_pagamento, o.forma_pagamento,
                o.valor_subtotal, o.valor_desconto, o.valor_frete, o.observacao, o.resposta_fornecedor,
                o.motivo_cancelamento, o.data_recebimento, ur.nome AS recebido_por,
                fo.razao_social AS razao_social_fornecedor, fo.documento AS documento_fornecedor, fo.telefone AS telefone_fornecedor,
                f.razao_social AS filial_razao_social, f.cnpj AS filial_cnpj, f.endereco AS filial_endereco,
-               us.nome AS solicitante, ap.nome AS aprovado_por, ap.data_decisao AS data_aprovacao
+               us.nome AS solicitante,
+               CASE WHEN rv.situacao = 'A' THEN rv.decidido_por ELSE ap.nome END AS aprovado_por,
+               CASE WHEN rv.situacao = 'A' THEN rv.data_decisao ELSE ap.data_decisao END AS data_aprovacao,
+               rv.situacao AS revisao_situacao, rv.aprovador AS revisao_aprovador, rv.motivo AS revisao_motivo,
+               rv.valor_anterior AS revisao_valor_anterior, rv.justificativa AS revisao_justificativa, rv.data_envio AS revisao_data_envio
           FROM cmp_ordem o
           JOIN cmp_solicitacao s ON s.id = o.id_solicitacao
           JOIN ger_filial f ON f.id = o.id_filial
@@ -37,7 +41,17 @@ public class OrdensRepository(NpgsqlDataSource dataSource) : IOrdensRepository
                               WHERE a.id_solicitacao = s.id AND a.situacao = 'A'
                               ORDER BY a.nivel DESC
                               LIMIT 1) ap ON TRUE
+          LEFT JOIN LATERAL (SELECT r.situacao, ua.nome AS aprovador, ud.nome AS decidido_por, r.motivo, r.valor_anterior,
+                                    r.justificativa, r.data_envio, r.data_decisao
+                               FROM cmp_ordem_revisao r
+                               JOIN ger_usuario ua ON ua.id = r.id_aprovador
+                               LEFT JOIN ger_usuario ud ON ud.id = coalesce(r.id_decidido_por, r.id_aprovador)
+                              WHERE r.id_ordem = o.id
+                              ORDER BY r.id DESC
+                              LIMIT 1) rv ON TRUE
         """;
+
+    private static readonly System.Globalization.CultureInfo PtBr = new("pt-BR");
 
     private const string SqlItens = """
         SELECT id, sequencia, descricao, quantidade, unidade, valor_unitario, valor_desconto, valor_total, marca_modelo,
@@ -173,9 +187,179 @@ public class OrdensRepository(NpgsqlDataSource dataSource) : IOrdensRepository
         if (alteradas == 0)
             return false;
 
-        await Auditoria.RegistrarAsync(conexao, transacao, Entidade, id, "ALTERACAO", idUsuario, $"Total {valorTotal:N2}");
+        await Auditoria.RegistrarAsync(conexao, transacao, Entidade, id, "ALTERACAO", idUsuario, $"Novo total {valorTotal.ToString("C", PtBr)}");
         await transacao.CommitAsync();
         return true;
+    }
+
+    public async Task<bool> RevisarAsync(long id, OrdemDadosInput dados, decimal valorTotal, EnvioRevisao envio, long idUsuario)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        await using var transacao = await conexao.BeginTransactionAsync();
+
+        var parametros = new
+        {
+            id,
+            valorTotal,
+            idUsuario,
+            dados.EmailFornecedor,
+            dados.ContatoFornecedor,
+            dados.CondicaoPagamento,
+            dados.FormaPagamento,
+            dados.ValorDesconto,
+            dados.ValorFrete,
+            PrevisaoEntrega = dados.PrevisaoEntrega?.Date,
+            dados.Observacao,
+            envio.IdAprovador,
+            envio.ValorAlcada,
+            envio.Motivo,
+            emitida = SituacaoOrdem.Emitida.ToString(),
+            emAprovacao = SituacaoOrdem.EmAprovacao.ToString()
+        };
+
+        var anterior = await conexao.QueryFirstOrDefaultAsync<(decimal ValorAprovado, string Dados)?>("""
+            SELECT valor_aprovado,
+                   jsonb_build_object('email_fornecedor', email_fornecedor, 'contato_fornecedor', contato_fornecedor,
+                                      'condicao_pagamento', condicao_pagamento, 'forma_pagamento', forma_pagamento,
+                                      'valor_desconto', valor_desconto, 'valor_frete', valor_frete, 'valor_total', valor_total,
+                                      'previsao_entrega', previsao_entrega, 'observacao', observacao)::text
+              FROM cmp_ordem
+             WHERE id = @id AND situacao = @emitida
+               FOR UPDATE
+            """, parametros, transacao);
+
+        if (anterior is not { } atual)
+            return false;
+
+        await conexao.ExecuteAsync("""
+            UPDATE cmp_ordem
+               SET email_fornecedor = @EmailFornecedor, contato_fornecedor = @ContatoFornecedor,
+                   condicao_pagamento = @CondicaoPagamento, forma_pagamento = @FormaPagamento,
+                   valor_desconto = @ValorDesconto, valor_frete = @ValorFrete, valor_total = @valorTotal,
+                   previsao_entrega = @PrevisaoEntrega, observacao = @Observacao, situacao = @emAprovacao
+             WHERE id = @id
+            """, parametros, transacao);
+
+        await conexao.ExecuteAsync("""
+            INSERT INTO cmp_ordem_revisao (id_ordem, id_solicitante, id_aprovador, valor_anterior, valor, valor_alcada_snapshot, motivo, dados_anteriores)
+            VALUES (@id, @idUsuario, @IdAprovador, @valorAprovado, @valorTotal, @ValorAlcada, @Motivo, CAST(@dadosAnteriores AS jsonb))
+            """, new { id, idUsuario, envio.IdAprovador, valorAprovado = atual.ValorAprovado, valorTotal, envio.ValorAlcada, envio.Motivo, dadosAnteriores = atual.Dados },
+            transacao);
+
+        await conexao.ExecuteAsync("""
+            INSERT INTO ger_notificacao (id_usuario, titulo, mensagem, link)
+            SELECT @IdAprovador, 'Revisão de OC para aprovar', 'OC-' || lpad(o.numero::text, 6, '0') || ' · ' || s.titulo, '/aprovacoes'
+              FROM cmp_ordem o
+              JOIN cmp_solicitacao s ON s.id = o.id_solicitacao
+             WHERE o.id = @id
+            """, parametros, transacao);
+
+        await Auditoria.RegistrarAsync(conexao, transacao, Entidade, id, "REVISAO_ENVIADA", idUsuario,
+            $"Total de {atual.ValorAprovado.ToString("C", PtBr)} para {valorTotal.ToString("C", PtBr)}. Motivo: {envio.Motivo}");
+        await transacao.CommitAsync();
+        return true;
+    }
+
+    public async Task<RevisaoOrdemDto?> ObterRevisaoPendenteAsync(long idOrdem)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        return await conexao.QueryFirstOrDefaultAsync<RevisaoOrdemDto>(
+            "SELECT id, id_ordem, id_solicitante, id_aprovador, valor FROM cmp_ordem_revisao WHERE id_ordem = @idOrdem AND situacao = @pendente",
+            new { idOrdem, pendente = SituacaoAprovacao.Pendente.ToString() });
+    }
+
+    public async Task<bool> DecidirRevisaoAsync(DecisaoRevisao decisao, long idUsuario)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        await using var transacao = await conexao.BeginTransactionAsync();
+
+        var parametros = new
+        {
+            decisao.IdRevisao,
+            decisao.Justificativa,
+            idUsuario,
+            para = (decisao.Aprovada ? SituacaoAprovacao.Aprovada : SituacaoAprovacao.Reprovada).ToString(),
+            pendente = SituacaoAprovacao.Pendente.ToString(),
+            emitida = SituacaoOrdem.Emitida.ToString(),
+            emAprovacao = SituacaoOrdem.EmAprovacao.ToString()
+        };
+
+        var idOrdem = await conexao.ExecuteScalarAsync<long?>("""
+            UPDATE cmp_ordem_revisao
+               SET situacao = @para, id_decidido_por = @idUsuario, justificativa = @Justificativa, data_decisao = now()
+             WHERE id = @IdRevisao AND situacao = @pendente
+            RETURNING id_ordem
+            """, parametros, transacao);
+
+        var ordem = idOrdem is null ? 0 : await conexao.ExecuteAsync(decisao.Aprovada
+            ? "UPDATE cmp_ordem SET valor_aprovado = valor_total, situacao = @emitida WHERE id = (SELECT id_ordem FROM cmp_ordem_revisao WHERE id = @IdRevisao) AND situacao = @emAprovacao"
+            : """
+              UPDATE cmp_ordem o
+                 SET email_fornecedor = r.dados_anteriores->>'email_fornecedor',
+                     contato_fornecedor = r.dados_anteriores->>'contato_fornecedor',
+                     condicao_pagamento = r.dados_anteriores->>'condicao_pagamento',
+                     forma_pagamento = r.dados_anteriores->>'forma_pagamento',
+                     valor_desconto = (r.dados_anteriores->>'valor_desconto')::numeric,
+                     valor_frete = (r.dados_anteriores->>'valor_frete')::numeric,
+                     valor_total = (r.dados_anteriores->>'valor_total')::numeric,
+                     previsao_entrega = (r.dados_anteriores->>'previsao_entrega')::date,
+                     observacao = r.dados_anteriores->>'observacao',
+                     situacao = @emitida
+                FROM cmp_ordem_revisao r
+               WHERE r.id = @IdRevisao AND o.id = r.id_ordem AND o.situacao = @emAprovacao
+              """, parametros, transacao);
+
+        if (ordem == 0)
+        {
+            await transacao.RollbackAsync();
+            return false;
+        }
+
+        await conexao.ExecuteAsync(NotificarEnvolvidos, new
+        {
+            id = idOrdem!.Value,
+            idUsuario = (long?)idUsuario,
+            titulo = decisao.Aprovada ? "Revisão da OC aprovada" : "Revisão da OC reprovada"
+        }, transacao);
+
+        var detalhes = string.Join(". ", new[]
+        {
+            decisao.IdAprovadorSubstituido is { } substituido ? $"Decidido no lugar do aprovador {substituido}" : null,
+            decisao.Aprovada ? null : "Condições anteriores restauradas",
+            decisao.Justificativa
+        }.Where(d => d is not null));
+
+        await Auditoria.RegistrarAsync(conexao, transacao, Entidade, idOrdem.Value,
+            decisao.Aprovada ? "REVISAO_APROVADA" : "REVISAO_REPROVADA", idUsuario, detalhes.Length == 0 ? null : detalhes);
+        await transacao.CommitAsync();
+        return true;
+    }
+
+    public async Task<IEnumerable<RevisaoPendenteDto>> ListarRevisoesPendentesAsync(long idUsuario)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        return await conexao.QueryAsync<RevisaoPendenteDto>($"""
+            {SqlSolicitacao.Subordinados}
+            SELECT r.id AS id_revisao, o.id AS id_ordem, o.numero, s.titulo, coalesce(fo.nome_fantasia, fo.razao_social) AS fornecedor,
+                   f.nome AS filial, d.nome AS departamento, us.nome AS solicitante, r.valor_anterior, r.valor, r.motivo,
+                   r.id_aprovador, ua.nome AS aprovador, (r.id_aprovador <> @idUsuario) AS como_superior, r.data_envio
+              FROM cmp_ordem_revisao r
+              JOIN cmp_ordem o ON o.id = r.id_ordem
+              JOIN cmp_solicitacao s ON s.id = o.id_solicitacao
+              JOIN cmp_fornecedor fo ON fo.id = o.id_fornecedor
+              JOIN ger_filial f ON f.id = o.id_filial
+              JOIN ger_departamento d ON d.id = o.id_departamento
+              JOIN ger_usuario us ON us.id = r.id_solicitante
+              JOIN ger_usuario ua ON ua.id = r.id_aprovador
+             WHERE r.situacao = @pendente
+               AND r.id_solicitante <> @idUsuario
+               AND (r.id_aprovador = @idUsuario
+                    OR (r.id_aprovador IN (SELECT id FROM subordinados)
+                        AND EXISTS (SELECT 1 FROM cmp_alcada al
+                                     WHERE al.id_usuario = @idUsuario AND al.id_departamento = o.id_departamento
+                                       AND al.id_filial = o.id_filial AND al.ativo AND al.valor_alcada >= r.valor)))
+             ORDER BY r.data_envio
+            """, new { idUsuario, pendente = SituacaoAprovacao.Pendente.ToString() });
     }
 
     public Task<bool> EnviarAsync(long id, char situacaoAtual, string tokenHash, string email, DateTime expiraEm, long idUsuario, string detalhes) =>

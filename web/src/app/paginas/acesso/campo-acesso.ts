@@ -61,7 +61,7 @@ const seguraNativa = typeof CSS !== 'undefined' && CSS.supports('-webkit-text-se
     .cac-espelho { position: absolute; left: 0; top: 0; visibility: hidden; white-space: pre; font: inherit; pointer-events: none; }
     .cac-espelho-oculto { -webkit-text-security: disc; }
     .cac-caixa .cac-regua { position: absolute; left: 0; top: 0; width: auto; min-width: 0; height: auto; padding: 0; border: 0; font: inherit; letter-spacing: inherit; field-sizing: content; visibility: hidden; pointer-events: none; box-shadow: none; transition: none; }
-    .cac-cursor { position: absolute; left: 0; top: calc(50% - 9px); width: 2px; height: 18px; border-radius: 2px; background: var(--acao); opacity: 0; pointer-events: none; transition: transform .18s var(--curva), opacity .25s var(--curva); }
+    .cac-cursor { position: absolute; left: 0; top: calc(50% - 9px); width: 2px; height: 18px; border-radius: 2px; background: var(--acao); opacity: 0; pointer-events: none; transition: transform var(--t-2) var(--curva), opacity var(--t-3) var(--curva); }
     .cac-cursor-visivel { opacity: 1; animation: cac-piscar 1.2s ease-in-out .5s infinite; }
     .cac-cursor-visivel.cac-digitando { animation: none; }
     .cac-olho { position: absolute; right: 6px; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--tinta-2); font-size: 16px; cursor: pointer; transition: background .3s var(--curva), color .3s var(--curva); }

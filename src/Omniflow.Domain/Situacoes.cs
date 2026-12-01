@@ -30,6 +30,7 @@ public static class FinalidadeLinkSenha
 public static class SituacaoOrdem
 {
     public const char Emitida = 'E';
+    public const char EmAprovacao = 'A';
     public const char EnviadaFornecedor = 'F';
     public const char Confirmada = 'C';
     public const char ConfirmadaComDivergencia = 'D';

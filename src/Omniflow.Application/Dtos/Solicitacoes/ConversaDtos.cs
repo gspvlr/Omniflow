@@ -9,6 +9,9 @@ public class MensagemDto
     public DateTime DataCriacao { get; set; }
     public bool Minha { get; set; }
     public List<long> Mencionados { get; set; } = [];
+    public string? AnexoNome { get; set; }
+    public string? AnexoTipo { get; set; }
+    public int? AnexoTamanho { get; set; }
 }
 
 public class ReacaoDto
@@ -30,6 +33,13 @@ public class ParticipanteDto
     public long Id { get; set; }
     public string Nome { get; set; } = "";
     public string Papel { get; set; } = "";
+}
+
+public class AnexoDto
+{
+    public string Nome { get; set; } = "";
+    public string Tipo { get; set; } = "";
+    public byte[] Conteudo { get; set; } = [];
 }
 
 public record ConversaDto(IEnumerable<ParticipanteDto> Participantes, IEnumerable<MensagemDto> Mensagens, IEnumerable<ReacaoDto> Reacoes);

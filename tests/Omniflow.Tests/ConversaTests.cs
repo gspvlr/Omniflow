@@ -88,6 +88,41 @@ public class ConversaTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NotFound, (await bruno.PostAsJsonAsync($"/solicitacoes/{id}/conversa/999999/reacao", new { emoji = "👍" })).StatusCode);
     }
 
+    private static MultipartFormDataContent Anexo(string nome, byte[] conteudo, string? texto = null)
+    {
+        var corpo = new MultipartFormDataContent { { new ByteArrayContent(conteudo), "arquivo", nome } };
+        if (texto is not null) corpo.Add(new StringContent(texto), "texto");
+        return corpo;
+    }
+
+    [Fact]
+    public async Task Anexo_vai_sem_texto_e_so_quem_participa_baixa()
+    {
+        var ana = await api.ClienteAsync("ana");
+        var bruno = await api.ClienteAsync("bruno");
+        var id = await Cenario.CriarEnviadaAsync(ana);
+        var conteudo = new byte[] { 37, 80, 68, 70, 45, 49, 46, 52 };
+
+        var envio = await ana.PostAsync($"/solicitacoes/{id}/conversa/anexo", Anexo("Orçamento.PDF", conteudo));
+        Assert.Equal(HttpStatusCode.Created, envio.StatusCode);
+        var idMensagem = (await envio.JsonAsync()).GetProperty("id").GetInt64();
+
+        var mensagem = (await (await bruno.GetAsync($"/solicitacoes/{id}/conversa")).JsonAsync()).GetProperty("mensagens").EnumerateArray().Single();
+        Assert.Equal("Orçamento.PDF", mensagem.GetProperty("anexoNome").GetString());
+        Assert.Equal("application/pdf", mensagem.GetProperty("anexoTipo").GetString());
+        Assert.Equal(conteudo.Length, mensagem.GetProperty("anexoTamanho").GetInt32());
+
+        var baixado = await bruno.GetAsync($"/solicitacoes/{id}/conversa/{idMensagem}/anexo");
+        Assert.Equal("application/pdf", baixado.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(conteudo, await baixado.Content.ReadAsByteArrayAsync());
+
+        var carla = await api.ClienteAsync("carla");
+        Assert.Equal(HttpStatusCode.NotFound, (await carla.GetAsync($"/solicitacoes/{id}/conversa/{idMensagem}/anexo")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await carla.PostAsync($"/solicitacoes/{id}/conversa/anexo", Anexo("a.pdf", conteudo))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await ana.PostAsync($"/solicitacoes/{id}/conversa/anexo", Anexo("pagina.html", conteudo, "veja"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await ana.PostAsync($"/solicitacoes/{id}/conversa/anexo", Anexo("vazio.pdf", []))).StatusCode);
+    }
+
     [Fact]
     public async Task Mensagem_vazia_e_recusada()
     {

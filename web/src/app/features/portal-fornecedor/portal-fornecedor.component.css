@@ -35,7 +35,7 @@
 .ptl-tabela th { position: sticky; top: 0; z-index: 1; padding: 10px 12px; background: var(--superficie-solida); border-bottom: 1px solid var(--borda); font-size: 12.5px; font-weight: 500; color: var(--tinta-2); text-align: left; white-space: nowrap; }
 .ptl-tabela td { padding: 10px 12px; border-bottom: 1px solid var(--borda); vertical-align: middle; }
 .ptl-tabela tbody tr:last-child td { border-bottom: 0; }
-.ptl-tabela tbody tr { transition: background .15s var(--curva); }
+.ptl-tabela tbody tr { transition: background var(--t-2) var(--curva); }
 .ptl-tabela tbody tr:hover { background: var(--hover); }
 .ptl-c-seq { width: 44px; color: var(--tinta-2); font-size: 13.5px; }
 .ptl-c-item { min-width: 200px; }

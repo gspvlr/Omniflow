@@ -35,7 +35,7 @@ public class ConversasRepository(NpgsqlDataSource dataSource) : IConversasReposi
     {
         await using var conexao = await dataSource.OpenConnectionAsync();
         return await conexao.QueryAsync<MensagemDto>("""
-            SELECT m.id, m.id_usuario, u.nome AS autor, m.texto, m.data_criacao
+            SELECT m.id, m.id_usuario, u.nome AS autor, m.texto, m.data_criacao, m.anexo_nome, m.anexo_tipo, m.anexo_tamanho
               FROM cmp_solicitacao_mensagem m
               JOIN ger_usuario u ON u.id = m.id_usuario
              WHERE m.id_solicitacao = @idSolicitacao AND m.id > @depois
@@ -89,15 +89,15 @@ public class ConversasRepository(NpgsqlDataSource dataSource) : IConversasReposi
         return true;
     }
 
-    public async Task<long> EnviarAsync(long idSolicitacao, long idUsuario, string texto, IReadOnlyCollection<long> mencionados)
+    public async Task<long> EnviarAsync(long idSolicitacao, long idUsuario, string texto, IReadOnlyCollection<long> mencionados, AnexoDto? anexo = null)
     {
         await using var conexao = await dataSource.OpenConnectionAsync();
         await using var transacao = await conexao.BeginTransactionAsync();
         var id = await conexao.ExecuteScalarAsync<long>("""
-            INSERT INTO cmp_solicitacao_mensagem (id_solicitacao, id_usuario, texto)
-            VALUES (@idSolicitacao, @idUsuario, @texto)
+            INSERT INTO cmp_solicitacao_mensagem (id_solicitacao, id_usuario, texto, anexo_nome, anexo_tipo, anexo_tamanho, anexo)
+            VALUES (@idSolicitacao, @idUsuario, @texto, @nome, @tipo, @tamanho, @conteudo)
             RETURNING id
-            """, new { idSolicitacao, idUsuario, texto }, transacao);
+            """, new { idSolicitacao, idUsuario, texto, nome = anexo?.Nome, tipo = anexo?.Tipo, tamanho = anexo?.Conteudo.Length, conteudo = anexo?.Conteudo }, transacao);
         if (mencionados.Count > 0)
             await conexao.ExecuteAsync($"""
                 WITH {Envolvidos}
@@ -109,6 +109,16 @@ public class ConversasRepository(NpgsqlDataSource dataSource) : IConversasReposi
         await MarcarAsync(conexao, transacao, idSolicitacao, idUsuario, id);
         await transacao.CommitAsync();
         return id;
+    }
+
+    public async Task<AnexoDto?> ObterAnexoAsync(long idSolicitacao, long idMensagem)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        return await conexao.QuerySingleOrDefaultAsync<AnexoDto>("""
+            SELECT anexo_nome AS nome, anexo_tipo AS tipo, anexo AS conteudo
+              FROM cmp_solicitacao_mensagem
+             WHERE id = @idMensagem AND id_solicitacao = @idSolicitacao AND anexo IS NOT NULL
+            """, new { idMensagem, idSolicitacao });
     }
 
     public async Task MarcarLidasAsync(long idSolicitacao, long idUsuario, long ateId)

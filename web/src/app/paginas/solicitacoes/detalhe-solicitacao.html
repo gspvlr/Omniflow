@@ -215,24 +215,7 @@
           }
           @case ('historico') {
             <div class="dts-aba-conteudo">
-            @for (g of grupos(); track g.rotulo) {
-              <div class="dts-dia"><span>{{ g.rotulo }}</span></div>
-              <ol class="dts-tempo">
-                @for (h of g.itens; track $index) {
-                  <li>
-                    <span class="dts-tempo-ponto" aria-hidden="true"></span>
-                    <span class="dts-tempo-corpo">
-                      <b>{{ rotuloAcao()(h.acao) }}</b>
-                      <span>{{ h.usuario || 'Sistema' }}</span>
-                      @if (mostraDetalhe()(h.acao) && h.detalhes) { <span class="dts-tempo-detalhe">{{ h.detalhes }}</span> }
-                    </span>
-                    <time class="num">{{ h.dataHora | date: 'HH:mm' }}</time>
-                  </li>
-                }
-              </ol>
-            } @empty {
-              <p class="dts-vazio">Sem movimentações ainda.</p>
-            }
+            <of-linha-tempo [itens]="eventos()" />
             </div>
           }
         }

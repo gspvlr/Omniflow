@@ -26,7 +26,7 @@ interface Dica {
     </div>
   `,
   styles: `
-    .dic { position: fixed; z-index: 3000; top: 0; left: 0; max-width: 300px; display: flex; align-items: flex-start; gap: 10px; padding: 7px 11px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); font: 500 12.5px/1.5 var(--fonte); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(6px) scale(.97); transform-origin: var(--ax, 50%) 0; transition: opacity .16s ease, transform .22s cubic-bezier(.2, .9, .3, 1.2); }
+    .dic { position: fixed; z-index: 3000; top: 0; left: 0; max-width: 300px; display: flex; align-items: flex-start; gap: 10px; padding: 7px 11px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); font: 500 12.5px/1.5 var(--fonte); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(6px) scale(.97); transform-origin: var(--ax, 50%) 0; transition: opacity var(--t-2) ease, transform var(--t-3) cubic-bezier(.2, .9, .3, 1.2); }
     .dic-acima { transform: translateY(-6px) scale(.97); transform-origin: var(--ax, 50%) 100%; }
     .dic-visivel { opacity: 1; transform: none; }
     .dic-rica { padding: 11px 13px; border-radius: 13px; }
@@ -38,7 +38,7 @@ interface Dica {
     .dic-mes { display: block; padding: 1px 0; background: var(--primario); color: var(--primario-texto); font-size: 11px; font-weight: 700; letter-spacing: .06em; }
     .dic-dia { display: block; padding: 2px 0 3px; color: var(--tinta); font-size: 17px; font-weight: 700; }
     @keyframes dic-folha { from { transform: perspective(200px) rotateX(-70deg); opacity: 0; } to { transform: none; opacity: 1; } }
-    @media (prefers-reduced-motion: reduce) { .dic, .dic-acima { transform: none; transition: opacity .12s; } .dic-folha { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .dic, .dic-acima { transform: none; transition: opacity var(--t-1); } .dic-folha { animation: none; } }
   `,
 })
 export class Interacoes {
@@ -76,8 +76,8 @@ export class Interacoes {
     const caixa = el.getBoundingClientRect();
     const escala = caixa.width > 260 || caixa.height > 72 ? 0.985 : 0.96;
     const entrada = el.animate([{ scale: '1', filter: 'brightness(1)' }, { scale: String(escala), filter: 'brightness(.96)' }], {
-      duration: 110,
-      easing: 'cubic-bezier(.2, .8, .3, 1)',
+      duration: 150,
+      easing: 'cubic-bezier(.32, .32, .2, 1)',
       fill: 'forwards',
     });
     const soltar = () => {
@@ -85,8 +85,8 @@ export class Interacoes {
       removeEventListener('pointercancel', soltar);
       entrada.cancel();
       el.animate([{ scale: String(escala), filter: 'brightness(.96)' }, { scale: '1', filter: 'brightness(1)' }], {
-        duration: 220,
-        easing: 'cubic-bezier(.2, .9, .3, 1.25)',
+        duration: 320,
+        easing: 'cubic-bezier(.3, .8, .3, 1.1)',
       });
     };
     addEventListener('pointerup', soltar);

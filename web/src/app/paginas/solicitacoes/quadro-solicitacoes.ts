@@ -76,7 +76,7 @@ const POR_COLUNA = 20;
     :host { position: relative; flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--borda); }
     .qdr { flex: 1; min-width: 0; display: flex; gap: 12px; padding: 14px 16px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
     .qdr::-webkit-scrollbar { display: none; }
-    .qdr-seta { position: absolute; z-index: 3; top: 50%; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--borda-forte); border-radius: 50%; background: var(--superficie-elevada); color: var(--acao); font-size: 17px; box-shadow: var(--sombra-elevada); cursor: pointer; translate: 0 -50%; animation: qdr-seta .2s ease-out; transition: background .15s ease, border-color .15s ease, scale .15s ease; }
+    .qdr-seta { position: absolute; z-index: 3; top: 50%; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--borda-forte); border-radius: 50%; background: var(--superficie-elevada); color: var(--acao); font-size: 17px; box-shadow: var(--sombra-elevada); cursor: pointer; translate: 0 -50%; animation: qdr-seta var(--t-3) ease-out; transition: background var(--t-2) ease, border-color var(--t-2) ease, scale var(--t-2) ease; }
     .qdr-seta:hover { border-color: var(--acao); background: var(--ciano-fundo); scale: 1.06; }
     .qdr-seta-esq { left: 8px; }
     .qdr-seta-dir { right: 8px; }
@@ -86,7 +86,7 @@ const POR_COLUNA = 20;
     .qdr-n { min-width: 26px; padding: 1px 8px; border-radius: 999px; font-size: 13px; text-align: center; color: var(--tinta-2); }
     .qdr-n-cheia { background: color-mix(in srgb, var(--etapa) 30%, var(--superficie-solida)); color: var(--tinta); font-weight: 700; }
     .qdr-corpo { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 2px 2px 4px; overflow-y: auto; scrollbar-width: thin; }
-    .qdr-card { flex: none; display: flex; flex-direction: column; padding: 10px 11px; border: 1px solid var(--borda); border-radius: 11px; background: var(--superficie-elevada); box-shadow: 0 1px 2px rgba(0, 0, 0, .05); cursor: pointer; outline: none; animation: qdr-entrar .22s ease-out backwards; transition: border-color .18s ease, box-shadow .18s ease, translate .18s ease; }
+    .qdr-card { flex: none; display: flex; flex-direction: column; padding: 10px 11px; border: 1px solid var(--borda); border-radius: 11px; background: var(--superficie-elevada); box-shadow: 0 1px 2px rgba(0, 0, 0, .05); cursor: pointer; outline: none; animation: qdr-entrar var(--t-3) ease-out backwards; transition: border-color var(--t-2) ease, box-shadow var(--t-2) ease, translate var(--t-2) ease; }
     .qdr-card:hover, .qdr-card:focus-visible { border-color: color-mix(in srgb, var(--etapa) 55%, var(--borda-forte)); box-shadow: 0 10px 22px -14px rgba(0, 0, 0, .5); translate: 0 -2px; }
     .qdr-card:focus-visible { outline: 2px solid color-mix(in srgb, var(--acao) 45%, transparent); outline-offset: 2px; }
     .qdr-aviso { display: flex; align-items: center; gap: 6px; margin: -10px -11px 8px; padding: 6px 11px; border-radius: 10px 10px 0 0; font-size: 13.5px; font-weight: 650; }
@@ -95,7 +95,7 @@ const POR_COLUNA = 20;
     .qdr-aviso-acao { background: var(--ciano-fundo); color: var(--acao); }
     .qdr-card-topo { display: flex; align-items: center; gap: 8px; min-height: 24px; }
     .qdr-numero { font-size: 13px; font-weight: 700; color: var(--tinta-2); }
-    .qdr-chat { height: 24px; min-width: 24px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin-left: auto; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: var(--tinta-2); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; opacity: 0; transition: opacity .18s ease, background .18s ease, color .18s ease; }
+    .qdr-chat { height: 24px; min-width: 24px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin-left: auto; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: var(--tinta-2); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; opacity: 0; transition: opacity var(--t-2) ease, background var(--t-2) ease, color var(--t-2) ease; }
     .qdr-card:hover .qdr-chat, .qdr-card:focus-within .qdr-chat, .qdr-chat-novas { opacity: 1; }
     .qdr-chat:hover { background: var(--ciano-fundo); color: var(--acao); }
     .qdr-chat-novas { background: var(--primario); color: var(--primario-texto); }
@@ -109,7 +109,7 @@ const POR_COLUNA = 20;
     .qdr-prioridade { padding: 1px 6px; border-radius: 4px; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: var(--atencao-fundo); color: var(--atencao); }
     .qdr-urgente { background: var(--erro-fundo); color: var(--erro); }
     .qdr-vazia { padding: 18px 8px; text-align: center; font-size: 13.5px; color: var(--tinta-2); opacity: .75; }
-    .qdr-mais { flex: none; height: 32px; border: 0; border-radius: 8px; background: var(--superficie-solida); color: var(--acao); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background .18s ease; }
+    .qdr-mais { flex: none; height: 32px; border: 0; border-radius: 8px; background: var(--superficie-solida); color: var(--acao); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background var(--t-2) ease; }
     .qdr-mais:hover { background: var(--ciano-fundo); }
     @keyframes qdr-entrar { from { opacity: 0; transform: translateY(6px); } }
     @keyframes qdr-seta { from { opacity: 0; scale: .8; } }

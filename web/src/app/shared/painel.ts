@@ -32,15 +32,15 @@ import { Icone } from './icone';
     :host-context(.dark) .pnl { background: #1E262D; --superficie-solida: #252E36; --superficie-elevada: #29333B; --neutro-fundo: #2D3841; --campo-fundo: #222B32; }
     .pnl:has(.pnl[open]) { transform: translateX(-36px); }
     .pnl-cheio:has(.pnl[open]) { transform: none; }
-    .pnl.pnl-saindo { animation: pnl-sair .22s ease-in forwards; }
+    .pnl.pnl-saindo { animation: pnl-sair var(--t-3) ease-in forwards; }
     .pnl::backdrop { background: rgba(10, 14, 18, .38); animation: pnl-fundo .3s ease; }
-    .pnl.pnl-saindo::backdrop { animation: pnl-fundo-sair .22s ease-in forwards; }
+    .pnl.pnl-saindo::backdrop { animation: pnl-fundo-sair var(--t-3) ease-in forwards; }
     .pnl-cheio { width: calc(100vw / var(--zoom, 1)); }
     .pnl-corpo { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 18px 22px; }
     .pnl-borda { position: absolute; top: 18px; left: -52px; display: flex; flex-direction: column; gap: 8px; }
     .pnl-cheio .pnl-borda { left: 16px; z-index: 2; }
     .pnl-cheio .pnl-corpo { padding-left: 70px; }
-    .pnl-acao { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--borda-forte); border-radius: 50%; background: var(--superficie-elevada); color: var(--tinta-2); font-size: 16px; cursor: pointer; box-shadow: 0 2px 8px rgba(10, 14, 18, .12); transition: background .2s var(--curva), color .2s var(--curva), border-color .2s var(--curva), transform .12s var(--curva); }
+    .pnl-acao { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--borda-forte); border-radius: 50%; background: var(--superficie-elevada); color: var(--tinta-2); font-size: 16px; cursor: pointer; box-shadow: 0 2px 8px rgba(10, 14, 18, .12); transition: background var(--t-3) var(--curva), color var(--t-3) var(--curva), border-color var(--t-3) var(--curva), transform var(--t-1) var(--curva); }
     .pnl-acao:hover { background: var(--ciano-fundo); border-color: var(--acao); color: var(--acao); }
     @keyframes pnl-entrar { from { transform: translateX(48px); opacity: 0; } to { transform: none; opacity: 1; } }
     @keyframes pnl-sair { to { transform: translateX(40px); opacity: 0; } }

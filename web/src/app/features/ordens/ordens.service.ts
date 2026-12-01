@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { API } from '../../core/auth';
 import { numeroOc, numeroSc } from '../../shared/situacoes';
 
-export type TomSituacaoOrdem = 'draft' | 'sent' | 'answered' | 'received' | 'warning' | 'cancelled';
+export type TomSituacaoOrdem = 'draft' | 'approval' | 'sent' | 'answered' | 'received' | 'warning' | 'cancelled';
 
 export type StatusRespostaItem = 'confirmado' | 'aguardando' | 'divergente';
 
@@ -111,6 +111,18 @@ export interface OrdemCompleta extends OrdemDetalheApi {
   dataResposta: string | null;
   dataRecebimento: string | null;
   recebidoPor: string | null;
+  revisaoSituacao: 'P' | 'A' | 'R' | null;
+  revisaoAprovador: string | null;
+  revisaoMotivo: string | null;
+  revisaoValorAnterior: number | null;
+  revisaoJustificativa: string | null;
+  revisaoDataEnvio: string | null;
+}
+
+export interface AprovadorElegivel {
+  idUsuario: number;
+  nome: string;
+  valorAlcada: number;
 }
 
 export interface HistoricoOrdem {
@@ -136,6 +148,8 @@ export interface DadosOrdem {
   valorFrete: number;
   previsaoEntrega: string | null;
   observacao: string | null;
+  idAprovador?: number | null;
+  motivoRevisao?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -169,6 +183,10 @@ export class OrdensService {
 
   editar(id: number, dados: DadosOrdem): Promise<void> {
     return firstValueFrom(this.http.put<void>(`${API}/ordens/${id}`, dados));
+  }
+
+  aprovadores(id: number, valor: number): Promise<AprovadorElegivel[]> {
+    return firstValueFrom(this.http.get<AprovadorElegivel[]>(`${API}/ordens/${id}/aprovadores-elegiveis`, { params: { valor } }));
   }
 
   receber(id: number): Promise<void> {
@@ -211,6 +229,8 @@ export class OrdensService {
 
   private mapearSituacao(situacao: string): { statusRotulo: string; tom: TomSituacaoOrdem } {
     switch (situacao) {
+      case 'A':
+        return { statusRotulo: 'Em aprovação', tom: 'approval' };
       case 'F':
         return { statusRotulo: 'Enviada', tom: 'sent' };
       case 'C':

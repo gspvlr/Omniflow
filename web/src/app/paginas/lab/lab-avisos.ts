@@ -53,7 +53,7 @@ const exemplos: Aviso[] = [
     .lab-topo { display: flex; flex-direction: column; gap: 4px; }
     .lab-sub { color: var(--tinta-2); }
     .lab-modelos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-    .lab-modelo { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 16px; border: 1px solid var(--borda); border-radius: 12px; background: var(--superficie-solida); color: var(--tinta); font: inherit; text-align: left; cursor: pointer; transition: border-color .25s var(--curva), box-shadow .25s var(--curva); }
+    .lab-modelo { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 16px; border: 1px solid var(--borda); border-radius: 12px; background: var(--superficie-solida); color: var(--tinta); font: inherit; text-align: left; cursor: pointer; transition: border-color var(--t-3) var(--curva), box-shadow var(--t-3) var(--curva); }
     .lab-modelo:hover { border-color: var(--borda-forte); }
     .lab-ativo, .lab-ativo:hover { border-color: var(--acao); box-shadow: 0 0 0 3px var(--ciano-fundo); }
     .lab-nome { font-weight: 600; }

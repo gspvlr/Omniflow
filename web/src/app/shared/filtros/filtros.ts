@@ -57,7 +57,7 @@ export function noPeriodo(data: string | null | undefined, periodo: Periodo | nu
   `,
   styles: `
     :host { flex: 1 1 260px; max-width: 420px; min-width: 0; }
-    .fbu { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--superficie-solida); transition: border-color .2s var(--curva), box-shadow .2s var(--curva); }
+    .fbu { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--superficie-solida); transition: border-color var(--t-3) var(--curva), box-shadow var(--t-3) var(--curva); }
     .fbu:focus-within { border-color: var(--acao); box-shadow: 0 0 0 3px var(--ciano-fundo); }
     .fbu svg { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--tinta-2); stroke-width: 2; stroke-linecap: round; }
     .fbu input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--tinta); font: inherit; }
@@ -99,7 +99,7 @@ export class FiltroBusca {
   `,
   styles: `
     :host(.fch-oculto) { display: none; }
-    .fch { position: relative; display: inline-flex; align-items: center; height: 38px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--superficie-solida); transition: border-color .15s var(--curva), background .15s var(--curva), box-shadow .15s var(--curva); }
+    .fch { position: relative; display: inline-flex; align-items: center; height: 38px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--superficie-solida); transition: border-color var(--t-2) var(--curva), background var(--t-2) var(--curva), box-shadow var(--t-2) var(--curva); }
     .fch:hover { border-color: var(--tinta-2); }
     .fch-aberto { border-color: var(--acao); box-shadow: 0 0 0 3px var(--ciano-fundo); }
     .fch-ativo { border-color: color-mix(in srgb, var(--acao) 55%, var(--borda)); background: var(--ciano-fundo); }
@@ -111,7 +111,7 @@ export class FiltroBusca {
     .fch-cab strong { font-size: 13.5px; font-weight: 600; }
     .fch-ico { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--ciano-fundo); color: var(--acao); font-size: 14px; }
     .fch-valor { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .fch-seta { width: 14px; height: 14px; flex: none; fill: none; stroke: var(--tinta-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: rotate .2s var(--curva); }
+    .fch-seta { width: 14px; height: 14px; flex: none; fill: none; stroke: var(--tinta-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: rotate var(--t-3) var(--curva); }
     .fch-aberto .fch-seta { rotate: 180deg; }
     .fch-limpar { display: grid; place-items: center; height: 100%; padding: 0 9px 0 2px; border: 0; background: transparent; color: var(--acao); cursor: pointer; }
     .fch-limpar svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
@@ -229,7 +229,7 @@ export class FiltroChip {
     :host { display: contents; }
     .bfl { display: contents; }
     .bfl-ancora { position: relative; display: inline-flex; }
-    .bfl-botao { position: relative; height: 38px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--superficie-solida); color: var(--tinta); font: inherit; cursor: pointer; transition: border-color .15s var(--curva), color .15s var(--curva), box-shadow .15s var(--curva); }
+    .bfl-botao { position: relative; height: 38px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--superficie-solida); color: var(--tinta); font: inherit; cursor: pointer; transition: border-color var(--t-2) var(--curva), color var(--t-2) var(--curva), box-shadow var(--t-2) var(--curva); }
     .bfl-botao of-icone { font-size: 14px; color: var(--tinta-2); }
     .bfl-botao:hover { border-color: var(--tinta-2); }
     .bfl-botao[aria-expanded="true"] { border-color: var(--acao); box-shadow: 0 0 0 3px var(--ciano-fundo); }
@@ -240,9 +240,9 @@ export class FiltroChip {
     .bfl-menu { position: absolute; z-index: 41; top: calc(100% + 6px); right: 0; width: 320px; max-width: calc(100vw - 32px); max-height: min(500px, 70vh); overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: 8px; border: 1px solid var(--borda-forte); border-radius: 12px; background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); scrollbar-width: thin; }
     .bfl-secao { display: flex; align-items: center; gap: 10px; padding: 8px 6px 4px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--tinta-2); }
     .bfl-secao::after { content: ""; flex: 1; height: 1px; background: var(--borda); }
-    .bfl-linha { display: flex; align-items: center; gap: 4px; border-radius: 8px; transition: background .15s var(--curva); }
+    .bfl-linha { display: flex; align-items: center; gap: 4px; border-radius: 8px; transition: background var(--t-2) var(--curva); }
     .bfl-linha:hover { background: var(--hover); }
-    .bfl-grupo { display: flex; flex-direction: column; gap: 2px; border-radius: 10px; transition: background .2s var(--curva); }
+    .bfl-grupo { display: flex; flex-direction: column; gap: 2px; border-radius: 10px; transition: background var(--t-3) var(--curva); }
     .bfl-alvo { background: color-mix(in srgb, var(--ciano-fundo) 60%, transparent); }
     .bfl-alvo .bfl-secao::after { background: var(--acao); }
     .bfl-alvo .bfl-vazio { border-color: var(--acao); color: var(--acao); }
@@ -259,15 +259,15 @@ export class FiltroChip {
     .bfl-texto small { font-size: 12px; color: var(--tinta-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .bfl-texto .bfl-valor { color: var(--acao); font-weight: 600; }
     .bfl-seta { flex: none; font-size: 14px; color: var(--tinta-2); }
-    .bfl-fixar { width: 28px; height: 28px; flex: none; display: grid; place-items: center; margin-right: 4px; border: 1px solid var(--borda-forte); border-radius: 7px; background: var(--superficie-solida); color: var(--tinta-2); font-size: 13px; cursor: pointer; transition: border-color .15s var(--curva), color .15s var(--curva), background .15s var(--curva); }
+    .bfl-fixar { width: 28px; height: 28px; flex: none; display: grid; place-items: center; margin-right: 4px; border: 1px solid var(--borda-forte); border-radius: 7px; background: var(--superficie-solida); color: var(--tinta-2); font-size: 13px; cursor: pointer; transition: border-color var(--t-2) var(--curva), color var(--t-2) var(--curva), background var(--t-2) var(--curva); }
     .bfl-fixar:hover { border-color: var(--acao); color: var(--acao); }
     .bfl-fixado:hover { border-color: var(--erro); background: var(--erro-fundo); color: var(--erro); }
     .bfl-vazio { margin: 2px; padding: 10px; border: 1px dashed var(--borda-forte); border-radius: 8px; font-size: 12px; text-align: center; color: var(--tinta-2); }
     .bfl-rodape { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--borda); }
-    .bfl-acao { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta-2); font: inherit; font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; transition: background .15s var(--curva), color .15s var(--curva); }
+    .bfl-acao { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta-2); font: inherit; font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; transition: background var(--t-2) var(--curva), color var(--t-2) var(--curva); }
     .bfl-acao:hover { background: var(--hover); color: var(--tinta); }
     .bfl-acao-on { color: var(--acao); font-weight: 600; }
-    .bfl-limpar { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--tinta-2); font: inherit; font-size: 14.5px; cursor: pointer; transition: color .15s var(--curva), background .15s var(--curva); }
+    .bfl-limpar { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--tinta-2); font: inherit; font-size: 14.5px; cursor: pointer; transition: color var(--t-2) var(--curva), background var(--t-2) var(--curva); }
     .bfl-limpar:hover { color: var(--erro); background: var(--erro-fundo); }
     @media (max-width: 700px) { .bfl-menu { position: fixed; left: 16px; right: 16px; top: auto; bottom: 16px; width: auto; } }
   `,
@@ -431,7 +431,7 @@ export class BarraFiltros {
   `,
   styles: `
     .fop { display: flex; flex-direction: column; gap: 6px; }
-    .fop-busca { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border: 1px solid var(--borda-forte); border-radius: 8px; background: var(--campo-fundo); color: var(--tinta-2); transition: border-color .15s var(--curva); }
+    .fop-busca { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border: 1px solid var(--borda-forte); border-radius: 8px; background: var(--campo-fundo); color: var(--tinta-2); transition: border-color var(--t-2) var(--curva); }
     .fop-busca:focus-within { border-color: var(--acao); }
     .fop-busca of-icone { font-size: 14px; flex: none; }
     .fop-busca input { flex: 1; min-width: 0; border: 0; background: none; color: var(--tinta); font: inherit; font-size: 13.5px; outline: none; }
@@ -439,10 +439,10 @@ export class BarraFiltros {
     .fop-acoes button { border: 0; background: transparent; color: var(--acao); font: inherit; font-weight: 600; cursor: pointer; padding: 0; }
     .fop-acoes span { margin-left: auto; }
     .fop-lista { max-height: min(300px, 45vh); overflow-y: auto; display: flex; flex-direction: column; gap: 1px; scrollbar-width: thin; }
-    .fop-opcao { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; transition: background .15s var(--curva); }
+    .fop-opcao { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; transition: background var(--t-2) var(--curva); }
     .fop-opcao:hover, .fop-opcao:focus-visible { background: var(--hover); outline: none; }
     .fop-on { color: var(--acao); font-weight: 600; }
-    .fop-caixa { width: 18px; height: 18px; flex: none; display: grid; place-items: center; border: 1.5px solid var(--borda-forte); border-radius: 5px; background: var(--superficie-solida); font-size: 12px; transition: background .15s var(--curva), border-color .15s var(--curva); }
+    .fop-caixa { width: 18px; height: 18px; flex: none; display: grid; place-items: center; border: 1.5px solid var(--borda-forte); border-radius: 5px; background: var(--superficie-solida); font-size: 12px; transition: background var(--t-2) var(--curva), border-color var(--t-2) var(--curva); }
     .fop-on .fop-caixa { border-color: var(--primario); background: var(--primario); color: var(--primario-texto); }
     .fop-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .fop-vazio { padding: 10px 8px; font-size: 13px; color: var(--tinta-2); }
@@ -484,7 +484,7 @@ export class FiltroOpcoes {
   styles: `
     .fpe { display: flex; flex-direction: column; gap: 10px; }
     .fpe-atalhos { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-    .fpe-atalhos button { padding: 8px 10px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--tinta); font: inherit; text-align: left; cursor: pointer; transition: background .15s var(--curva); }
+    .fpe-atalhos button { padding: 8px 10px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--tinta); font: inherit; text-align: left; cursor: pointer; transition: background var(--t-2) var(--curva); }
     .fpe-atalhos button:hover { background: var(--hover); }
     .fpe-atalhos .fpe-ativo { background: var(--ciano-fundo); color: var(--acao); font-weight: 600; }
     .fpe-livre { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 10px; border-top: 1px solid var(--borda); }
