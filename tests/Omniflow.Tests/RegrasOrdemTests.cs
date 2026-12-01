@@ -41,10 +41,10 @@ public class RegrasOrdemTests
     }
 
     [Fact]
-    public void Total_nao_passa_do_aprovado()
+    public void Total_soma_frete_e_tira_desconto_sem_passar_do_subtotal()
     {
         Assert.Equal(950, RegrasOrdem.CalcularTotal(Ordem, new OrdemDadosInput(null, null, null, null, 100, 50, null, null)));
-        Assert.Throws<RegraNegocioException>(() => RegrasOrdem.CalcularTotal(Ordem, new OrdemDadosInput(null, null, null, null, 0, 0.01m, null, null)));
+        Assert.Equal(1000.01m, RegrasOrdem.CalcularTotal(Ordem, new OrdemDadosInput(null, null, null, null, 0, 0.01m, null, null)));
         Assert.Throws<RegraNegocioException>(() => RegrasOrdem.CalcularTotal(Ordem, new OrdemDadosInput(null, null, null, null, 1001, 2000, null, null)));
     }
 

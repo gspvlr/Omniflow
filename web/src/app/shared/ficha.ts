@@ -125,13 +125,13 @@ function montar(tipo: TipoFicha, d: Record<string, any>): DadosFicha {
   `,
   styles: `
     :host { display: inline-block; max-width: 100%; vertical-align: bottom; }
-    .fch-gatilho { display: block; max-width: calc(100% + 10px); margin: -2px -5px -4px; padding: 2px 5px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted var(--borda-forte); text-underline-offset: 4px; transition: background .15s var(--curva), color .15s var(--curva); }
+    .fch-gatilho { display: block; max-width: calc(100% + 10px); margin: -2px -5px -4px; padding: 2px 5px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted var(--borda-forte); text-underline-offset: 4px; transition: background var(--t-2) var(--curva), color var(--t-2) var(--curva); }
     .fch-gatilho:hover, .fch-gatilho:focus-visible { background: var(--ciano-fundo); color: var(--acao); }
     .fch { inset: auto; width: 320px; max-height: min(520px, 80vh); margin: 8px 0; padding: 14px 16px; border: 1px solid var(--borda-forte); border-radius: 14px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); overflow-y: auto; scrollbar-width: thin; position-area: bottom span-right; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline; }
     .fch:popover-open { display: flex; flex-direction: column; gap: 12px; animation: fch-entrar var(--dur-pop) var(--curva) var(--atraso) backwards; }
     @supports not (position-area: bottom) { .fch { inset: 0; margin: auto; height: fit-content; } }
     .fch-topo { display: flex; align-items: center; gap: 12px; }
-    .fch-voltar { width: 30px; height: 30px; flex: none; display: grid; place-items: center; margin-right: -4px; border: 1px solid var(--borda-forte); border-radius: 50%; background: transparent; color: var(--tinta-2); font-size: 14px; cursor: pointer; transition: background .15s var(--curva), color .15s var(--curva), border-color .15s var(--curva); }
+    .fch-voltar { width: 30px; height: 30px; flex: none; display: grid; place-items: center; margin-right: -4px; border: 1px solid var(--borda-forte); border-radius: 50%; background: transparent; color: var(--tinta-2); font-size: 14px; cursor: pointer; transition: background var(--t-2) var(--curva), color var(--t-2) var(--curva), border-color var(--t-2) var(--curva); }
     .fch-voltar:hover { border-color: var(--acao); background: var(--ciano-fundo); color: var(--acao); }
     .fch-avatar { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; object-fit: cover; background: var(--ciano-fundo); color: var(--acao); font-size: 19px; }
     .fch-iniciais { font-size: 15.5px; font-weight: 700; }
@@ -143,12 +143,12 @@ function montar(tipo: TipoFicha, d: Record<string, any>): DadosFicha {
     .fch-linhas dt { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--neutro-fundo); color: var(--acao); font-size: 14px; }
     .fch-linhas dd { min-width: 0; margin: 0; display: flex; flex-direction: column; align-items: flex-start; line-height: 1.3; font-size: 14.5px; font-weight: 500; overflow-wrap: anywhere; }
     .fch-linhas small, .fch-equipe > small { font-size: 12.5px; font-weight: 400; color: var(--tinta-2); }
-    .fch-ir { display: inline-flex; align-items: center; gap: 4px; margin: 0 -5px; padding: 1px 5px; border: 0; border-radius: 6px; background: transparent; color: var(--acao); font: inherit; font-weight: 600; text-align: left; cursor: pointer; transition: background .15s var(--curva); }
+    .fch-ir { display: inline-flex; align-items: center; gap: 4px; margin: 0 -5px; padding: 1px 5px; border: 0; border-radius: 6px; background: transparent; color: var(--acao); font: inherit; font-weight: 600; text-align: left; cursor: pointer; transition: background var(--t-2) var(--curva); }
     .fch-ir:hover { background: var(--ciano-fundo); }
     .fch-ir of-icone { font-size: 12px; }
     .fch-equipe { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px solid var(--borda); }
     .fch-equipe ul { display: flex; flex-direction: column; gap: 2px; margin: 0 -6px; padding: 0; list-style: none; }
-    .fch-equipe button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta); font: inherit; cursor: pointer; transition: background .15s var(--curva); }
+    .fch-equipe button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta); font: inherit; cursor: pointer; transition: background var(--t-2) var(--curva); }
     .fch-equipe button:hover { background: var(--hover); }
     .fch-equipe button > of-icone { font-size: 12px; color: var(--tinta-2); }
     .fch-equipe strong { font-size: 14.5px; font-weight: 600; }

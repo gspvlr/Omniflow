@@ -167,9 +167,9 @@ async function baixarPdf(dados: Exportacao, usuario: string): Promise<void> {
     .exp-fora { position: fixed; inset: 0; z-index: 40; }
     .exp-menu { position: absolute; z-index: 41; top: calc(100% + 6px); right: 0; width: 280px; display: flex; flex-direction: column; gap: 2px; padding: 6px; border: 1px solid var(--borda-forte); border-radius: 12px; background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); }
     .exp-rotulo { padding: 6px 8px 4px; font-size: 12.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); }
-    .exp-menu button { display: flex; align-items: flex-start; gap: 12px; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta); font: inherit; text-align: left; cursor: pointer; transition: background .15s var(--curva); }
+    .exp-menu button { display: flex; align-items: flex-start; gap: 12px; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta); font: inherit; text-align: left; cursor: pointer; transition: background var(--t-2) var(--curva); }
     .exp-menu button:hover, .exp-menu button:focus-visible { background: var(--hover); outline: none; }
-    .exp-icone { flex: none; margin-top: 1px; font-size: 19px; color: var(--tinta-2); transition: color .15s var(--curva); }
+    .exp-icone { flex: none; margin-top: 1px; font-size: 19px; color: var(--tinta-2); transition: color var(--t-2) var(--curva); }
     .exp-menu button:hover .exp-icone, .exp-menu button:focus-visible .exp-icone { color: var(--acao); }
     .exp-txt { display: flex; flex-direction: column; }
     .exp-txt strong { font-size: 14.5px; font-weight: 600; }

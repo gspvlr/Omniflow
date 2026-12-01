@@ -76,6 +76,18 @@ export class SolicitacoesService {
     return firstValueFrom(this.http.post<{ id: number }>(`${API}/solicitacoes/${id}/conversa`, { texto, mencionados }));
   }
 
+  enviarAnexo(id: number, arquivo: Blob, nome: string, texto: string, mencionados: number[] = []): Promise<{ id: number }> {
+    const corpo = new FormData();
+    corpo.append('arquivo', arquivo, nome);
+    corpo.append('texto', texto);
+    corpo.append('mencionados', mencionados.join(','));
+    return firstValueFrom(this.http.post<{ id: number }>(`${API}/solicitacoes/${id}/conversa/anexo`, corpo));
+  }
+
+  anexo(id: number, idMensagem: number): Promise<Blob> {
+    return firstValueFrom(this.http.get(`${API}/solicitacoes/${id}/conversa/${idMensagem}/anexo`, { responseType: 'blob' }));
+  }
+
   reagir(id: number, idMensagem: number, emoji: string): Promise<unknown> {
     return firstValueFrom(this.http.post(`${API}/solicitacoes/${id}/conversa/${idMensagem}/reacao`, { emoji }));
   }

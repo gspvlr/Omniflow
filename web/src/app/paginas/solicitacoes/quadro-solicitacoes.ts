@@ -96,7 +96,7 @@ const POR_COLUNA = 20;
     .qdr-aviso-acao { background: var(--ciano-fundo); color: var(--acao); }
     .qdr-card-topo { display: flex; align-items: center; gap: 8px; min-height: 24px; }
     .qdr-numero { font-size: 13px; font-weight: 700; color: var(--tinta-2); }
-    .qdr-chat { height: 24px; min-width: 24px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin-left: auto; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: var(--tinta-2); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; opacity: 0; transition: opacity .18s ease, background .18s ease, color .18s ease; }
+    .qdr-chat { height: 24px; min-width: 24px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin-left: auto; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: var(--tinta-2); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; opacity: 0; transition: opacity var(--t-2) ease, background var(--t-2) ease, color var(--t-2) ease; }
     .qdr-card:hover .qdr-chat, .qdr-card:focus-within .qdr-chat, .qdr-chat-novas { opacity: 1; }
     .qdr-chat:hover { background: var(--ciano-fundo); color: var(--acao); }
     .qdr-chat-novas { background: var(--primario); color: var(--primario-texto); }
@@ -110,7 +110,7 @@ const POR_COLUNA = 20;
     .qdr-prioridade { padding: 1px 6px; border-radius: 4px; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: var(--atencao-fundo); color: var(--atencao); }
     .qdr-urgente { background: var(--erro-fundo); color: var(--erro); }
     .qdr-vazia { padding: 18px 8px; text-align: center; font-size: 13.5px; color: var(--tinta-2); opacity: .75; }
-    .qdr-mais { flex: none; height: 32px; border: 0; border-radius: 8px; background: var(--superficie-solida); color: var(--acao); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background .18s ease; }
+    .qdr-mais { flex: none; height: 32px; border: 0; border-radius: 8px; background: var(--superficie-solida); color: var(--acao); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background var(--t-2) ease; }
     .qdr-mais:hover { background: var(--ciano-fundo); }
     @keyframes qdr-entrar { from { opacity: 0; transform: translateY(6px); } }
     @keyframes qdr-seta { from { opacity: 0; scale: .8; } }

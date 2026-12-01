@@ -52,7 +52,7 @@ let proximoId = 0;
   `,
   styles: `
     :host { position: relative; display: block; }
-    .bps-campo { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--campo-fundo); transition: border-color .15s var(--curva), box-shadow .15s var(--curva), background .15s var(--curva); }
+    .bps-campo { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--campo-fundo); transition: border-color var(--t-2) var(--curva), box-shadow var(--t-2) var(--curva), background var(--t-2) var(--curva); }
     .bps-campo:hover { border-color: var(--tinta-2); }
     .bps-aberto, .bps-campo:focus-within { border-color: var(--acao); background: var(--superficie-solida); box-shadow: 0 0 0 3px var(--ciano-fundo); }
     .bps-invalido { border-color: var(--erro); }
@@ -69,7 +69,7 @@ let proximoId = 0;
     .bps-nome { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
     .bps-nome strong { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .bps-nome small { font-size: 13px; color: var(--tinta-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .bps-trocar { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border: 0; border-radius: 7px; background: transparent; color: var(--tinta-2); cursor: pointer; transition: background .15s var(--curva), color .15s var(--curva); }
+    .bps-trocar { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border: 0; border-radius: 7px; background: transparent; color: var(--tinta-2); cursor: pointer; transition: background var(--t-2) var(--curva), color var(--t-2) var(--curva); }
     .bps-trocar:hover { background: var(--superficie-solida); color: var(--erro); }
   `,
 })

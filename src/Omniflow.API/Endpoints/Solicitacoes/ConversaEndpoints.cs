@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Carter;
 using MediatR;
+using Microsoft.AspNetCore.Mvc;
 using Omniflow.API.Infra;
 using Omniflow.Application.Dtos.Solicitacoes;
 using Omniflow.Application.Solicitacoes;
@@ -27,6 +28,28 @@ public class ConversaEndpoints : ICarterModule
             return Results.Created($"/solicitacoes/{id}/conversa", new { id = idMensagem });
         })
             .WithSummary("Envia uma mensagem na conversa da solicitação");
+
+        grupo.MapPost("/{id:long}/conversa/anexo", async (long id, IFormFile arquivo, [FromForm] string? texto, [FromForm] string? mencionados, ClaimsPrincipal usuario, ISender sender) =>
+        {
+            using var memoria = new MemoryStream();
+            await arquivo.CopyToAsync(memoria);
+            var idMensagem = await sender.Send(new EnviarMensagemCommand(id, texto ?? "")
+            {
+                IdUsuario = usuario.IdUsuario(),
+                Mencionados = (mencionados ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(m => long.TryParse(m, out var n) ? n : 0).Where(n => n > 0).ToList(),
+                Anexo = new AnexoDto { Nome = Path.GetFileName(arquivo.FileName), Conteudo = memoria.ToArray() }
+            });
+            return Results.Created($"/solicitacoes/{id}/conversa", new { id = idMensagem });
+        })
+            .DisableAntiforgery()
+            .WithSummary("Envia um anexo (documento, foto ou vídeo de até 20 MB) com legenda opcional");
+
+        grupo.MapGet("/{id:long}/conversa/{idMensagem:long}/anexo", async (long id, long idMensagem, ClaimsPrincipal usuario, ISender sender) =>
+        {
+            var anexo = await sender.Send(new ObterAnexoQuery(id, idMensagem, usuario.IdUsuario()));
+            return Results.File(anexo.Conteudo, anexo.Tipo, anexo.Nome);
+        })
+            .WithSummary("Baixa o anexo de uma mensagem");
 
         grupo.MapPost("/{id:long}/conversa/{idMensagem:long}/reacao", async (long id, long idMensagem, ReacaoInput corpo, ClaimsPrincipal usuario, ISender sender) =>
         {

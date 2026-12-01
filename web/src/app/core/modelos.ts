@@ -152,6 +152,9 @@ export interface Mensagem {
   dataCriacao: string;
   minha: boolean;
   mencionados: number[];
+  anexoNome: string | null;
+  anexoTipo: string | null;
+  anexoTamanho: number | null;
 }
 
 export interface Reacao {

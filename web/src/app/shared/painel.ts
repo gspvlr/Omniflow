@@ -41,7 +41,7 @@ import { Icone } from './icone';
     .pnl-borda { position: absolute; top: 18px; left: -52px; display: flex; flex-direction: column; gap: 8px; }
     .pnl-cheio .pnl-borda { left: 16px; z-index: 2; }
     .pnl-cheio .pnl-corpo { padding-left: 70px; }
-    .pnl-acao { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--borda-forte); border-radius: 50%; background: var(--superficie-elevada); color: var(--tinta-2); font-size: 16px; cursor: pointer; box-shadow: 0 2px 8px rgba(10, 14, 18, .12); transition: background .2s var(--curva), color .2s var(--curva), border-color .2s var(--curva), transform .12s var(--curva); }
+    .pnl-acao { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--borda-forte); border-radius: 50%; background: var(--superficie-elevada); color: var(--tinta-2); font-size: 16px; cursor: pointer; box-shadow: 0 2px 8px rgba(10, 14, 18, .12); transition: background var(--t-3) var(--curva), color var(--t-3) var(--curva), border-color var(--t-3) var(--curva), transform var(--t-1) var(--curva); }
     .pnl-acao:hover { background: var(--ciano-fundo); border-color: var(--acao); color: var(--acao); }
     @keyframes pnl-entrar { from { transform: translateX(48px); opacity: 0; } to { transform: none; opacity: 1; } }
     @keyframes pnl-sair { to { transform: translateX(40px); opacity: 0; } }

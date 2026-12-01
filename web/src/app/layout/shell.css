@@ -57,7 +57,7 @@
 .shl-cartao { display: flex; align-items: center; gap: 12px; padding: 10px 10px 12px; }
 .shl-cartao-foto { position: relative; width: 52px; height: 52px; flex: none; padding: 0; border: 1px solid var(--borda); border-radius: 50%; background: var(--ciano-fundo); color: var(--acao); font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
 .shl-cartao-foto img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-.shl-cartao-camera { position: absolute; right: -3px; bottom: -3px; width: 22px; height: 22px; display: grid; place-items: center; border: 2px solid var(--superficie-elevada); border-radius: 50%; background: var(--primario); color: var(--primario-texto); font-size: 12.5px; transition: transform .15s var(--curva); }
+.shl-cartao-camera { position: absolute; right: -3px; bottom: -3px; width: 22px; height: 22px; display: grid; place-items: center; border: 2px solid var(--superficie-elevada); border-radius: 50%; background: var(--primario); color: var(--primario-texto); font-size: 12.5px; transition: transform var(--t-2) var(--curva); }
 .shl-cartao-foto:hover .shl-cartao-camera { transform: scale(1.08); }
 .shl-cartao-texto { min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
 .shl-cartao-texto strong { font-size: 15.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -67,7 +67,7 @@
 .shl-dados div { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .shl-dados dt { flex: none; display: grid; color: var(--tinta-2); font-size: 15px; }
 .shl-dados dd { margin: 0; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.shl-opcao { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta); font: inherit; font-size: 15px; text-align: left; cursor: pointer; transition: background .15s var(--curva); }
+.shl-opcao { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta); font: inherit; font-size: 15px; text-align: left; cursor: pointer; transition: background var(--t-2) var(--curva); }
 .shl-opcao:hover { background: var(--hover); text-decoration: none; }
 .shl-opcao of-icone { font-size: 16px; color: var(--tinta-2); }
 .shl-menu-conta .shl-sair { margin-top: 4px; border-top: 1px solid var(--borda); border-radius: 0 0 8px 8px; color: var(--erro); }

@@ -1,0 +1,135 @@
+<of-dialogo [titulo]="codigo() ? 'Cotar ' + codigo() : 'Cotar'" [subtitulo]="solicitacao()?.titulo ?? null" [amplo]="true" [aberto]="aberto()" (fechado)="fechado.emit()">
+  <ng-container acoes>
+    @if (solicitacao()) {
+      <button type="button" class="btn" [disabled]="ocupado()" (click)="devolvendo.set(true)"><of-icone nome="desfazer" /> Devolver à fila</button>
+      <button type="button" class="btn btn-primario" [disabled]="ocupado() || propostas().length === 0" (click)="enviar()">
+        <of-icone nome="enviar" /> Enviar {{ propostas().length }} {{ propostas().length === 1 ? 'proposta' : 'propostas' }}
+      </button>
+    }
+  </ng-container>
+
+  @if (carregando() || !solicitacao()) {
+    <of-carregando />
+  } @else {
+    @let s = solicitacao()!;
+    <div class="ctr">
+      <aside class="ctr-bloco ctr-pedido">
+        <h4>O que foi pedido <span class="ctr-cont">{{ s.itens.length }}</span></h4>
+        <p class="ctr-meta">{{ s.solicitante }} · {{ s.departamento }} · {{ s.filial }} · até <span class="num">{{ s.dataNecessidade | date: 'dd/MM/yyyy' }}</span></p>
+        <ol class="ctr-itens">
+          @for (i of s.itens; track i.id) {
+            <li>
+              @if (i.imagem) { <img [src]="i.imagem" alt="" class="ctr-foto" /> }
+              <div>
+                <b>{{ i.descricao }}</b>
+                <small class="num">{{ i.quantidade }} {{ i.unidade }}</small>
+                @if (i.especificacao) { <small>{{ i.especificacao }}</small> }
+                @if (i.link) { <a [href]="i.link" target="_blank" rel="noopener">Ver produto</a> }
+              </div>
+            </li>
+          }
+        </ol>
+      </aside>
+
+      <section class="ctr-propostas">
+        <header class="ctr-propostas-topo">
+          <h4>Propostas <span class="ctr-cont">{{ propostas().length }}</span></h4>
+          <button type="button" class="btn" [disabled]="fornecedoresLivres().length === 0" (click)="novaProposta()"><of-icone nome="mais" /> Adicionar proposta</button>
+        </header>
+        @if (propostas().length === 0) {
+          <div class="ctr-vazio">
+            <of-icone nome="moeda" />
+            <strong>Nenhuma proposta ainda</strong>
+            <span>Lance o preço de cada fornecedor consultado.</span>
+          </div>
+        } @else {
+          <ul class="ctr-lista">
+            @for (p of propostas(); track p.id) {
+              <li class="ctr-proposta">
+                <div class="ctr-proposta-cab">
+                  <b>{{ p.fornecedor }}</b>
+                  @if (p.menorValor) { <span class="selo selo-sucesso">Menor valor</span> }
+                  @if (!p.completa) { <span class="selo selo-atencao">Incompleta</span> }
+                </div>
+                <span class="ctr-total num">{{ formatarMoeda(p.valorTotal) }}</span>
+                <small>
+                  {{ p.condicaoPagamento || 'Pagamento a combinar' }}
+                  @if (p.prazoEntregaDias !== null) { · entrega em <span class="num">{{ p.prazoEntregaDias }}</span> dias }
+                  @if (p.validade) { · válida até <span class="num">{{ p.validade | date: 'dd/MM' }}</span> }
+                </small>
+                <span class="ctr-acoes">
+                  <button type="button" class="btn btn-icone" aria-label="Editar proposta" data-dica="Editar" (click)="editarProposta(p)"><of-icone nome="editar" /></button>
+                  <button type="button" class="btn btn-icone" aria-label="Excluir proposta" data-dica="Excluir" [disabled]="ocupado()" (click)="excluirProposta(p)"><of-icone nome="lixo" /></button>
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+  }
+</of-dialogo>
+
+<of-dialogo [titulo]="form()?.idCotacao ? 'Editar proposta' : 'Nova proposta'" [selo]="codigo() || null" [largo]="true" [aberto]="!!form()" (fechado)="form.set(null)">
+  @if (form(); as f) {
+    <div class="form-secao">
+      <h3 class="form-titulo">Fornecedor e condições</h3>
+      <div class="form-grade">
+        <label class="campo obrigatorio fg-2">
+          <span>Fornecedor</span>
+          <select [ngModel]="f.idFornecedor" (ngModelChange)="alterar('idFornecedor', +$event)">
+            @for (fo of fornecedoresLivres(); track fo.id) { <option [ngValue]="fo.id">{{ fo.nome }}</option> }
+          </select>
+        </label>
+        <label class="campo fg-2"><span>Condição de pagamento</span><input type="text" placeholder="Ex.: 30/60 dias" [value]="f.condicaoPagamento" (input)="alterar('condicaoPagamento', $any($event.target).value)" /></label>
+        <label class="campo fg-2"><span>Forma de pagamento</span><input type="text" placeholder="Ex.: Boleto" [value]="f.formaPagamento" (input)="alterar('formaPagamento', $any($event.target).value)" /></label>
+        <label class="campo fg-1"><span>Prazo (dias)</span><input type="number" min="0" class="num" [value]="f.prazoEntregaDias" (input)="alterar('prazoEntregaDias', $any($event.target).value)" /></label>
+        <div class="campo fg-2"><span>Válida até</span><of-data rotulo="Válida até" [ngModel]="f.validade" (ngModelChange)="alterar('validade', $event ?? '')" /></div>
+        <label class="campo fg-1"><span>Frete</span><span class="campo-prefixo"><b>R$</b><input type="text" inputmode="decimal" class="num" [value]="f.valorFrete" (input)="alterar('valorFrete', $any($event.target).value)" /></span></label>
+        <label class="campo fg-2"><span>Desconto geral</span><span class="campo-prefixo"><b>R$</b><input type="text" inputmode="decimal" class="num" [value]="f.valorDesconto" (input)="alterar('valorDesconto', $any($event.target).value)" /></span></label>
+      </div>
+    </div>
+
+    <div class="form-secao">
+      <h3 class="form-titulo">Preço por item</h3>
+      <div class="ctr-tabela-area">
+        <table class="ctr-tabela">
+          <thead>
+            <tr><th>Tem?</th><th>Item</th><th class="ctr-dir">Qtd</th><th class="ctr-dir">Valor unit.</th><th class="ctr-dir">Desconto</th><th>Marca / modelo</th><th class="ctr-dir">Total</th></tr>
+          </thead>
+          <tbody>
+            @for (l of f.linhas; track l.idSolicitacaoItem; let i = $index) {
+              <tr [class.ctr-indisponivel]="!l.disponivel">
+                <td><input type="checkbox" [checked]="l.disponivel" [attr.aria-label]="'Fornecedor tem ' + l.descricao" (change)="alterarLinha(i, 'disponivel', $any($event.target).checked)" /></td>
+                <td><b>{{ l.descricao }}</b><small class="num">pedido: {{ l.pedido }} {{ l.unidade }}</small></td>
+                <td><input class="campo-mini num" inputmode="decimal" [disabled]="!l.disponivel" [value]="l.quantidade" (input)="alterarLinha(i, 'quantidade', $any($event.target).value)" /></td>
+                <td><input class="campo-mini num" inputmode="decimal" placeholder="0,00" [disabled]="!l.disponivel" [value]="l.valorUnitario" (input)="alterarLinha(i, 'valorUnitario', $any($event.target).value)" /></td>
+                <td><input class="campo-mini num" inputmode="decimal" placeholder="0,00" [disabled]="!l.disponivel" [value]="l.valorDesconto" (input)="alterarLinha(i, 'valorDesconto', $any($event.target).value)" /></td>
+                <td><input class="campo-mini" [disabled]="!l.disponivel" [value]="l.marcaModelo" (input)="alterarLinha(i, 'marcaModelo', $any($event.target).value)" /></td>
+                <td class="ctr-dir num">{{ l.disponivel ? formatarMoeda(totalItem(l)) : 'Não tem' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <label class="campo ctr-obs"><span>Observação</span><input type="text" maxlength="2000" [value]="f.observacao" (input)="alterar('observacao', $any($event.target).value)" /></label>
+      @if (erroForm()) { <p class="ctr-erro" role="alert">{{ erroForm() }}</p> }
+    </div>
+  }
+  <ng-container rodape>
+    <span class="ctr-rodape-total">Total <b class="num">{{ formatarMoeda(totalForm()) }}</b></span>
+    <button type="button" class="btn btn-fantasma" (click)="form.set(null)">Cancelar</button>
+    <button type="button" class="btn btn-primario" [disabled]="ocupado()" (click)="salvarProposta()"><of-icone nome="check" /> Salvar proposta</button>
+  </ng-container>
+</of-dialogo>
+
+<of-dialogo titulo="Devolver à fila" [selo]="codigo() || null" [aberto]="devolvendo()" (fechado)="devolvendo.set(false)">
+  <label class="campo obrigatorio">
+    <span>Motivo</span>
+    <textarea rows="3" maxlength="1000" placeholder="Ex.: fora da minha categoria de compra" [value]="motivo()" (input)="motivo.set($any($event.target).value)"></textarea>
+  </label>
+  <ng-container rodape>
+    <button type="button" class="btn btn-fantasma" (click)="devolvendo.set(false)">Cancelar</button>
+    <button type="button" class="btn btn-primario" [disabled]="ocupado() || !motivo().trim()" (click)="confirmarDevolucao()"><of-icone nome="desfazer" /> Devolver</button>
+  </ng-container>
+</of-dialogo>

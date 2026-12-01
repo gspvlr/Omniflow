@@ -14,7 +14,7 @@
 .dts-mais { position: relative; }
 .dts-fora { position: fixed; inset: 0; z-index: 40; }
 .dts-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 41; min-width: 220px; display: flex; flex-direction: column; padding: 6px; border: 1px solid var(--borda-forte); border-radius: 12px; background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); }
-.dts-menu button { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta); font: inherit; text-align: left; cursor: pointer; transition: background .15s var(--curva); }
+.dts-menu button { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta); font: inherit; text-align: left; cursor: pointer; transition: background var(--t-2) var(--curva); }
 .dts-menu button:hover { background: var(--hover); }
 .dts-menu .dts-perigo { color: var(--erro); }
 .dts-menu .dts-perigo:hover { background: var(--erro-fundo); }
@@ -46,11 +46,11 @@
 .dts-sem-info .dts-info { display: none; }
 .dts-sem-info { grid-template-columns: 0 14px minmax(0, 1fr); }
 .dts-divisor { position: relative; display: grid; place-items: center; cursor: col-resize; touch-action: none; outline: none; }
-.dts-divisor span { width: 4px; height: 44px; border-radius: 999px; background: var(--borda-forte); transition: height .2s var(--curva), background .2s var(--curva); }
+.dts-divisor span { width: 4px; height: 44px; border-radius: 999px; background: var(--borda-forte); transition: height var(--t-3) var(--curva), background var(--t-3) var(--curva); }
 .dts-divisor:hover span, .dts-divisor:focus-visible span, .dts-arrastando span { height: 64px; background: var(--acao); }
 .dts-info { min-width: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-gutter: stable; border: 1px solid var(--borda); border-radius: 14px; background: var(--superficie-elevada); }
 .dts-info section { display: flex; flex-direction: column; }
-.dts-secao-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 12px 16px; border: 0; background: transparent; color: var(--tinta); font: inherit; text-align: left; cursor: pointer; transition: background .15s ease; }
+.dts-secao-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 12px 16px; border: 0; background: transparent; color: var(--tinta); font: inherit; text-align: left; cursor: pointer; transition: background var(--t-2) ease; }
 .dts-secao-topo:hover { background: var(--hover); }
 .dts-chevron { font-size: 14.5px; color: var(--tinta-2); transform: rotate(90deg); transition: transform var(--dur-transicao) var(--curva) var(--atraso); }
 .dts-fechada .dts-chevron { transform: none; }
@@ -80,7 +80,7 @@
 .dts-n { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--neutro-fundo); font-size: 12.5px; color: var(--tinta-2); text-align: center; }
 .dts-n-quente { background: var(--primario); color: var(--primario-texto); font-weight: 700; }
 .dts-painel { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 16px; }
-.dts-abas .dts-abrir-conversa { margin: 6px 0 6px auto; height: 32px; padding: 0 10px 0 12px; border: 1px solid var(--borda-forte); border-radius: 999px; color: var(--tinta); transition: border-color .2s var(--curva), background .2s var(--curva), color .2s var(--curva); }
+.dts-abas .dts-abrir-conversa { margin: 6px 0 6px auto; height: 32px; padding: 0 10px 0 12px; border: 1px solid var(--borda-forte); border-radius: 999px; color: var(--tinta); transition: border-color var(--t-3) var(--curva), background var(--t-3) var(--curva), color var(--t-3) var(--curva); }
 .dts-abas .dts-abrir-conversa:hover { border-color: var(--acao); background: var(--ciano-fundo); color: var(--acao); }
 .dts-abrir-seta { font-size: 13.5px; color: var(--tinta-2); }
 .dts-conversa-topo { flex: none; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 10px; padding: 2px 0 14px; }
@@ -91,7 +91,7 @@
 .dts-painel h4 of-icone { color: var(--acao); }
 
 .dts-blocos { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
-.dts-bloco { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 12px; padding: 12px 14px; border: 1px solid var(--borda); border-radius: 12px; background: var(--neutro-fundo); transition: border-color .2s var(--curva), translate .2s var(--curva); }
+.dts-bloco { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 12px; padding: 12px 14px; border: 1px solid var(--borda); border-radius: 12px; background: var(--neutro-fundo); transition: border-color var(--t-3) var(--curva), translate var(--t-3) var(--curva); }
 .dts-bloco:hover { border-color: color-mix(in srgb, var(--acao) 45%, var(--borda)); translate: 0 -1px; }
 .dts-bloco-icone { grid-row: span 2; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; background: var(--ciano-fundo); color: var(--acao); font-size: 17px; }
 .dts-bloco > span:not(.dts-bloco-icone) { font-size: 13px; color: var(--tinta-2); }
@@ -99,7 +99,7 @@
 
 .dts-itens { width: 100%; border-collapse: collapse; }
 .dts-itens th { padding: 8px 10px; border-bottom: 1px solid var(--borda); font-size: 12.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--acao); text-align: left; }
-.dts-itens td { padding: 10px; border-bottom: 1px solid var(--borda); vertical-align: top; transition: background .15s var(--curva); }
+.dts-itens td { padding: 10px; border-bottom: 1px solid var(--borda); vertical-align: top; transition: background var(--t-2) var(--curva); }
 .dts-itens tbody tr:hover td { background: var(--hover); }
 .dts-itens tr:last-child td { border-bottom: 0; }
 .dts-itens small { display: block; font-size: 13.5px; color: var(--tinta-2); }
@@ -108,19 +108,7 @@
 .dts-seq { width: 32px; color: var(--tinta-2); }
 .dts-escolhida td { background: var(--sucesso-fundo); }
 
-.dts-dia { display: flex; align-items: center; gap: 10px; color: var(--tinta-2); font-size: 13px; font-weight: 600; }
-.dts-dia::before, .dts-dia::after { content: ''; flex: 1; height: 1px; background: var(--borda); }
-.dts-dia span { padding: 2px 10px; border: 1px solid var(--borda); border-radius: 999px; }
-.dts-tempo { position: relative; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.dts-tempo::before { content: ''; position: absolute; left: 7px; top: 4px; bottom: 4px; width: 2px; background: var(--borda); }
-.dts-tempo li { position: relative; display: flex; gap: 12px; }
-.dts-tempo-ponto { width: 16px; height: 16px; flex: none; margin-top: 2px; border-radius: 50%; border: 2px solid var(--acao); background: var(--superficie-elevada); }
-.dts-tempo-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.dts-tempo-corpo span { font-size: 13.5px; color: var(--tinta-2); }
-.dts-tempo-corpo .dts-tempo-detalhe { margin-top: 4px; padding: 8px 10px; border-radius: 8px; background: var(--neutro-fundo); color: var(--tinta); font-size: 14.5px; }
-.dts-tempo time { font-size: 13px; color: var(--tinta-2); }
 
-.dts-vazio { padding: 24px 8px; text-align: center; color: var(--tinta-2); }
 
 @media (prefers-reduced-motion: reduce) { .dts-aba-conteudo, .dts-visor, .dts-visor figure { animation: none; } .dts-indicador, .dts-secao-corpo, .dts-chevron { transition: none; } }
 @media (min-width: 1001px) {
@@ -143,7 +131,7 @@
   .dts-alerta .btn { width: 100%; }
 }
 .dts-rota { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.dts-rota-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 12px; background: var(--neutro-fundo); transition: border-color .2s var(--curva); }
+.dts-rota-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 12px; background: var(--neutro-fundo); transition: border-color var(--t-3) var(--curva); }
 .dts-rota-item:hover { border-color: var(--borda-forte); }
 .dts-rota-ativa { border-color: color-mix(in srgb, var(--lavanda-forte) 35%, var(--borda)); }
 .dts-rota-marca { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; font-size: 15px; }

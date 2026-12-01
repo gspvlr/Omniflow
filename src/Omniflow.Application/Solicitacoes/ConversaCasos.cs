@@ -28,12 +28,22 @@ public record EnviarMensagemCommand(long Id, string Texto) : IRequest<long>
 {
     public long IdUsuario { get; init; }
     public IReadOnlyCollection<long> Mencionados { get; init; } = [];
+    public AnexoDto? Anexo { get; init; }
 }
 
 public class EnviarMensagemCommandValidator : AbstractValidator<EnviarMensagemCommand>
 {
-    public EnviarMensagemCommandValidator() =>
-        RuleFor(x => x.Texto).Must(t => !string.IsNullOrWhiteSpace(t)).WithMessage("Escreva a mensagem.").MaximumLength(2000);
+    public EnviarMensagemCommandValidator()
+    {
+        RuleFor(x => x.Texto).Must((comando, t) => comando.Anexo is not null || !string.IsNullOrWhiteSpace(t)).WithMessage("Escreva a mensagem.").MaximumLength(2000);
+        When(x => x.Anexo is not null, () =>
+        {
+            RuleFor(x => x.Anexo!.Nome).NotEmpty().MaximumLength(200)
+                .Must(nome => AnexosConversa.TipoDe(nome) is not null).WithMessage("Esse tipo de arquivo não pode ser anexado.");
+            RuleFor(x => x.Anexo!.Conteudo.Length).GreaterThan(0).WithMessage("O arquivo está vazio.")
+                .LessThanOrEqualTo(AnexosConversa.TamanhoMaximo).WithMessage("O anexo pode ter até 20 MB.");
+        });
+    }
 }
 
 public class EnviarMensagemCommandHandler(AcessoSolicitacao acesso, IConversasRepository repository) : IRequestHandler<EnviarMensagemCommand, long>
@@ -41,7 +51,36 @@ public class EnviarMensagemCommandHandler(AcessoSolicitacao acesso, IConversasRe
     public async Task<long> Handle(EnviarMensagemCommand request, CancellationToken cancellationToken)
     {
         await acesso.ObterVisivelAsync(request.Id, request.IdUsuario);
-        return await repository.EnviarAsync(request.Id, request.IdUsuario, request.Texto.Trim(), request.Mencionados.Where(id => id != request.IdUsuario).Distinct().ToList());
+        if (request.Anexo is not null) request.Anexo.Tipo = AnexosConversa.TipoDe(request.Anexo.Nome)!;
+        return await repository.EnviarAsync(request.Id, request.IdUsuario, request.Texto.Trim(), request.Mencionados.Where(id => id != request.IdUsuario).Distinct().ToList(), request.Anexo);
+    }
+}
+
+public static class AnexosConversa
+{
+    public const int TamanhoMaximo = 20 * 1024 * 1024;
+
+    private static readonly Dictionary<string, string> Tipos = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [".jpg"] = "image/jpeg", [".jpeg"] = "image/jpeg", [".png"] = "image/png", [".webp"] = "image/webp", [".gif"] = "image/gif",
+        [".mp4"] = "video/mp4", [".webm"] = "video/webm", [".mov"] = "video/quicktime",
+        [".pdf"] = "application/pdf", [".txt"] = "text/plain", [".csv"] = "text/csv", [".xml"] = "application/xml", [".zip"] = "application/zip",
+        [".doc"] = "application/msword", [".docx"] = "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        [".xls"] = "application/vnd.ms-excel", [".xlsx"] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        [".ppt"] = "application/vnd.ms-powerpoint", [".pptx"] = "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    };
+
+    public static string? TipoDe(string? nome) => Tipos.GetValueOrDefault(Path.GetExtension(nome ?? ""));
+}
+
+public record ObterAnexoQuery(long Id, long IdMensagem, long IdUsuario) : IRequest<AnexoDto>;
+
+public class ObterAnexoQueryHandler(AcessoSolicitacao acesso, IConversasRepository repository) : IRequestHandler<ObterAnexoQuery, AnexoDto>
+{
+    public async Task<AnexoDto> Handle(ObterAnexoQuery request, CancellationToken cancellationToken)
+    {
+        await acesso.ObterVisivelAsync(request.Id, request.IdUsuario);
+        return await repository.ObterAnexoAsync(request.Id, request.IdMensagem) ?? throw new NaoEncontradoException("Anexo não encontrado nesta conversa.");
     }
 }
 

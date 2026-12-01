@@ -186,13 +186,13 @@ Auto mostra exatamente as linhas que cabem na tela, sem rolagem.">
     .pgn-faixa { font-variant-numeric: tabular-nums; }
     .pgn-por { flex: 1; display: flex; align-items: center; gap: 8px; }
     .pgn-sel { position: relative; display: inline-flex; align-items: center; }
-    .pgn-sel select { appearance: none; display: flex; align-items: center; min-width: 64px; height: 28px; padding: 0 26px 0 10px; border: 1px solid var(--borda-forte); border-radius: 8px; background: var(--superficie-solida); color: var(--tinta); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; transition: border-color .2s var(--curva); }
+    .pgn-sel select { appearance: none; display: flex; align-items: center; min-width: 64px; height: 28px; padding: 0 26px 0 10px; border: 1px solid var(--borda-forte); border-radius: 8px; background: var(--superficie-solida); color: var(--tinta); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; transition: border-color var(--t-3) var(--curva); }
     .pgn-sel select:hover { border-color: var(--tinta-2); }
     .pgn-sel select:focus-visible { outline: 2px solid var(--acao); outline-offset: 1px; }
     .pgn-sel of-icone { position: absolute; right: 8px; font-size: 13.5px; transform: rotate(90deg); pointer-events: none; }
     @supports (appearance: base-select) { .pgn-sel select { appearance: base-select; padding-right: 8px; } .pgn-sel of-icone { display: none; } }
     .pgn-paginas { display: flex; align-items: center; gap: 2px; }
-    .pgn-btn { min-width: 28px; height: 28px; display: grid; place-items: center; padding: 0 6px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--tinta-2); font-size: 13.5px; cursor: pointer; transition: background .2s var(--curva); }
+    .pgn-btn { min-width: 28px; height: 28px; display: grid; place-items: center; padding: 0 6px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--tinta-2); font-size: 13.5px; cursor: pointer; transition: background var(--t-3) var(--curva); }
     .pgn-btn:hover:not(:disabled) { background: var(--hover); color: var(--tinta); }
     .pgn-btn:disabled { opacity: .4; cursor: default; }
     .pgn-atual, .pgn-atual:hover:not(:disabled) { border-color: var(--acao); background: var(--ciano-fundo); color: var(--acao); font-weight: 600; }

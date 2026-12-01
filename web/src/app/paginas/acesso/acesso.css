@@ -3,9 +3,9 @@
 .acs-titulo { margin-top: 12px; font-size: 20px; font-weight: 600; color: var(--acao); }
 .acs-subtitulo { font-size: 15px; color: var(--tinta-2); }
 .acs-form { display: flex; flex-direction: column; gap: 18px; }
-.acs-link { border: 0; background: transparent; padding: 0; color: var(--acao); font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; text-decoration: none; transition: opacity .2s var(--curva); }
+.acs-link { border: 0; background: transparent; padding: 0; color: var(--acao); font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; text-decoration: none; transition: opacity var(--t-3) var(--curva); }
 .acs-link:hover { text-decoration: underline; }
-.acs-enviar { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 44px; margin-top: 4px; border: 0; border-radius: 10px; background: var(--primario); color: var(--primario-texto); font: inherit; font-weight: 600; cursor: pointer; transition: background .3s var(--curva), transform .12s var(--curva); }
+.acs-enviar { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 44px; margin-top: 4px; border: 0; border-radius: 10px; background: var(--primario); color: var(--primario-texto); font: inherit; font-weight: 600; cursor: pointer; transition: background .3s var(--curva), transform var(--t-1) var(--curva); }
 .acs-enviar:hover:not(:disabled) { background: var(--primario-hover); }
 .acs-enviar:disabled { opacity: .6; cursor: default; }
 .acs-enviar of-icone { font-size: 17px; }
@@ -18,4 +18,4 @@
 .acs-surgir { animation: acs-surgir .5s var(--curva) var(--atraso) backwards; }
 @keyframes acs-surgir { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (max-width: 480px) { .acs-cartao { padding: 26px 20px; } }
-@media (prefers-reduced-motion: reduce) { .acs-surgir { animation: acs-aparecer .2s both; } @keyframes acs-aparecer { from { opacity: 0; } to { opacity: 1; } } }
+@media (prefers-reduced-motion: reduce) { .acs-surgir { animation: acs-aparecer var(--t-3) both; } @keyframes acs-aparecer { from { opacity: 0; } to { opacity: 1; } } }

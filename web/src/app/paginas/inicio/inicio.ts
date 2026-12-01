@@ -32,7 +32,7 @@ interface OrdemResumo {
 const CHAVE = 'inicio.v1';
 const ABERTAS = ['R', 'C', 'Q', 'S', 'E', 'A'];
 const DIA = 86400000;
-const CURVA = 'cubic-bezier(.22, 1, .36, 1)';
+const CURVA = 'cubic-bezier(.32, .32, .2, 1)';
 const limite = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 function iso(data: Date): string {

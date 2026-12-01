@@ -12,7 +12,7 @@
 .alc-tabela { width: 100%; border-collapse: collapse; }
 .alc-tabela th { position: sticky; top: 0; z-index: 1; text-align: left; font-size: 12.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--acao); padding: 12px 16px; background: var(--superficie-solida); border-bottom: 1px solid var(--borda); white-space: nowrap; }
 .alc-tabela td { padding: 10px 16px; border-bottom: 1px solid var(--borda); vertical-align: middle; }
-.alc-tabela tbody tr { cursor: pointer; transition: background .15s var(--curva); }
+.alc-tabela tbody tr { cursor: pointer; transition: background var(--t-2) var(--curva); }
 .alc-tabela tbody tr:hover, .alc-tabela tbody tr:focus-visible { background: var(--hover); outline: none; }
 .alc-tabela tbody tr:last-child td { border-bottom: 0; }
 .alc-tabela .alc-direita { text-align: right; }
@@ -38,7 +38,7 @@
 .alc-faixa .alc-aviso { color: var(--atencao); }
 .alc-rotulo { margin: 16px 0 10px; font-size: 12.5px; font-weight: 500; color: var(--tinta-2); }
 .alc-regras { display: flex; flex-direction: column; gap: 8px; }
-.alc-regra { border: 1px solid var(--borda); border-radius: 12px; background: var(--neutro-fundo); overflow: hidden; transition: border-color .15s var(--curva), background .15s var(--curva); }
+.alc-regra { border: 1px solid var(--borda); border-radius: 12px; background: var(--neutro-fundo); overflow: hidden; transition: border-color var(--t-2) var(--curva), background var(--t-2) var(--curva); }
 .alc-regra:hover { border-color: var(--borda-forte); }
 .alc-regra-aberta { border-color: var(--borda-forte); background: var(--superficie-solida); }
 .alc-regra-linha { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto 64px 20px; align-items: center; gap: 16px; padding: 12px 16px; border: 0; background: transparent; color: var(--tinta); font: inherit; text-align: left; cursor: pointer; }
@@ -80,7 +80,7 @@
 .alc-onde { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 16px; }
 .alc-rapidos { display: grid; grid-template-columns: 120px repeat(4, minmax(0, 1fr)); align-items: center; gap: 8px; }
 .alc-rapidos > span { font-size: 12.5px; color: var(--tinta-2); }
-.alc-rapido { height: 34px; padding: 0 8px; border: 1px solid var(--borda-forte); border-radius: 9px; background: var(--neutro-fundo); color: var(--tinta); font: inherit; font-size: 13px; cursor: pointer; transition: border-color .15s var(--curva), background .15s var(--curva), color .15s var(--curva); }
+.alc-rapido { height: 34px; padding: 0 8px; border: 1px solid var(--borda-forte); border-radius: 9px; background: var(--neutro-fundo); color: var(--tinta); font: inherit; font-size: 13px; cursor: pointer; transition: border-color var(--t-2) var(--curva), background var(--t-2) var(--curva), color var(--t-2) var(--curva); }
 .alc-rapido:hover { border-color: var(--acao); color: var(--acao); }
 .alc-rapido-ativo { border-color: var(--acao); background: var(--ciano-fundo); color: var(--acao); font-weight: 600; }
 .alc-token { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 12px; background: var(--neutro-fundo); }
@@ -88,8 +88,8 @@
 .alc-token-texto small { font-size: 12px; color: var(--tinta-2); }
 .alc-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .alc-escopo { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border: 1px solid var(--borda-forte); border-radius: 7px; background: var(--neutro-fundo); font-size: 12.5px; }
-.alc-chave { position: relative; width: 40px; height: 22px; flex: none; padding: 0; border: 0; border-radius: 999px; background: var(--borda-forte); cursor: pointer; transition: background .2s var(--curva); }
-.alc-chave i { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .2s var(--curva); }
+.alc-chave { position: relative; width: 40px; height: 22px; flex: none; padding: 0; border: 0; border-radius: 999px; background: var(--borda-forte); cursor: pointer; transition: background var(--t-3) var(--curva); }
+.alc-chave i { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform var(--t-3) var(--curva); }
 .alc-chave[aria-checked="true"] { background: var(--primario); }
 .alc-chave[aria-checked="true"] i { transform: translateX(18px); }
 .alc-total { display: flex; align-items: baseline; gap: 10px; }

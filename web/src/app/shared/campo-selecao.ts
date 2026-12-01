@@ -75,7 +75,7 @@ import { Icone } from './icone';
     .csl-conta { font-size: 12px; color: var(--tinta-2); }
     .csl-conta-on { color: var(--acao); font-weight: 600; }
     .csl-campo { position: relative; }
-    .csl-busca { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px 0 12px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--campo-fundo); color: var(--tinta-2); transition: border-color .15s var(--curva), box-shadow .15s var(--curva); }
+    .csl-busca { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px 0 12px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--campo-fundo); color: var(--tinta-2); transition: border-color var(--t-2) var(--curva), box-shadow var(--t-2) var(--curva); }
     .csl-busca:hover { border-color: var(--tinta-2); }
     .csl-busca:focus-within { border-color: var(--acao); background: var(--superficie-solida); box-shadow: 0 0 0 3px var(--ciano-fundo); }
     .csl-erro { border-color: var(--erro); }

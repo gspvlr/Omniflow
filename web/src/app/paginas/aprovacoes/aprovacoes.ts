@@ -11,11 +11,11 @@ import { Icone } from '../../shared/icone';
 import { Aba, Abas, LinhasQueCabem, pagina, Paginacao, tamanhoPagina } from '../../shared/lista';
 import { BarraFiltros, contem, FiltroBusca, FiltroChip, FiltroOpcoes, OpcaoFiltro, resumoOpcoes } from '../../shared/filtros/filtros';
 import { Painel } from '../../shared/painel';
-import { numeroSc } from '../../shared/situacoes';
+import { numeroOc, numeroSc } from '../../shared/situacoes';
 import { historicoComDetalhe, prazoDe, prioridades, rotuloHistorico } from '../solicitacoes/apresentacao';
 import { AcaoDetalhe, DecisaoPendente, DetalheSolicitacao } from '../solicitacoes/detalhe-solicitacao';
 import { SolicitacoesService } from '../solicitacoes/solicitacoes.service';
-import { AprovacoesService } from './aprovacoes.service';
+import { AprovacoesService, RevisaoPendente } from './aprovacoes.service';
 
 const DIA = 86400000;
 
@@ -39,6 +39,7 @@ export class Aprovacoes implements OnInit {
   readonly sc = input<string | undefined>();
 
   protected readonly numeroSc = numeroSc;
+  protected readonly numeroOc = numeroOc;
   protected readonly moeda = formatarMoeda;
   protected readonly iniciais = iniciais;
   protected readonly resumo = resumoOpcoes;
@@ -48,6 +49,8 @@ export class Aprovacoes implements OnInit {
   protected readonly mostraDetalheFn = historicoComDetalhe;
 
   protected readonly lista = signal<AprovacaoPendente[]>([]);
+  protected readonly revisoes = signal<RevisaoPendente[]>([]);
+  protected readonly revisaoAberta = signal<RevisaoPendente | null>(null);
   protected readonly carregando = signal(true);
   protected readonly busca = signal('');
   protected readonly aba = signal('todas');
@@ -67,6 +70,7 @@ export class Aprovacoes implements OnInit {
       { id: 'todas', rotulo: 'Aguardando você', quantidade: lista.length },
       { id: 'minhas', rotulo: 'Escolhido como aprovador', quantidade: lista.length - superior },
       { id: 'superior', rotulo: 'Como superior', quantidade: superior, destaque: true },
+      { id: 'revisoes', rotulo: 'Revisões de OC', quantidade: this.revisoes().length, destaque: true },
     ];
   });
 
@@ -79,11 +83,19 @@ export class Aprovacoes implements OnInit {
       (!busca || [numeroSc(a.numero), a.titulo, a.solicitante, a.fornecedor, a.departamento].some(t => contem(t, busca))) &&
       dentro(this.departamentos(), a.idDepartamento) && dentro(this.filiais(), a.idFilial) && dentro(this.solicitantes(), a.idSolicitante));
   });
-  protected readonly totalFiltrado = computed(() => this.filtrada().reduce((soma, a) => soma + a.valor, 0));
+  protected readonly emRevisoes = computed(() => this.aba() === 'revisoes');
+  protected readonly revisoesFiltradas = computed(() => {
+    const busca = this.busca().trim();
+    return this.revisoes().filter(r => !busca || [numeroOc(r.numero), r.titulo, r.solicitante, r.fornecedor, r.departamento].some(t => contem(t, busca)));
+  });
+  protected readonly totalLista = computed(() => (this.emRevisoes() ? this.revisoesFiltradas().length : this.filtrada().length));
+  protected readonly totalFiltrado = computed(() =>
+    this.emRevisoes() ? this.revisoesFiltradas().reduce((soma, r) => soma + r.valor, 0) : this.filtrada().reduce((soma, a) => soma + a.valor, 0));
   protected readonly pagina = signal(1);
   protected readonly porPagina = signal(0);
   protected readonly linhasAuto = signal(0);
   protected readonly paginaAtual = computed(() => pagina(this.filtrada(), this.pagina(), tamanhoPagina(this.porPagina(), this.linhasAuto())));
+  protected readonly paginaRevisoes = computed(() => pagina(this.revisoesFiltradas(), this.pagina(), tamanhoPagina(this.porPagina(), this.linhasAuto())));
   protected readonly dadosExportacao = (): Exportacao => ({
     nome: 'aprovacoes',
     titulo: 'Aprovações aguardando decisão',
@@ -114,8 +126,8 @@ export class Aprovacoes implements OnInit {
     if (pedida) await this.abrir(pedida);
   }
 
-  protected esperando(a: AprovacaoPendente): string {
-    const dias = Math.floor((Date.now() - new Date(a.dataEnvioAprovacao).getTime()) / DIA);
+  protected esperando(desde: string): string {
+    const dias = Math.floor((Date.now() - new Date(desde).getTime()) / DIA);
     return dias <= 0 ? 'desde hoje' : `há ${dias} ${dias === 1 ? 'dia' : 'dias'}`;
   }
 
@@ -166,12 +178,27 @@ export class Aprovacoes implements OnInit {
 
   protected pedirDecisao(acao: 'aprovar' | 'reprovar', a: AprovacaoPendente | null = null): void {
     if (a) this.aberta.set(a);
+    this.revisaoAberta.set(null);
     this.justificativa.set('');
     this.tentou.set(false);
     this.decidindo.set(acao);
   }
 
+  protected pedirDecisaoRevisao(acao: 'aprovar' | 'reprovar', r: RevisaoPendente): void {
+    this.aberta.set(null);
+    this.revisaoAberta.set(r);
+    this.justificativa.set('');
+    this.tentou.set(false);
+    this.decidindo.set(acao);
+  }
+
+  protected fecharDecisao(): void {
+    this.decidindo.set(null);
+    this.revisaoAberta.set(null);
+  }
+
   protected async confirmar(): Promise<void> {
+    if (this.revisaoAberta()) return this.confirmarRevisao();
     const a = this.aberta();
     const acao = this.decidindo();
     if (!a || !acao) return;
@@ -198,9 +225,36 @@ export class Aprovacoes implements OnInit {
     }
   }
 
+  private async confirmarRevisao(): Promise<void> {
+    const r = this.revisaoAberta();
+    const acao = this.decidindo();
+    if (!r || !acao) return;
+    const texto = this.justificativa().trim();
+    this.tentou.set(true);
+    if (acao === 'reprovar' && !texto) {
+      this.avisos.info('Escreva a justificativa da reprovação. O comprador vai ver o motivo.');
+      return;
+    }
+    this.enviando.set(true);
+    try {
+      await this.servico.decidirRevisao(r.idOrdem, acao === 'aprovar', texto || null);
+      this.avisos.sucesso(acao === 'aprovar'
+        ? `Revisão da ${numeroOc(r.numero)} aprovada. O novo total vale a partir de agora.`
+        : `Revisão da ${numeroOc(r.numero)} reprovada. A OC volta às condições anteriores.`);
+      this.fecharDecisao();
+      await this.carregar();
+    } catch (erro) {
+      this.avisos.erro(erro);
+    } finally {
+      this.enviando.set(false);
+    }
+  }
+
   private async carregar(): Promise<void> {
     try {
-      this.lista.set(await this.servico.pendentes());
+      const [lista, revisoes] = await Promise.all([this.servico.pendentes(), this.servico.revisoes()]);
+      this.lista.set(lista);
+      this.revisoes.set(revisoes);
     } catch (erro) {
       this.avisos.erro(erro);
     } finally {
