@@ -1,74 +1,54 @@
 <section class="cot surgir">
-  <of-cabecalho eyebrow="Compras" titulo="Fila de cotação" [modulo]="2" />
+  <of-cabecalho eyebrow="Compras" titulo="Fila de cotação" [modulo]="2">
+    <div class="escopo" role="radiogroup" aria-label="De quem são as cotações">
+      <button type="button" role="radio" [attr.aria-checked]="escopo() === 'minhas'" (click)="escopo.set('minhas')">Minhas</button>
+      <button type="button" role="radio" [attr.aria-checked]="escopo() === 'filial'" (click)="escopo.set('filial')">Todas da filial</button>
+    </div>
+    <button type="button" class="btn" (click)="abrirRedistribuicao()"><of-icone nome="usuarios" /> Redistribuir</button>
+  </of-cabecalho>
 
   <div class="cot-painel vidro">
-    <div class="cot-visoes">
-      <of-abas rotulo="Fila de cotação" [abas]="abas()" [ativa]="abaAtual()" (ativaChange)="definirFiltro($event)" />
-    </div>
     <div class="cot-filtros">
-      <of-filtro-busca placeholder="Buscar número, título ou departamento" [(valor)]="busca" />
+      <of-filtro-busca placeholder="Buscar número, título, departamento ou solicitante" [(valor)]="busca" />
+      <span class="cot-modo" role="radiogroup" aria-label="Forma de ver">
+        <button type="button" role="radio" [class.cot-modo-ativo]="modo() === 'lista'" [attr.aria-checked]="modo() === 'lista'" aria-label="Lista" data-dica="Lista&#10;Etapas que recolhem e expandem" (click)="trocarModo('lista')"><of-icone nome="lista" /></button>
+        <button type="button" role="radio" [class.cot-modo-ativo]="modo() === 'quadro'" [attr.aria-checked]="modo() === 'quadro'" aria-label="Quadro" data-dica="Quadro&#10;Arraste para assumir, devolver ou emitir a OC" (click)="trocarModo('quadro')"><of-icone nome="quadro" /></button>
+      </span>
     </div>
 
-    <div class="cot-lista" (ofLinhasQueCabem)="linhasAuto.set($event)">
-      @if (carregando() && cotacoes().length === 0) {
-        <p class="cot-vazio">Carregando…</p>
-      } @else if (cotacoes().length === 0) {
-        <div class="cot-vazio">
-          <of-icone nome="check-cheio" class="cot-vazio-ok" />
-          <strong>Nenhuma solicitação pendente</strong>
-        </div>
-      } @else if (cotacoesFiltradas().length === 0) {
-        <div class="cot-vazio">
-          <of-icone nome="funil" />
-          <strong>{{ abaAtual() === 'fila' ? 'Ninguém esperando cotação' : abaAtual() === 'cotando' ? 'Nada sendo cotado por você' : 'Nenhuma solicitação aprovada para emitir' }}</strong>
-          @if (busca()) { <span>Ajuste a busca.</span> }
-        </div>
-      } @else {
-        <table class="cot-tabela">
-          <thead>
-            <tr>
-              <th>Solicitação</th>
-              <th class="cot-largo">Prioridade</th>
-              <th class="cot-opcional">Pedido</th>
-              <th class="cot-largo">Departamento</th>
-              <th class="cot-opcional">Enviada em</th>
-              <th class="cot-acoes-col"><span class="sr-only">Ação</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (item of paginaAtual(); track item.id) {
-              <tr tabindex="0" [class.cot-selecionada]="cotacaoSelecionada()?.id === item.id"
-                (click)="selecionarCotacao(item); item.situacao !== 'C' && agir(item)" (keydown.enter)="agir(item)">
-                <td>
-                  <span class="cot-titulo">
-                    <small class="codigo">{{ item.id }} <span class="cot-prio-celular" [class]="seloPrioridade(item.tone)">{{ item.priority }}</span></small>
-                    <strong>{{ item.title }}</strong>
-                    <small class="cot-quem num">{{ item.department }} · {{ item.date }}</small>
-                  </span>
-                </td>
-                <td class="cot-largo"><span [class]="seloPrioridade(item.tone)">{{ item.priority }}</span></td>
-                <td class="cot-opcional cot-secundario">{{ item.summary }}</td>
-                <td class="cot-largo">{{ item.department }}</td>
-                <td class="cot-opcional cot-secundario cot-data num">{{ item.date }}</td>
-                <td class="cot-acoes-col">
-                  <button type="button" class="btn btn-primario cot-assumir" [disabled]="assumindoId() === item.id"
-                    [attr.aria-label]="rotuloAcao(item) + ' ' + item.id" (click)="$event.stopPropagation(); agir(item)">
-                    {{ rotuloAcao(item) }} <of-icone nome="direita" />
-                  </button>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      }
-    </div>
-    <of-paginacao [total]="cotacoesFiltradas().length" [(pagina)]="pagina" [(porPagina)]="porPagina" [auto]="linhasAuto()" />
+    @if (carregando() && visiveis().length === 0) {
+      <p class="cot-vazio">Carregando…</p>
+    } @else if (modo() === 'quadro') {
+      <of-quadro-solicitacoes chave="omniflow.cotacao.quadro" [colunas]="colunas()" [naoLidas]="naoLidas()" [acao]="acaoCard" [podeSoltar]="podeSoltar"
+        (abrir)="abrirDoCard($event)" (mover)="mover($event)" />
+    } @else {
+      <of-lista-etapas chave="omniflow.cotacao.lista" [colunas]="colunas()" [naoLidas]="naoLidas()" (abrir)="abrirDoCard($event)" />
+    }
   </div>
 </section>
 
-<of-cotar-solicitacao [solicitacaoId]="cotando()" (fechado)="cotando.set(0)" (alterada)="carregarFila()" />
+<of-painel rotulo="Solicitação" [aberto]="!!detalhe()" [link]="detalhe() ? linkDe(detalhe()!.id) : null" (fechado)="fecharDetalhe()">
+  @if (detalhe(); as s) {
+    <of-detalhe-solicitacao [solicitacao]="s" [historico]="historico()" [propostas]="propostasDetalhe()" [prioridades]="prioridades"
+      [rotuloAcao]="rotuloAcaoFn" [mostraDetalhe]="mostraDetalheFn" [naoLidas]="naoLidas().get(s.id) ?? 0" [comprador]="eu()"
+      [abaInicial]="abaDetalhe()" [rota]="rotaDetalhe()" (acao)="acaoDetalhe(s, $event)" />
+  }
+</of-painel>
 
-<of-dialogo titulo="Emitir ordem de compra" [selo]="emitindo()?.id ?? null" [subtitulo]="emitindo()?.title ?? null" [aberto]="!!emitindo()" (fechado)="emitindo.set(null)">
+<of-cotar-solicitacao [solicitacaoId]="cotando()" (fechado)="fecharCotacao()" />
+
+<of-dialogo titulo="Devolver à fila" [selo]="devolvendo() ? numeroSc(devolvendo()!.numero) : null" [subtitulo]="devolvendo()?.titulo ?? null" [aberto]="!!devolvendo()" (fechado)="devolvendo.set(null)">
+  <label class="campo obrigatorio">
+    <span>Motivo</span>
+    <textarea rows="3" maxlength="1000" placeholder="Ex.: fora da minha categoria de compra" [value]="motivo()" (input)="motivo.set($any($event.target).value)"></textarea>
+  </label>
+  <ng-container rodape>
+    <button type="button" class="btn btn-fantasma" (click)="devolvendo.set(null)">Cancelar</button>
+    <button type="button" class="btn btn-primario" [disabled]="ocupado() || !motivo().trim()" (click)="confirmarDevolucao()"><of-icone nome="desfazer" /> Devolver</button>
+  </ng-container>
+</of-dialogo>
+
+<of-dialogo titulo="Emitir ordem de compra" [selo]="emitindo() ? numeroSc(emitindo()!.numero) : null" [subtitulo]="emitindo()?.titulo ?? null" [aberto]="!!emitindo()" (fechado)="emitindo.set(null)">
   <div class="form-grade">
     <div class="campo fg-3"><span>Previsão de entrega</span><of-data rotulo="Previsão de entrega" [ngModel]="previsao()" (ngModelChange)="previsao.set($event ?? '')" /></div>
     <label class="campo fg-6"><span>Observação para o fornecedor</span><input type="text" maxlength="2000" placeholder="Ex.: entregar na portaria" [value]="observacao()" (input)="observacao.set($any($event.target).value)" /></label>
@@ -76,5 +56,34 @@
   <ng-container rodape>
     <button type="button" class="btn btn-fantasma" (click)="emitindo.set(null)">Cancelar</button>
     <button type="button" class="btn btn-primario" [disabled]="ocupado()" (click)="emitir()"><of-icone nome="arquivo" /> Emitir OC</button>
+  </ng-container>
+</of-dialogo>
+
+<of-dialogo titulo="Redistribuir cotações" [largo]="true" [aberto]="redistribuindo()" (fechado)="redistribuindo.set(false)">
+  <div class="cot-red">
+    <section class="cot-red-lista" aria-label="Solicitações na fila ou em cotação">
+      <h3 class="form-titulo">Quais solicitações <span class="cot-red-n num">{{ marcadas().length }}</span></h3>
+      @for (s of redistribuiveis(); track s.id) {
+        <label class="cot-red-item">
+          <input type="checkbox" [checked]="marcadas().includes(s.id)" (change)="marcar(s.id, $any($event.target).checked)" />
+          <span class="cot-red-texto">
+            <strong><span class="codigo">{{ numeroSc(s.numero) }}</span> {{ s.titulo }}</strong>
+            <small>{{ s.filial }} · {{ s.comprador ?? 'Na fila de compras' }}</small>
+          </span>
+        </label>
+      } @empty {
+        <p class="cot-vazio">Nada na fila nem em cotação.</p>
+      }
+    </section>
+    <section class="cot-red-destino">
+      <h3 class="form-titulo">Para quem</h3>
+      <of-busca-pessoa rotulo="Comprador que vai receber" placeholder="Digite o nome do comprador" vazio="Nenhum comprador compra em todas essas filiais"
+        [pessoas]="opcoesDestino()" [valor]="destino()" (valorChange)="destino.set($event)" [desabilitado]="marcadas().length === 0" />
+      <p class="cot-red-dica">Só aparecem compradores que atendem a filial de todas as solicitações marcadas. Você redistribui as suas e as dos compradores que respondem a você.</p>
+    </section>
+  </div>
+  <ng-container rodape>
+    <button type="button" class="btn btn-fantasma" (click)="redistribuindo.set(false)">Cancelar</button>
+    <button type="button" class="btn btn-primario" [disabled]="ocupado() || !destino() || marcadas().length === 0" (click)="redistribuir()"><of-icone nome="check" /> Redistribuir {{ marcadas().length || '' }}</button>
   </ng-container>
 </of-dialogo>

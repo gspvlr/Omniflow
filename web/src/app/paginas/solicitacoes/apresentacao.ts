@@ -1,7 +1,9 @@
 import { Prioridade, SolicitacaoResumo } from '../../core/modelos';
 import { NomeIcone } from '../../shared/icone';
+import { etapaDe, etapasSolicitacao, IdEtapa } from '../../shared/situacoes';
+import type { ColunaQuadro } from './quadro-solicitacoes';
 
-const ABERTAS = ['R', 'C', 'Q', 'S', 'E', 'A'];
+const ABERTAS = ['C', 'Q', 'S', 'E', 'A'];
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
 export function prazoDe(s: SolicitacaoResumo): { texto: string; atrasada: boolean } | null {
@@ -19,6 +21,14 @@ export function valorTexto(s: SolicitacaoResumo): string {
   if (s.valorEscolhido !== null) return moeda.format(s.valorEscolhido);
   if (s.quantidadePropostas > 0) return `${s.quantidadePropostas} ${s.quantidadePropostas === 1 ? 'proposta' : 'propostas'}`;
   return 'Sem propostas';
+}
+
+export function diasNaEtapa(s: SolicitacaoResumo): number {
+  return Math.max(0, Math.floor((Date.now() - new Date(s.dataEtapa ?? s.dataEnvio ?? s.dataCriacao).getTime()) / 86400000));
+}
+
+export function textoDias(dias: number): string {
+  return dias === 0 ? 'desde hoje' : `${dias} ${dias === 1 ? 'dia' : 'dias'} na etapa`;
 }
 
 export function idade(s: SolicitacaoResumo): string {
@@ -66,3 +76,13 @@ export function historicoComDetalhe(acao: string): boolean {
 }
 
 export const prioridades: Record<Prioridade, string> = { BAIXA: 'Baixa', NORMAL: 'Normal', ALTA: 'Alta', URGENTE: 'Urgente' };
+
+const TRINTA_DIAS = 30 * 86400000;
+
+export function colunasDoFunil(lista: SolicitacaoResumo[], ids?: IdEtapa[]): ColunaQuadro[] {
+  const limite = Date.now() - TRINTA_DIAS;
+  return etapasSolicitacao.filter(e => !ids || ids.includes(e.id)).map(e => ({
+    ...e,
+    itens: lista.filter(s => etapaDe(s) === e.id && (!e.final || new Date(s.dataConclusao ?? s.dataEtapa ?? s.dataCriacao).getTime() >= limite)),
+  }));
+}

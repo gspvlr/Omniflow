@@ -13,8 +13,10 @@ export const routes: Routes = [
     loadComponent: () => import('./layout/shell').then(m => m.Shell),
     children: [
       { path: '', pathMatch: 'full', loadComponent: () => import('./paginas/inicio/inicio').then(m => m.Inicio) },
+      { path: 'solicitacoes/nova', loadComponent: () => import('./paginas/solicitacoes/nova-solicitacao').then(m => m.NovaSolicitacao) },
       { path: 'solicitacoes', loadComponent: () => import('./paginas/solicitacoes/solicitacoes').then(m => m.Solicitacoes) },
       { path: 'cotacoes', loadComponent: () => import('./features/cotacao/fila-cotacao.component').then(m => m.FilaCotacaoComponent) },
+      { path: 'cotacoes/:sc', loadComponent: () => import('./features/cotacao/fila-cotacao.component').then(m => m.FilaCotacaoComponent) },
       { path: 'aprovacoes', loadComponent: () => import('./paginas/aprovacoes/aprovacoes').then(m => m.Aprovacoes) },
       { path: 'aprovacoes/:sc', loadComponent: () => import('./paginas/aprovacoes/aprovacoes').then(m => m.Aprovacoes) },
       { path: 'ordens', loadComponent: () => import('./features/ordens/ordens-compra.component').then(m => m.OrdensCompraComponent) },

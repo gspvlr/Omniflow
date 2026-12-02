@@ -21,6 +21,7 @@ public class OrdensTests(ApiFixture api)
             condicaoPagamento = "28 dias",
             formaPagamento = "Boleto",
             prazoEntregaDias = 10,
+            validade = DateTime.Today.AddDays(15),
             valorFrete = 0,
             valorDesconto = 0,
             itens = new object[]

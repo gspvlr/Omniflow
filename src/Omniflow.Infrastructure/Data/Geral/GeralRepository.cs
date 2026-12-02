@@ -2,6 +2,7 @@ using Dapper;
 using Npgsql;
 using Omniflow.Application.Dtos.Geral;
 using Omniflow.Application.Interfaces.Geral;
+using Omniflow.Domain;
 
 namespace Omniflow.Infrastructure.Data.Geral;
 
@@ -51,6 +52,20 @@ public class GeralRepository(NpgsqlDataSource dataSource) : IGeralRepository
         return await conexao.QueryAsync<UsuarioOpcaoDto>("SELECT id, nome, login, cargo FROM ger_usuario WHERE ativo ORDER BY nome");
     }
 
+    public async Task<IEnumerable<Application.Dtos.Cotacoes.CompradorDto>> ListarCompradoresAsync(long idUsuario)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        var linhas = await conexao.QueryAsync<(long Id, string Nome, long IdFilial)>($"""
+            SELECT u.id, u.nome, um.id_filial
+              FROM ger_usuario_modulo um
+              JOIN ger_usuario u ON u.id = um.id_usuario AND u.ativo
+             WHERE um.id_modulo = {Modulos.Cotacoes}
+               AND um.id_filial IN (SELECT id_filial FROM ger_usuario_modulo WHERE id_usuario = @idUsuario AND id_modulo = {Modulos.Cotacoes})
+             ORDER BY u.nome
+            """, new { idUsuario });
+        return linhas.GroupBy(l => (l.Id, l.Nome)).Select(g => new Application.Dtos.Cotacoes.CompradorDto(g.Key.Id, g.Key.Nome, g.Select(l => l.IdFilial).ToArray()));
+    }
+
     public async Task<IEnumerable<long>> IdsFiliaisDoModuloAsync(long idUsuario, long idModulo)
     {
         await using var conexao = await dataSource.OpenConnectionAsync();
@@ -71,17 +86,17 @@ public class GeralRepository(NpgsqlDataSource dataSource) : IGeralRepository
             """, new { idUsuario, idModulo });
     }
 
-    public async Task<IEnumerable<OpcaoDto>> BuscarFornecedoresAsync(string? busca)
+    public async Task<IEnumerable<FornecedorOpcaoDto>> BuscarFornecedoresAsync(string? busca)
     {
         await using var conexao = await dataSource.OpenConnectionAsync();
-        return await conexao.QueryAsync<OpcaoDto>("""
-            SELECT id, coalesce(nome_fantasia, razao_social) AS nome
+        return await conexao.QueryAsync<FornecedorOpcaoDto>("""
+            SELECT id, coalesce(nome_fantasia, razao_social) AS nome, documento
               FROM cmp_fornecedor
              WHERE ativo
                AND (@busca IS NULL
                     OR razao_social ILIKE '%' || @busca || '%'
                     OR nome_fantasia ILIKE '%' || @busca || '%'
-                    OR documento LIKE regexp_replace(@busca, '\D', '', 'g') || '%')
+                    OR (regexp_replace(@busca, '\D', '', 'g') <> '' AND documento LIKE regexp_replace(@busca, '\D', '', 'g') || '%'))
              ORDER BY 2
              LIMIT 30
             """, new { busca = string.IsNullOrWhiteSpace(busca) ? null : busca.Trim() });

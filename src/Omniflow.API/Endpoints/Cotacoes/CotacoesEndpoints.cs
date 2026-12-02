@@ -18,6 +18,17 @@ public class CotacoesEndpoints : ICarterModule
             Results.Ok(await sender.Send(new ListarFilaCotacaoQuery(usuario.IdUsuario()))))
             .WithSummary("Fila do comprador: aguardando cotação nas filiais dele e as que ele assumiu");
 
+        grupo.MapGet("/cotacoes/compradores", async (ClaimsPrincipal usuario, ISender sender) =>
+            Results.Ok(await sender.Send(new ListarCompradoresQuery(usuario.IdUsuario()))))
+            .WithSummary("Compradores das filiais em que você cota");
+
+        grupo.MapPost("/cotacoes/redistribuir", async (RedistribuirCotacoesCommand corpo, ClaimsPrincipal usuario, ISender sender) =>
+        {
+            await sender.Send(corpo with { IdUsuario = usuario.IdUsuario() });
+            return Results.NoContent();
+        })
+            .WithSummary("Passa solicitações da fila ou em cotação para outro comprador");
+
         grupo.MapPost("/solicitacoes/{id:long}/assumir", async (long id, ClaimsPrincipal usuario, ISender sender) =>
         {
             await sender.Send(new AssumirSolicitacaoCommand(id, usuario.IdUsuario()));

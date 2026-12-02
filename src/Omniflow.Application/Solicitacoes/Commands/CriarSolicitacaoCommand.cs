@@ -27,6 +27,8 @@ public class CriarSolicitacaoCommandHandler(ISolicitacoesRepository repository, 
         if (!await geral.PossuiModuloAsync(request.IdUsuario, request.Dados.IdFilial, Modulos.Solicitacoes))
             throw new AcessoNegadoException("Você não pode abrir solicitações nesta filial.");
 
-        return await repository.CriarAsync(request.Dados, request.IdUsuario);
+        var criada = await repository.CriarAsync(request.Dados, request.IdUsuario);
+        await repository.EnviarAsync(criada.Id, request.IdUsuario);
+        return criada;
     }
 }

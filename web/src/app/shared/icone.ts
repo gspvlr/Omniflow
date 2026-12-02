@@ -2,7 +2,7 @@ import { Component, input } from '@angular/core';
 
 const iconesModulo: Record<string, NomeIcone> = {
   inbox: 'caixa', scale: 'balanca', check: 'check', file: 'arquivo', users: 'usuarios',
-  building: 'predio', layers: 'camadas', truck: 'caminhao', shield: 'escudo',
+  building: 'predio', layers: 'camadas', truck: 'caminhao', shield: 'escudo', mais: 'mais',
 };
 
 export function iconeModulo(nome: string | null | undefined): NomeIcone {

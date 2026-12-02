@@ -72,3 +72,5 @@ public record CotacaoItemCalculado(
 public record CotacaoCalculada(CotacaoDadosInput Dados, List<CotacaoItemCalculado> Itens, decimal ValorSubtotal, decimal ValorTotal);
 
 public record CotacaoCriadaDto(long Id, decimal ValorTotal);
+
+public record CompradorDto(long Id, string Nome, long[] Filiais);

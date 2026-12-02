@@ -20,6 +20,8 @@ export class AuthService {
   readonly menu = computed(() => {
     const porModulo = new Map<number, Permissao>();
     for (const p of this.usuario()?.permissoes ?? []) porModulo.set(p.idModulo, p);
+    const solicitacoes = porModulo.get(1);
+    if (solicitacoes) porModulo.set(-1, { ...solicitacoes, idModulo: -1, modulo: 'Nova solicitação', icone: 'mais', url: '/solicitacoes/nova', ordem: solicitacoes.ordem + 0.5 });
     const grupos = new Map<string, Permissao[]>();
     for (const p of [...porModulo.values()].sort((a, b) => a.ordem - b.ordem)) {
       grupos.set(p.grupo, [...(grupos.get(p.grupo) ?? []), p]);

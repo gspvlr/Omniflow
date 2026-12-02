@@ -1,0 +1,177 @@
+<section class="nsl surgir">
+  <of-cabecalho eyebrow="Compras" titulo="Nova solicitação" [modulo]="1" />
+  <div class="nsl-painel vidro">
+    <div class="nsl-corpo">
+  <div class="asl">
+    <nav class="asl-etapas" aria-label="Etapas da solicitação">
+      @for (e of etapasForm; track e.n) {
+        <button type="button" class="asl-etapa" [class.asl-atual]="etapa() === e.n" [class.asl-feita]="e.n < etapa() || (e.n <= etapaMaxima() && e.n !== etapa())"
+          [disabled]="e.n > etapaMaxima()" [attr.aria-current]="etapa() === e.n ? 'step' : null" (click)="irPara(e.n)">
+          <span class="asl-n codigo">@if (e.n < etapaMaxima() && e.n !== etapa()) { <of-icone nome="check" /> } @else { {{ '0' + e.n }} }</span>
+          <span class="asl-txt"><strong>{{ e.titulo }}</strong></span>
+        </button>
+      }
+    </nav>
+
+    @if (tentouEtapa() && pendencias().length) {
+      <div class="asl-pendencias" role="alert">
+        <span class="asl-pendencias-icone"><of-icone nome="alerta" /></span>
+        <span>
+          <strong>{{ pendencias().length === 1 ? 'Falta 1 informação' : 'Faltam ' + pendencias().length + ' informações' }} para continuar</strong>
+          <small>{{ pendencias().slice(0, 4).join(' · ') }}@if (pendencias().length > 4) { · +{{ pendencias().length - 4 }} }</small>
+        </span>
+      </div>
+    }
+
+    <form class="asl-conteudo" [formGroup]="form" (submit)="$event.preventDefault(); continuar()">
+      @switch (etapa()) {
+        @case (1) {
+          <div class="asl-lado">
+          <section class="asl-secao">
+            <h3>O que você precisa?</h3>
+            <label class="campo" [class.invalido]="(tentouEtapa() && form.controls.titulo.invalid) || erro('titulo')">
+              <span>Título</span>
+              <input formControlName="titulo" maxlength="150" placeholder="Notebooks para o time de suporte" />
+              @if (erro('titulo')) { <small class="erro-campo">{{ erro('titulo') }}</small> }
+            </label>
+            <label class="campo">
+              <span>Justificativa (opcional)</span>
+              <textarea formControlName="justificativa" maxlength="2000" rows="5" placeholder="Por que esta compra é necessária?"></textarea>
+            </label>
+          </section>
+          <section class="asl-secao">
+            <h3>Para quando e para onde?</h3>
+            <div class="asl-grade">
+              <label class="campo" [class.invalido]="(tentouEtapa() && !form.controls.dataNecessidade.value) || erro('dataNecessidade')">
+                <span>Necessário até</span>
+                <of-data formControlName="dataNecessidade" rotulo="Necessário até" />
+                @if (erro('dataNecessidade')) { <small class="erro-campo">{{ erro('dataNecessidade') }}</small> }
+              </label>
+              <label class="campo">
+                <span>Prioridade</span>
+                <select formControlName="prioridade">
+                  @for (p of ['BAIXA', 'NORMAL', 'ALTA', 'URGENTE']; track p) { <option [value]="p">{{ $any(prioridades)[p] }}</option> }
+                </select>
+              </label>
+              <label class="campo" [class.invalido]="(tentouEtapa() && !form.controls.idDepartamento.value) || erro('idDepartamento')">
+                <span>Departamento</span>
+                <select formControlName="idDepartamento">
+                  <option [ngValue]="0" disabled>Selecione</option>
+                  @for (d of departamentos(); track d.id) { <option [ngValue]="d.id">{{ d.nome }}</option> }
+                </select>
+              </label>
+              <label class="campo" [class.invalido]="(tentouEtapa() && !form.controls.idFilial.value) || erro('idFilial')">
+                <span>Filial</span>
+                <select formControlName="idFilial">
+                  @for (f of filiais(); track f.id) { <option [ngValue]="f.id">{{ f.nome }}</option> }
+                </select>
+              </label>
+              <label class="campo">
+                <span>Centro de custo (opcional)</span>
+                <input formControlName="centroCusto" maxlength="60" />
+              </label>
+            </div>
+          </section>
+          </div>
+        }
+        @case (2) {
+          <section class="asl-secao" formArrayName="itens">
+            <div class="asl-secao-topo">
+              <h3>Itens <span class="asl-contador num">{{ itens.length }}</span></h3>
+              <button type="button" class="btn" (click)="adicionarItem()"><of-icone nome="mais" /> Adicionar item</button>
+            </div>
+            @if (erro('itens')) { <small class="erro-campo">{{ erro('itens') }}</small> }
+            <div class="asl-itens-cab" aria-hidden="true"><span></span><span>Descrição</span><span>Qtd.</span><span>Un.</span><span></span></div>
+            @for (item of itens.controls; track item; let i = $index) {
+              @let ref = referencias(item);
+              <div class="asl-item" [formGroupName]="i">
+                <div class="asl-item-linha">
+                  <span class="asl-item-n codigo">{{ i + 1 }}</span>
+                  <label class="campo" [class.invalido]="(tentouEtapa() && item.get('descricao')?.invalid) || erro('itens.' + i + '.descricao')">
+                    <span class="sr-only">Descrição do item {{ i + 1 }}</span>
+                    <input formControlName="descricao" maxlength="250" placeholder="O que comprar, ex.: Monitor 27 polegadas" />
+                  </label>
+                  <label class="campo" [class.invalido]="(tentouEtapa() && item.get('quantidade')?.invalid) || erro('itens.' + i + '.quantidade')">
+                    <span class="sr-only">Quantidade</span>
+                    <input class="num" type="number" formControlName="quantidade" min="0" step="any" />
+                  </label>
+                  <label class="campo">
+                    <span class="sr-only">Unidade</span>
+                    <input formControlName="unidade" maxlength="10" />
+                  </label>
+                  <button type="button" class="btn btn-icone" [attr.aria-label]="'Remover item ' + (i + 1)" [disabled]="itens.length === 1" (click)="removerItem(i)"><of-icone nome="x" /></button>
+                </div>
+                <div class="asl-item-extras">
+                  @if (!ref.especificacao) { <button type="button" class="asl-extra" (click)="mostrarCampo(item, 'especificacao')"><of-icone nome="mais" /> Especificação</button> }
+                  @if (!ref.link) { <button type="button" class="asl-extra" (click)="mostrarCampo(item, 'link')"><of-icone nome="link" /> Link do produto</button> }
+                  @if (!ref.imagem) {
+                    <label class="asl-extra"><of-icone nome="camera" /> Foto de exemplo
+                      <input type="file" accept="image/jpeg,image/png,image/webp" (change)="escolherFoto(item, $event)" /></label>
+                  }
+                  @if (ref.imagem) {
+                    <span class="asl-foto">
+                      <img [src]="item.get('imagem')!.value" alt="Foto de exemplo do item {{ i + 1 }}" />
+                      <button type="button" aria-label="Remover foto" (click)="item.get('imagem')!.setValue('')"><of-icone nome="x" /></button>
+                    </span>
+                  }
+                </div>
+                @if (ref.especificacao) {
+                  <label class="campo asl-item-campo">
+                    <span>Especificação</span>
+                    <input formControlName="especificacao" maxlength="2000" placeholder="Marca, modelo, medidas, cor…" />
+                  </label>
+                }
+                @if (ref.link) {
+                  <label class="campo asl-item-campo" [class.invalido]="erro('itens.' + i + '.link')">
+                    <span>Link do produto</span>
+                    <input formControlName="link" type="url" maxlength="500" placeholder="https://loja.com.br/produto" />
+                    @if (erro('itens.' + i + '.link')) { <small class="erro-campo">{{ erro('itens.' + i + '.link') }}</small> }
+                  </label>
+                }
+              </div>
+            }
+          </section>
+        }
+        @case (3) {
+          @let v = form.getRawValue();
+          <div class="asl-revisao">
+            <section class="asl-secao">
+              <h3>Confira antes de enviar</h3>
+              <dl class="asl-resumo">
+                <div class="asl-dois"><dt>Título</dt><dd>{{ v.titulo }}</dd></div>
+                <div><dt>Necessário até</dt><dd class="num">{{ v.dataNecessidade | date: 'dd/MM/yyyy' }}</dd></div>
+                <div><dt>Prioridade</dt><dd>{{ $any(prioridades)[v.prioridade] }}</dd></div>
+                <div><dt>Departamento</dt><dd>{{ nomeDepartamento(v.idDepartamento) }}</dd></div>
+                <div><dt>Filial</dt><dd>{{ nomeFilial(v.idFilial) }}</dd></div>
+                <div class="asl-dois"><dt>Centro de custo</dt><dd>{{ v.centroCusto || '—' }}</dd></div>
+                @if (v.justificativa) { <div class="asl-dois"><dt>Justificativa</dt><dd>{{ v.justificativa }}</dd></div> }
+              </dl>
+            </section>
+            <aside class="asl-lateral">
+              <span class="asl-lateral-rotulo">Itens</span>
+              <strong class="asl-lateral-n num">{{ v.itens.length }}</strong>
+              <ol class="asl-lista">
+                @for (item of v.itens; track $index) {
+                  <li><span>{{ item.descricao }}</span><span class="num">{{ item.quantidade }} {{ item.unidade }}</span></li>
+                }
+              </ol>
+              <p class="asl-dica">Ao enviar, a solicitação vai para a fila de compras e um comprador busca as propostas.</p>
+            </aside>
+          </div>
+        }
+      }
+    </form>
+  </div>
+    </div>
+    <footer class="nsl-rodape">
+    <span class="asl-passo"><span class="asl-passo-n codigo">Etapa {{ etapa() }} de 3</span> {{ etapasForm[etapa() - 1].titulo }}</span>
+    <a class="btn btn-fantasma" routerLink="/solicitacoes">Cancelar</a>
+    @if (etapa() > 1) { <button type="button" class="btn" (click)="voltar()"><of-icone nome="esquerda" /> Voltar</button> }
+    @if (etapa() < 3) {
+      <button type="button" class="btn btn-primario" (click)="continuar()">Continuar <of-icone nome="direita" /></button>
+    } @else {
+      <button type="button" class="btn btn-primario" [disabled]="salvando()" (click)="salvar()">{{ salvando() ? 'Enviando…' : 'Enviar para cotação' }}</button>
+    }
+  </footer>
+  </div>
+</section>

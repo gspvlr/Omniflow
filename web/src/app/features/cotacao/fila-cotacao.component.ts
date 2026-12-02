@@ -1,86 +1,116 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { AuthService } from '../../core/auth';
 import { AvisosService } from '../../core/avisos';
+import { Cotacao, EtapaAprovacao, Historico, Solicitacao, SolicitacaoResumo } from '../../core/modelos';
+import { colunasDoFunil, historicoComDetalhe, prioridades, rotuloHistorico } from '../../paginas/solicitacoes/apresentacao';
+import { AbaDetalhe, AcaoDetalhe, DetalheSolicitacao } from '../../paginas/solicitacoes/detalhe-solicitacao';
+import { ListaEtapas } from '../../paginas/solicitacoes/lista-etapas';
+import { QuadroSolicitacoes } from '../../paginas/solicitacoes/quadro-solicitacoes';
+import { SolicitacoesService } from '../../paginas/solicitacoes/solicitacoes.service';
+import { BuscaPessoa, Pessoa } from '../../shared/busca-pessoa';
 import { Cabecalho } from '../../shared/cabecalho';
 import { CampoData } from '../../shared/campo-data';
 import { Dialogo } from '../../shared/dialogo';
 import { contem, FiltroBusca } from '../../shared/filtros/filtros';
 import { Icone } from '../../shared/icone';
-import { Aba, Abas, LinhasQueCabem, pagina, Paginacao, tamanhoPagina } from '../../shared/lista';
-import { CotacaoFilaItem, CotacaoService, TomPrioridade } from './cotacao.service';
+import { Painel } from '../../shared/painel';
+import { numeroSc } from '../../shared/situacoes';
+import { CotacaoService } from './cotacao.service';
 import { CotarSolicitacao } from './cotar-solicitacao';
 
-export type FiltroFila = 'fila' | 'cotando' | 'emitir';
+const CHAVE_MODO = 'omniflow.cotacao.modo';
 
-const situacoesDaAba: Record<FiltroFila, string> = { fila: 'C', cotando: 'Q', emitir: 'A' };
-
-const SELO_PRIORIDADE: Record<TomPrioridade, string> = {
-  urgent: 'selo selo-erro',
-  high: 'selo selo-atencao',
-  normal: 'selo selo-neutro',
-  low: 'selo selo-neutro',
-};
+function lerModo(): 'lista' | 'quadro' {
+  try {
+    return localStorage.getItem(CHAVE_MODO) === 'lista' ? 'lista' : 'quadro';
+  } catch {
+    return 'quadro';
+  }
+}
 
 @Component({
   selector: 'of-fila-cotacao',
   standalone: true,
-  imports: [Cabecalho, Abas, FiltroBusca, Icone, LinhasQueCabem, Paginacao, CotarSolicitacao, Dialogo, CampoData, FormsModule],
+  imports: [Cabecalho, FiltroBusca, Icone, CotarSolicitacao, Dialogo, CampoData, FormsModule, QuadroSolicitacoes, ListaEtapas, Painel, DetalheSolicitacao, BuscaPessoa],
   templateUrl: './fila-cotacao.component.html',
   styleUrl: './fila-cotacao.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FilaCotacaoComponent implements OnInit {
   private readonly cotacaoService = inject(CotacaoService);
+  private readonly solicitacoes = inject(SolicitacoesService);
   private readonly avisos = inject(AvisosService);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
 
-  protected readonly cotacoes = signal<CotacaoFilaItem[]>([]);
-  protected readonly filtroAtivo = signal<FiltroFila | null>(null);
+  readonly sc = input<string>();
+  protected readonly numeroSc = numeroSc;
+  protected readonly prioridades = prioridades;
+  protected readonly eu = computed(() => this.auth.usuario()?.id ?? 0);
+  private readonly todas = signal<SolicitacaoResumo[]>([]);
+  protected readonly carregando = signal(false);
+  protected readonly busca = signal('');
+  protected readonly escopo = signal<'minhas' | 'filial'>('filial');
+  protected readonly modo = signal(lerModo());
+  protected readonly naoLidas = signal(new Map<number, number>());
+
+  protected readonly visiveis = computed(() => {
+    const busca = this.busca().trim();
+    return this.todas().filter(s =>
+      s.situacao !== 'R' &&
+      (this.escopo() === 'filial' || s.idComprador === this.eu() || s.situacao === 'C') &&
+      (!busca || numeroSc(s.numero).includes(busca.toUpperCase()) || [s.titulo, s.departamento, s.solicitante].some(t => contem(t, busca))));
+  });
+  protected readonly colunas = computed(() => colunasDoFunil(this.visiveis()));
+  protected readonly acaoCard = (s: SolicitacaoResumo) =>
+    s.situacao === 'C' ? 'Assumir' : s.situacao === 'Q' && s.idComprador === this.eu() ? 'Cotar' : s.situacao === 'A' && s.idComprador === this.eu() ? 'Emitir OC' : '';
+  protected readonly podeSoltar = (s: SolicitacaoResumo, destino: string) =>
+    (s.situacao === 'C' && destino === 'cotacao') ||
+    (s.situacao === 'Q' && destino === 'solicitada' && s.idComprador === this.eu()) ||
+    (s.situacao === 'A' && destino === 'pedido' && s.idComprador === this.eu());
+
   protected readonly cotando = signal(0);
-  protected readonly emitindo = signal<CotacaoFilaItem | null>(null);
+  protected readonly emitindo = signal<SolicitacaoResumo | null>(null);
   protected readonly previsao = signal('');
   protected readonly observacao = signal('');
+  protected readonly devolvendo = signal<SolicitacaoResumo | null>(null);
+  protected readonly motivo = signal('');
   protected readonly ocupado = signal(false);
-  protected readonly busca = signal('');
-  protected readonly carregando = signal<boolean>(false);
-  protected readonly assumindoId = signal<string | null>(null);
-  protected readonly cotacaoSelecionada = signal<CotacaoFilaItem | null>(null);
 
-  private readonly contagem = (aba: FiltroFila) => this.cotacoes().filter(i => i.situacao === situacoesDaAba[aba]).length;
+  protected readonly detalhe = signal<Solicitacao | null>(null);
+  protected readonly abaDetalhe = signal<AbaDetalhe>('resumo');
+  protected readonly historico = signal<Historico[]>([]);
+  protected readonly propostasDetalhe = signal<Cotacao[]>([]);
+  protected readonly rotaDetalhe = signal<EtapaAprovacao[]>([]);
+  protected readonly rotuloAcaoFn = rotuloHistorico;
+  protected readonly mostraDetalheFn = historicoComDetalhe;
 
-  protected readonly abaAtual = computed<FiltroFila>(() =>
-    this.filtroAtivo() ?? (this.contagem('cotando') ? 'cotando' : this.contagem('fila') ? 'fila' : this.contagem('emitir') ? 'emitir' : 'fila'));
-
-  protected readonly abas = computed<Aba[]>(() => [
-    { id: 'fila', rotulo: 'Na fila', quantidade: this.contagem('fila') },
-    { id: 'cotando', rotulo: 'Cotando', quantidade: this.contagem('cotando') },
-    { id: 'emitir', rotulo: 'Emitir OC', quantidade: this.contagem('emitir'), destaque: true },
-  ]);
-
-  protected readonly cotacoesFiltradas = computed(() => {
-    const busca = this.busca().trim();
-    const situacao = situacoesDaAba[this.abaAtual()];
-    return this.cotacoes().filter(item =>
-      item.situacao === situacao &&
-      (!busca || [item.id, item.title, item.summary, item.department].some(t => contem(t, busca))));
+  protected readonly redistribuindo = signal(false);
+  protected readonly compradores = signal<{ id: number; nome: string; filiais: number[] }[]>([]);
+  protected readonly marcadas = signal<number[]>([]);
+  protected readonly destino = signal<number | null>(null);
+  protected readonly redistribuiveis = computed(() => this.todas().filter(s => s.situacao === 'C' || s.situacao === 'Q'));
+  protected readonly opcoesDestino = computed<Pessoa[]>(() => {
+    const filiais = new Set(this.todas().filter(s => this.marcadas().includes(s.id)).map(s => s.idFilial));
+    return this.compradores()
+      .filter(c => [...filiais].every(f => c.filiais.includes(f)))
+      .map(c => ({ id: c.id, nome: c.nome, detalhe: c.id === this.eu() ? 'Você' : null }));
   });
 
-  protected readonly pagina = signal(1);
-  protected readonly porPagina = signal(0);
-  protected readonly linhasAuto = signal(0);
-  protected readonly paginaAtual = computed(() =>
-    pagina(this.cotacoesFiltradas(), this.pagina(), tamanhoPagina(this.porPagina(), this.linhasAuto())));
-
   async ngOnInit(): Promise<void> {
-    await this.carregarFila();
+    await this.carregar();
+    const sc = Number(this.sc());
+    if (sc) await this.abrir(sc);
   }
 
-  protected async carregarFila(): Promise<void> {
+  protected async carregar(): Promise<void> {
     this.carregando.set(true);
     try {
-      const [fila, aprovadas] = await Promise.all([this.cotacaoService.listarFila(), this.cotacaoService.listarAprovadas()]);
-      this.cotacoes.set([...fila, ...aprovadas]);
+      const [lista, naoLidas] = await Promise.all([this.solicitacoes.listar('', true), this.solicitacoes.naoLidas().catch(() => [])]);
+      this.todas.set(lista);
+      this.naoLidas.set(new Map(naoLidas.map(n => [n.idSolicitacao, n.quantidade])));
     } catch (erro) {
       this.avisos.erro(erro);
     } finally {
@@ -88,50 +118,111 @@ export class FilaCotacaoComponent implements OnInit {
     }
   }
 
-  protected definirFiltro(filtro: string): void {
-    this.filtroAtivo.set(filtro as FiltroFila);
-    this.pagina.set(1);
-  }
-
-  protected selecionarCotacao(item: CotacaoFilaItem): void {
-    this.cotacaoSelecionada.set(item);
-  }
-
-  protected async assumirCotacao(item: CotacaoFilaItem): Promise<void> {
-    if (this.assumindoId()) return;
-    this.assumindoId.set(item.id);
+  protected trocarModo(modo: 'lista' | 'quadro'): void {
+    this.modo.set(modo);
     try {
-      await this.cotacaoService.assumir(item.solicitacaoId);
-      this.cotacoes.update(lista => lista.map(atual => (atual.id === item.id ? { ...atual, situacao: 'Q', assumed: true } : atual)));
-      this.filtroAtivo.set('cotando');
-      this.cotando.set(item.solicitacaoId);
+      localStorage.setItem(CHAVE_MODO, modo);
+    } catch {}
+  }
+
+  protected async abrir(id: number, aba: AbaDetalhe = 'resumo'): Promise<void> {
+    try {
+      this.abaDetalhe.set(aba);
+      const [solicitacao, historico] = await Promise.all([this.solicitacoes.obter(id), this.solicitacoes.historico(id)]);
+      const comPropostas = ['S', 'E', 'A', 'O', 'X'].includes(solicitacao.situacao);
+      const comRota = ['E', 'A', 'O', 'X'].includes(solicitacao.situacao);
+      const [propostas, rota] = await Promise.all([
+        comPropostas ? this.solicitacoes.propostas(id).catch(() => []) : Promise.resolve([]),
+        comRota ? this.solicitacoes.rota(id).catch(() => []) : Promise.resolve([]),
+      ]);
+      this.historico.set(historico);
+      this.propostasDetalhe.set(propostas);
+      this.rotaDetalhe.set(rota);
+      this.detalhe.set(solicitacao);
+      this.router.navigate([], { queryParams: { sc: id }, queryParamsHandling: 'merge', replaceUrl: true });
     } catch (erro) {
       this.avisos.erro(erro);
-    } finally {
-      this.assumindoId.set(null);
     }
   }
 
-  protected agir(item: CotacaoFilaItem): void {
-    if (item.situacao === 'C') this.assumirCotacao(item);
-    else if (item.situacao === 'Q') this.cotando.set(item.solicitacaoId);
-    else this.abrirEmissao(item);
+  protected fecharDetalhe(): void {
+    this.detalhe.set(null);
+    this.router.navigate([], { queryParams: { sc: null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
-  protected abrirEmissao(item: CotacaoFilaItem): void {
+  protected linkDe(id: number): string {
+    return `${location.origin}/cotacoes?sc=${id}`;
+  }
+
+  protected abrirDoCard(evento: { id: number; aba: AbaDetalhe }): void {
+    this.abrir(evento.id, evento.aba);
+  }
+
+  protected acaoDetalhe(s: Solicitacao, acao: AcaoDetalhe): void {
+    const resumo = this.todas().find(t => t.id === s.id);
+    if (!resumo) return;
+    if (acao === 'assumir') this.assumir(resumo);
+    else if (acao === 'cotar') this.cotando.set(s.id);
+    else if (acao === 'devolver') this.pedirDevolucao(resumo);
+    else if (acao === 'emitir') this.abrirEmissao(resumo);
+  }
+
+  protected mover(evento: { s: SolicitacaoResumo; destino: string }): void {
+    if (evento.destino === 'cotacao') this.assumir(evento.s);
+    else if (evento.destino === 'solicitada') this.pedirDevolucao(evento.s);
+    else if (evento.destino === 'pedido') this.abrirEmissao(evento.s);
+  }
+
+  protected async assumir(s: SolicitacaoResumo): Promise<void> {
+    if (this.ocupado()) return;
+    this.ocupado.set(true);
+    try {
+      await this.cotacaoService.assumir(s.id);
+      this.avisos.sucesso(`${numeroSc(s.numero)} está em cotação com você`);
+      await this.recarregarAberto(s.id);
+      this.cotando.set(s.id);
+    } catch (erro) {
+      this.avisos.erro(erro);
+    } finally {
+      this.ocupado.set(false);
+    }
+  }
+
+  protected pedirDevolucao(s: SolicitacaoResumo): void {
+    this.motivo.set('');
+    this.devolvendo.set(s);
+  }
+
+  protected async confirmarDevolucao(): Promise<void> {
+    const s = this.devolvendo();
+    if (!s || this.ocupado() || !this.motivo().trim()) return;
+    this.ocupado.set(true);
+    try {
+      await this.cotacaoService.devolver(s.id, this.motivo().trim());
+      this.devolvendo.set(null);
+      this.avisos.sucesso(`${numeroSc(s.numero)} voltou para a fila`);
+      await this.recarregarAberto(s.id);
+    } catch (erro) {
+      this.avisos.erro(erro);
+    } finally {
+      this.ocupado.set(false);
+    }
+  }
+
+  protected abrirEmissao(s: SolicitacaoResumo): void {
     this.previsao.set('');
     this.observacao.set('');
-    this.emitindo.set(item);
+    this.emitindo.set(s);
   }
 
   protected async emitir(): Promise<void> {
-    const item = this.emitindo();
-    if (!item || this.ocupado()) return;
+    const s = this.emitindo();
+    if (!s || this.ocupado()) return;
     this.ocupado.set(true);
     try {
-      const oc = await this.cotacaoService.emitirOc(item.solicitacaoId, this.previsao() || null, this.observacao().trim() || null);
+      const oc = await this.cotacaoService.emitirOc(s.id, this.previsao() || null, this.observacao().trim() || null);
       this.emitindo.set(null);
-      this.avisos.sucesso(`OC emitida para ${item.id}`);
+      this.avisos.sucesso(`OC emitida para ${numeroSc(s.numero)}`);
       await this.router.navigateByUrl(`/ordens/${oc.id}`);
     } catch (erro) {
       this.avisos.erro(erro);
@@ -140,12 +231,47 @@ export class FilaCotacaoComponent implements OnInit {
     }
   }
 
-  protected rotuloAcao(item: CotacaoFilaItem): string {
-    if (item.situacao === 'C') return this.assumindoId() === item.id ? 'Assumindo…' : 'Assumir';
-    return item.situacao === 'Q' ? 'Cotar' : 'Emitir OC';
+  protected async fecharCotacao(): Promise<void> {
+    const id = this.cotando();
+    this.cotando.set(0);
+    await this.recarregarAberto(id);
   }
 
-  protected seloPrioridade(tone: TomPrioridade): string {
-    return SELO_PRIORIDADE[tone];
+  protected async abrirRedistribuicao(): Promise<void> {
+    this.marcadas.set([]);
+    this.destino.set(null);
+    this.redistribuindo.set(true);
+    try {
+      this.compradores.set(await this.cotacaoService.compradores());
+    } catch (erro) {
+      this.avisos.erro(erro);
+    }
+  }
+
+  protected marcar(id: number, marcado: boolean): void {
+    this.marcadas.update(lista => (marcado ? [...lista, id] : lista.filter(i => i !== id)));
+    if (this.destino() && !this.opcoesDestino().some(c => c.id === this.destino())) this.destino.set(null);
+  }
+
+  protected async redistribuir(): Promise<void> {
+    const destino = this.destino();
+    if (!destino || !this.marcadas().length || this.ocupado()) return;
+    this.ocupado.set(true);
+    try {
+      await this.cotacaoService.redistribuir(this.marcadas(), destino);
+      const nome = this.compradores().find(c => c.id === destino)?.nome ?? 'o comprador';
+      this.avisos.sucesso(`${this.marcadas().length} ${this.marcadas().length === 1 ? 'solicitação passou' : 'solicitações passaram'} para ${nome}`);
+      this.redistribuindo.set(false);
+      await this.carregar();
+    } catch (erro) {
+      this.avisos.erro(erro);
+    } finally {
+      this.ocupado.set(false);
+    }
+  }
+
+  private async recarregarAberto(id: number): Promise<void> {
+    await this.carregar();
+    if (this.detalhe()?.id === id) await this.abrir(id, this.abaDetalhe());
   }
 }

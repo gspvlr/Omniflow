@@ -180,6 +180,18 @@ public class FornecedoresTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Busca_de_cotacao_por_nome_traz_so_quem_combina()
+    {
+        var bruno = await api.ClienteAsync("bruno");
+        var achados = (await (await bruno.GetAsync("/geral/fornecedores?busca=gama")).JsonAsync()).EnumerateArray()
+            .Select(f => f.GetProperty("nome").GetString()).ToList();
+
+        Assert.Contains("Gama Suprimentos", achados);
+        Assert.DoesNotContain("Alfa Tech", achados);
+        Assert.True(await NaBuscaDeCotacaoAsync(bruno, "22.333.444", 1));
+    }
+
+    [Fact]
     public async Task Inativo_sai_da_busca_de_cotacao_e_volta_ao_reativar()
     {
         var admin = await api.ClienteAsync("admin");

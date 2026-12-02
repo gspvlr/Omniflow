@@ -1,4 +1,4 @@
-import { Component, computed, ElementRef, inject, input, model, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, input, model, output, signal } from '@angular/core';
 import { caixaSemZoom, telaSemZoom } from '../core/aparencia';
 import { contem } from './filtros/filtros';
 import { iniciais } from './formatos';
@@ -41,7 +41,7 @@ let proximoId = 0;
               <span class="bps-nome"><strong>{{ p.nome }}</strong>@if (p.detalhe) { <small>{{ p.detalhe }}</small> }</span>
             </li>
           } @empty {
-            <li class="bps-vazio">Ninguém encontrado{{ busca() ? ' com “' + busca() + '”' : '' }}.</li>
+            <li class="bps-vazio">{{ vazio() }}{{ busca() ? ' com “' + busca() + '”' : '' }}.</li>
           }
           @if (total() > encontradas().length) {
             <li class="bps-mais">Mostrando {{ encontradas().length }} de {{ total() }}. Digite para filtrar.</li>
@@ -94,18 +94,22 @@ export class BuscaPessoa {
   readonly placeholder = input('Buscar por nome, login ou cargo');
   readonly desabilitado = input(false);
   readonly invalido = input(false);
+  readonly vazio = input('Ninguém encontrado');
+  readonly remota = input(false);
+  readonly buscou = output<string>();
   protected readonly id = `bps-${++proximoId}`;
   protected readonly busca = signal('');
   protected readonly aberto = signal(false);
   protected readonly ativa = signal(0);
   protected readonly iniciais = iniciais;
   protected readonly escolhida = computed(() => this.pessoas().find(p => p.id === this.valor()) ?? null);
-  private readonly filtradas = computed(() => this.pessoas().filter(p => contem(`${p.nome} ${p.detalhe ?? ''}`, this.busca())));
+  private readonly filtradas = computed(() => this.remota() ? this.pessoas() : this.pessoas().filter(p => contem(`${p.nome} ${p.detalhe ?? ''}`, this.busca())));
   protected readonly total = computed(() => this.filtradas().length);
   protected readonly encontradas = computed(() => this.filtradas().slice(0, 8));
 
   protected digitar(texto: string): void {
     this.busca.set(texto);
+    this.buscou.emit(texto);
     this.ativa.set(0);
     if (!this.aberto()) this.abrirLista();
   }

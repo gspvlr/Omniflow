@@ -52,7 +52,7 @@
                   </button>
                 </div>
               } @else if (!oculto) {
-                <a class="shl-item" [routerLink]="item.url" routerLinkActive="shl-ativo"
+                <a class="shl-item" [routerLink]="item.url" routerLinkActive="shl-ativo" [routerLinkActiveOptions]="ativoOpcoes(item.url)"
                   [attr.data-dica]="reduzido() ? item.modulo : null" (click)="fecharMenu()">
                   <span class="shl-icone"><of-icone [nome]="icone(item.icone)" /></span><span class="shl-rotulo">{{ item.modulo }}</span>
                 </a>

@@ -94,6 +94,10 @@ export class Shell {
     return this.expandido() ? 'Fixar menu estendido (Ctrl + B)' : 'Fixar menu reduzido (Ctrl + B)';
   });
   protected readonly fechados = signal(lerFechados());
+  protected ativoOpcoes(url: string) {
+    return { paths: url === '/solicitacoes' ? 'exact' : 'subset', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' } as const;
+  }
+
   private readonly url = toSignal(this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(() => this.router.url)), { initialValue: this.router.url });
   private readonly lateral = viewChild<ElementRef<HTMLElement>>('lateral');
   private readonly botaoConta = viewChild<ElementRef<HTMLElement>>('botaoConta');

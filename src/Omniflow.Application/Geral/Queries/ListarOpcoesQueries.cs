@@ -20,11 +20,11 @@ public class ListarUsuariosQueryHandler(IGeralRepository repository) : IRequestH
         repository.ListarUsuariosAsync();
 }
 
-public record BuscarFornecedoresQuery(string? Busca) : IRequest<IEnumerable<OpcaoDto>>;
+public record BuscarFornecedoresQuery(string? Busca) : IRequest<IEnumerable<FornecedorOpcaoDto>>;
 
-public class BuscarFornecedoresQueryHandler(IGeralRepository repository) : IRequestHandler<BuscarFornecedoresQuery, IEnumerable<OpcaoDto>>
+public class BuscarFornecedoresQueryHandler(IGeralRepository repository) : IRequestHandler<BuscarFornecedoresQuery, IEnumerable<FornecedorOpcaoDto>>
 {
-    public Task<IEnumerable<OpcaoDto>> Handle(BuscarFornecedoresQuery request, CancellationToken cancellationToken) =>
+    public Task<IEnumerable<FornecedorOpcaoDto>> Handle(BuscarFornecedoresQuery request, CancellationToken cancellationToken) =>
         repository.BuscarFornecedoresAsync(request.Busca);
 }
 

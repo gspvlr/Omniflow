@@ -58,9 +58,10 @@ public class CotacaoDadosValidator : AbstractValidator<CotacaoDadosInput>
     public CotacaoDadosValidator()
     {
         RuleFor(x => x.IdFornecedor).GreaterThan(0);
-        RuleFor(x => x.CondicaoPagamento).MaximumLength(60);
-        RuleFor(x => x.FormaPagamento).MaximumLength(60);
-        RuleFor(x => x.PrazoEntregaDias).GreaterThanOrEqualTo(0);
+        RuleFor(x => x.CondicaoPagamento).NotEmpty().WithMessage("Informe a condição de pagamento.").MaximumLength(60);
+        RuleFor(x => x.FormaPagamento).NotEmpty().WithMessage("Informe a forma de pagamento.").MaximumLength(60);
+        RuleFor(x => x.PrazoEntregaDias).NotNull().WithMessage("Informe o prazo de entrega em dias.").GreaterThanOrEqualTo(0);
+        RuleFor(x => x.Validade).NotNull().WithMessage("Informe a validade da proposta.");
         RuleFor(x => x.Validade!.Value.Date).GreaterThanOrEqualTo(_ => DateTime.Today)
             .When(x => x.Validade.HasValue)
             .OverridePropertyName(nameof(CotacaoDadosInput.Validade))

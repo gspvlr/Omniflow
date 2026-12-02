@@ -27,7 +27,7 @@ export interface Previa {
     @let s = previa().s;
     <div class="prv-topo">
       <span class="prv-codigo codigo">{{ numeroSc(s.numero) }}</span>
-      <of-selo-situacao [situacao]="s.situacao" />
+      <of-selo-situacao [situacao]="s.situacao" [concluida]="!!s.dataConclusao" />
     </div>
     <strong class="prv-titulo">{{ s.titulo }}</strong>
     <div class="prv-etapas" aria-hidden="true">
@@ -73,6 +73,6 @@ export class PreviaSolicitacao {
   readonly naoLidas = input(0);
   protected readonly numeroSc = numeroSc;
   protected readonly valorTexto = valorTexto;
-  protected readonly etapas = computed(() => progressoEtapas(this.previa().s.situacao));
+  protected readonly etapas = computed(() => progressoEtapas(this.previa().s));
   protected readonly prazo = computed(() => prazoDe(this.previa().s));
 }

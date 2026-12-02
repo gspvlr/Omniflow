@@ -27,7 +27,7 @@ function lerDigitado(texto: string): string | null {
   template: `
     <span class="dat" [class.dat-aberto]="aberto()">
       <input type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="off"
-        [value]="texto()" [disabled]="desabilitado()" [attr.aria-label]="rotulo()" (input)="digitar($event)" (blur)="tocado()" (keydown.alt.arrowdown)="abrir()" />
+        [value]="texto()" [disabled]="desabilitado()" [attr.aria-label]="rotulo()" (input)="digitar($event)" (blur)="tocado()" (click)="abrir(false)" (keydown.alt.arrowdown)="abrir()" />
       <button type="button" class="dat-botao" aria-label="Abrir calendário" [disabled]="desabilitado()" (click)="abrir()"><of-icone nome="calendario" /></button>
     </span>
     <div #pop popover class="dat-pop" role="dialog" aria-label="Escolher data" (toggle)="aberto.set($any($event).newState === 'open')">
@@ -137,8 +137,9 @@ export class CampoData implements ControlValueAccessor {
     this.aoTocar();
   }
 
-  protected abrir(): void {
+  protected abrir(focar = true): void {
     const pop = this.pop().nativeElement;
+    if (pop.matches(':popover-open')) return;
     const base = this.valor() ? new Date(this.valor() + 'T12:00') : new Date();
     this.mes.set(new Date(base.getFullYear(), base.getMonth(), 1));
     pop.showPopover();
@@ -148,7 +149,7 @@ export class CampoData implements ControlValueAccessor {
     const cabeEmbaixo = caixa.bottom + 6 + altura <= tela.altura;
     pop.style.top = `${cabeEmbaixo ? caixa.bottom + 6 : Math.max(8, caixa.top - altura - 6)}px`;
     pop.style.left = `${Math.min(caixa.left, tela.largura - pop.offsetWidth - 8)}px`;
-    pop.querySelector<HTMLElement>('.dat-escolhido, .dat-hoje')?.focus();
+    if (focar) pop.querySelector<HTMLElement>('.dat-escolhido, .dat-hoje')?.focus();
   }
 
   protected mudarMes(passo: number): void {

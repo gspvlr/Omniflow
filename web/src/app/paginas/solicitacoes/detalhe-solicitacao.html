@@ -4,7 +4,7 @@
     <div class="dts-titulos">
       <div class="dts-eyebrow">
         <span class="dts-codigo codigo">{{ numeroSc(s.numero) }}</span>
-        <of-selo-situacao [situacao]="s.situacao" />
+        <of-selo-situacao [situacao]="s.situacao" [concluida]="!!s.dataConclusao" />
       </div>
       <h2>{{ s.titulo }}</h2>
     </div>

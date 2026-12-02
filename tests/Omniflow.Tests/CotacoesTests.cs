@@ -56,6 +56,46 @@ public class CotacoesTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Redistribuir_so_pelo_comprador_ou_superior_e_para_quem_compra_na_filial()
+    {
+        var (bruno, id, _) = await EmCotacaoAsync();
+        var admin = await api.ClienteAsync("admin");
+        var ana = await api.ClienteAsync("ana");
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await ana.PostAsJsonAsync("/cotacoes/redistribuir", new { ids = new[] { id }, idComprador = 1 })).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await bruno.PostAsJsonAsync("/cotacoes/redistribuir", new { ids = new[] { id }, idComprador = 2 })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await bruno.PostAsJsonAsync("/cotacoes/redistribuir", new { ids = Array.Empty<long>(), idComprador = 1 })).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await bruno.PostAsJsonAsync("/cotacoes/redistribuir", new { ids = new[] { id }, idComprador = 1 })).StatusCode);
+        Assert.Equal(1L, await api.SqlAsync<long>("SELECT id_comprador FROM cmp_solicitacao WHERE id = @id", new { id }));
+        Assert.Equal("Bruno Lima → Administrador", await api.SqlAsync<string>(
+            "SELECT detalhes FROM ger_log WHERE entidade = 'SOLICITACAO' AND id_registro = @id AND acao = 'REDISTRIBUIDA'", new { id }));
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await bruno.PostAsJsonAsync("/cotacoes/redistribuir", new { ids = new[] { id }, idComprador = 3 })).StatusCode);
+        var compradores = (await (await admin.GetAsync("/cotacoes/compradores")).JsonAsync()).EnumerateArray().Select(c => c.GetProperty("nome").GetString()).ToList();
+        Assert.Contains("Bruno Lima", compradores);
+        Assert.DoesNotContain("Ana Ribeiro", compradores);
+    }
+
+    [Fact]
+    public async Task Proposta_exige_pagamento_prazo_e_validade()
+    {
+        var (bruno, id, solicitacao) = await EmCotacaoAsync();
+        var item = solicitacao.GetProperty("itens").EnumerateArray()
+            .Select(i => new { idSolicitacaoItem = i.GetProperty("id").GetInt64(), disponivel = true, quantidade = 1, valorUnitario = 10, valorDesconto = 0 })
+            .ToArray();
+
+        var resposta = await bruno.PostAsJsonAsync($"/solicitacoes/{id}/cotacoes", new { idFornecedor = 1, valorFrete = 0, valorDesconto = 0, itens = item });
+
+        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
+        var erros = await resposta.Content.ReadAsStringAsync();
+        Assert.Contains("condição de pagamento", erros);
+        Assert.Contains("forma de pagamento", erros);
+        Assert.Contains("prazo de entrega", erros);
+        Assert.Contains("validade da proposta", erros);
+    }
+
+    [Fact]
     public async Task Proposta_calcula_totais_no_servidor_e_valida_regras()
     {
         var (bruno, id, solicitacao) = await EmCotacaoAsync();

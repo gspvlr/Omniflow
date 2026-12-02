@@ -3,10 +3,12 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AvisosService } from '../../core/avisos';
 import { Cotacao, Solicitacao } from '../../core/modelos';
+import { BuscaPessoa, Pessoa } from '../../shared/busca-pessoa';
 import { CampoData } from '../../shared/campo-data';
+import { CampoMoeda } from '../../shared/campo-moeda';
 import { Carregando } from '../../shared/carregando';
 import { Dialogo } from '../../shared/dialogo';
-import { formatarMoeda, lerDecimal } from '../../shared/formatos';
+import { formatarDecimal, formatarDocumento, formatarMoeda, lerDecimal } from '../../shared/formatos';
 import { Icone } from '../../shared/icone';
 import { numeroSc } from '../../shared/situacoes';
 import { CotacaoService } from './cotacao.service';
@@ -38,7 +40,7 @@ interface FormProposta {
 
 @Component({
   selector: 'of-cotar-solicitacao',
-  imports: [Dialogo, Icone, Carregando, DatePipe, FormsModule, CampoData],
+  imports: [Dialogo, Icone, Carregando, DatePipe, FormsModule, CampoData, CampoMoeda, BuscaPessoa],
   templateUrl: './cotar-solicitacao.html',
   styleUrl: './cotar-solicitacao.css',
 })
@@ -48,12 +50,15 @@ export class CotarSolicitacao {
 
   readonly solicitacaoId = input<number>(0);
   readonly fechado = output<void>();
-  readonly alterada = output<void>();
 
   protected readonly formatarMoeda = formatarMoeda;
   protected readonly solicitacao = signal<Solicitacao | null>(null);
   protected readonly propostas = signal<Cotacao[]>([]);
-  protected readonly fornecedores = signal<{ id: number; nome: string }[]>([]);
+  protected readonly fornecedores = signal<Pessoa[]>([]);
+  private readonly conhecidos = new Map<number, Pessoa>();
+  private esperaBusca?: ReturnType<typeof setTimeout>;
+  private ultimaBusca = 0;
+  protected readonly excluindo = signal<Cotacao | null>(null);
   protected readonly carregando = signal(false);
   protected readonly ocupado = signal(false);
   protected readonly form = signal<FormProposta | null>(null);
@@ -65,7 +70,10 @@ export class CotarSolicitacao {
   protected readonly codigo = computed(() => (this.solicitacao() ? numeroSc(this.solicitacao()!.numero) : ''));
   protected readonly fornecedoresLivres = computed(() => {
     const usados = new Set(this.propostas().filter(p => p.id !== this.form()?.idCotacao).map(p => p.idFornecedor));
-    return this.fornecedores().filter(f => !usados.has(f.id));
+    const livres = this.fornecedores().filter(f => !usados.has(f.id));
+    const escolhido = this.form()?.idFornecedor;
+    const atual = escolhido ? this.conhecidos.get(escolhido) : undefined;
+    return atual && !livres.some(f => f.id === atual.id) ? [atual, ...livres] : livres;
   });
   protected readonly totalForm = computed(() => {
     const f = this.form();
@@ -89,18 +97,30 @@ export class CotarSolicitacao {
   private async carregar(id: number): Promise<void> {
     this.carregando.set(true);
     try {
-      const [solicitacao, propostas, fornecedores] = await Promise.all([
-        this.servico.obterSolicitacao(id), this.servico.propostas(id), this.fornecedores().length ? Promise.resolve(this.fornecedores()) : this.servico.fornecedores(),
-      ]);
+      const [solicitacao, propostas] = await Promise.all([this.servico.obterSolicitacao(id), this.servico.propostas(id), this.buscarFornecedores('')]);
       if (this.solicitacaoId() !== id) return;
       this.solicitacao.set(solicitacao);
       this.propostas.set(propostas);
-      this.fornecedores.set(fornecedores);
+      for (const p of propostas) if (!this.conhecidos.has(p.idFornecedor)) this.conhecidos.set(p.idFornecedor, { id: p.idFornecedor, nome: p.fornecedor });
     } catch (erro) {
       this.avisos.erro(erro);
     } finally {
       this.carregando.set(false);
     }
+  }
+
+  protected digitarFornecedor(texto: string): void {
+    clearTimeout(this.esperaBusca);
+    this.esperaBusca = setTimeout(() => this.buscarFornecedores(texto).catch(erro => this.avisos.erro(erro)), 250);
+  }
+
+  private async buscarFornecedores(texto: string): Promise<void> {
+    const pedido = ++this.ultimaBusca;
+    const resposta = await this.servico.fornecedores(texto.trim());
+    if (pedido !== this.ultimaBusca) return;
+    const lista = resposta.map(f => ({ id: f.id, nome: f.nome, detalhe: f.documento ? formatarDocumento(f.documento) : null }));
+    for (const f of lista) this.conhecidos.set(f.id, f);
+    this.fornecedores.set(lista);
   }
 
   protected totalItem(l: LinhaProposta): number {
@@ -112,7 +132,7 @@ export class CotarSolicitacao {
     if (!s) return;
     this.erroForm.set(null);
     this.form.set({
-      idCotacao: null, idFornecedor: this.fornecedoresLivres()[0]?.id ?? 0,
+      idCotacao: null, idFornecedor: 0,
       condicaoPagamento: '', formaPagamento: '', prazoEntregaDias: '', validade: '', valorFrete: '', valorDesconto: '', observacao: '',
       linhas: s.itens.map(i => ({
         idSolicitacaoItem: i.id!, descricao: i.descricao, pedido: i.quantidade, unidade: i.unidade,
@@ -125,28 +145,31 @@ export class CotarSolicitacao {
     const s = this.solicitacao();
     if (!s) return;
     const decimal = (v: number) => (v ? String(v).replace('.', ',') : '');
+    const moeda = (v: number) => (v ? formatarDecimal(v) : '');
     this.erroForm.set(null);
     this.form.set({
       idCotacao: p.id, idFornecedor: p.idFornecedor,
       condicaoPagamento: p.condicaoPagamento ?? '', formaPagamento: p.formaPagamento ?? '',
       prazoEntregaDias: p.prazoEntregaDias?.toString() ?? '', validade: p.validade?.slice(0, 10) ?? '',
-      valorFrete: decimal(p.valorFrete), valorDesconto: decimal(p.valorDesconto), observacao: p.observacao ?? '',
+      valorFrete: moeda(p.valorFrete), valorDesconto: moeda(p.valorDesconto), observacao: p.observacao ?? '',
       linhas: s.itens.map(i => {
         const item = p.itens.find(x => x.idSolicitacaoItem === i.id);
         return {
           idSolicitacaoItem: i.id!, descricao: i.descricao, pedido: i.quantidade, unidade: i.unidade,
           disponivel: item?.disponivel ?? true, quantidade: decimal(item?.quantidade ?? i.quantidade),
-          valorUnitario: decimal(item?.valorUnitario ?? 0), valorDesconto: decimal(item?.valorDesconto ?? 0), marcaModelo: item?.marcaModelo ?? '',
+          valorUnitario: moeda(item?.valorUnitario ?? 0), valorDesconto: moeda(item?.valorDesconto ?? 0), marcaModelo: item?.marcaModelo ?? '',
         };
       }),
     });
   }
 
   protected alterar<K extends keyof FormProposta>(campo: K, valor: FormProposta[K]): void {
+    this.erroForm.set(null);
     this.form.update(f => (f ? { ...f, [campo]: valor } : f));
   }
 
   protected alterarLinha<K extends keyof LinhaProposta>(indice: number, campo: K, valor: LinhaProposta[K]): void {
+    this.erroForm.set(null);
     this.form.update(f => (f ? { ...f, linhas: f.linhas.map((l, i) => (i === indice ? { ...l, [campo]: valor } : l)) } : f));
   }
 
@@ -154,10 +177,16 @@ export class CotarSolicitacao {
     const f = this.form();
     const s = this.solicitacao();
     if (!f || !s || this.ocupado()) return;
-    const falta = !f.idFornecedor ? 'Escolha o fornecedor.'
-      : !f.linhas.some(l => l.disponivel) ? 'Marque ao menos um item disponível.'
-      : f.linhas.some(l => l.disponivel && !((lerDecimal(l.valorUnitario) ?? 0) > 0)) ? 'Informe o valor unitário dos itens disponíveis.'
-      : null;
+    const faltas = [
+      !f.idFornecedor && 'fornecedor',
+      !f.condicaoPagamento.trim() && 'condição de pagamento',
+      !f.formaPagamento.trim() && 'forma de pagamento',
+      !f.prazoEntregaDias && 'prazo',
+      !f.validade && 'validade',
+      !f.linhas.some(l => l.disponivel) && 'ao menos um item disponível',
+      f.linhas.some(l => l.disponivel && !((lerDecimal(l.valorUnitario) ?? 0) > 0)) && 'valor unitário dos itens disponíveis',
+    ].filter(Boolean);
+    const falta = faltas.length ? `Falta ${faltas.join(', ')}.` : null;
     this.erroForm.set(falta);
     if (falta) return;
     this.ocupado.set(true);
@@ -191,12 +220,14 @@ export class CotarSolicitacao {
     }
   }
 
-  protected async excluirProposta(p: Cotacao): Promise<void> {
+  protected async excluirProposta(): Promise<void> {
     const s = this.solicitacao();
-    if (!s || this.ocupado()) return;
+    const p = this.excluindo();
+    if (!s || !p || this.ocupado()) return;
     this.ocupado.set(true);
     try {
       await this.servico.excluirProposta(p.id);
+      this.excluindo.set(null);
       this.propostas.set(await this.servico.propostas(s.id));
       this.avisos.sucesso(`Proposta de ${p.fornecedor} excluída`);
     } catch (erro) {
@@ -213,7 +244,6 @@ export class CotarSolicitacao {
     try {
       await this.servico.enviarPropostas(s.id);
       this.avisos.sucesso(`${this.propostas().length} ${this.propostas().length === 1 ? 'proposta enviada' : 'propostas enviadas'} para ${s.solicitante} escolher`);
-      this.alterada.emit();
       this.fechado.emit();
     } catch (erro) {
       this.avisos.erro(erro);
@@ -231,7 +261,6 @@ export class CotarSolicitacao {
       this.devolvendo.set(false);
       this.motivo.set('');
       this.avisos.sucesso(`${this.codigo()} voltou para a fila`);
-      this.alterada.emit();
       this.fechado.emit();
     } catch (erro) {
       this.avisos.erro(erro);

@@ -23,14 +23,6 @@ export class SolicitacoesService {
     return firstValueFrom(this.http.post<{ id: number; numero: number }>(`${API}/solicitacoes`, dados));
   }
 
-  editar(id: number, dados: SolicitacaoDados): Promise<unknown> {
-    return firstValueFrom(this.http.put(`${API}/solicitacoes/${id}`, dados));
-  }
-
-  enviar(id: number): Promise<unknown> {
-    return firstValueFrom(this.http.post(`${API}/solicitacoes/${id}/enviar`, null));
-  }
-
   cancelar(id: number, motivo: string): Promise<unknown> {
     return firstValueFrom(this.http.post(`${API}/solicitacoes/${id}/cancelar`, { motivo }));
   }

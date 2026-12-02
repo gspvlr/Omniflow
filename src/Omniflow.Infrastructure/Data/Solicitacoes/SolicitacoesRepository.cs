@@ -58,33 +58,6 @@ public class SolicitacoesRepository(NpgsqlDataSource dataSource) : ISolicitacoes
         return criada;
     }
 
-    public async Task<bool> EditarAsync(long id, SolicitacaoDadosInput dados, long idUsuario)
-    {
-        await using var conexao = await dataSource.OpenConnectionAsync();
-        await using var transacao = await conexao.BeginTransactionAsync();
-
-        var parametros = Parametros(dados, idUsuario);
-        parametros.Add("id", id);
-        parametros.Add("rascunho", SituacaoSolicitacao.Rascunho.ToString());
-
-        var alteradas = await conexao.ExecuteAsync("""
-            UPDATE cmp_solicitacao
-               SET titulo = @Titulo, justificativa = @Justificativa, id_departamento = @IdDepartamento,
-                   id_filial = @IdFilial, centro_custo = @CentroCusto, prioridade = @Prioridade,
-                   data_necessidade = @DataNecessidade
-             WHERE id = @id AND id_solicitante = @idUsuario AND situacao = @rascunho
-            """, parametros, transacao);
-
-        if (alteradas == 0)
-            return false;
-
-        await conexao.ExecuteAsync("DELETE FROM cmp_solicitacao_item WHERE id_solicitacao = @id", new { id }, transacao);
-        await InserirItensAsync(conexao, transacao, id, dados.Itens);
-        await Auditoria.RegistrarAsync(conexao, transacao, Entidade, id, "ALTERACAO", idUsuario);
-        await transacao.CommitAsync();
-        return true;
-    }
-
     public async Task<SolicitacaoDto?> ObterAsync(long id)
     {
         await using var conexao = await dataSource.OpenConnectionAsync();
@@ -191,6 +164,35 @@ public class SolicitacoesRepository(NpgsqlDataSource dataSource) : ISolicitacoes
         TransicionarAsync(id, SituacaoSolicitacao.EmCotacao, SituacaoSolicitacao.AguardandoCotacao, idUsuario, "DEVOLVIDA_FILA", motivo,
             campos: ", id_comprador = NULL",
             filtro: " AND id_comprador = @idUsuario");
+
+    public async Task<bool> RedistribuirAsync(long id, char situacaoAtual, long? idCompradorAtual, long idComprador, long idUsuario)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        await using var transacao = await conexao.BeginTransactionAsync();
+        var parametros = new { id, idUsuario, idComprador, idCompradorAtual, de = situacaoAtual.ToString(), para = SituacaoSolicitacao.EmCotacao.ToString(), titulo = "Cotação redistribuída para você" };
+
+        var alteradas = await conexao.ExecuteAsync("""
+            UPDATE cmp_solicitacao SET situacao = @para, id_comprador = @idComprador
+             WHERE id = @id AND situacao = @de AND id_comprador IS NOT DISTINCT FROM @idCompradorAtual
+            """, parametros, transacao);
+        if (alteradas == 0)
+            return false;
+
+        var detalhes = await conexao.QuerySingleAsync<string>("""
+            SELECT coalesce((SELECT nome FROM ger_usuario WHERE id = @idCompradorAtual), 'Fila de compras') || ' → ' || (SELECT nome FROM ger_usuario WHERE id = @idComprador)
+            """, parametros, transacao);
+
+        await conexao.ExecuteAsync($"""
+            INSERT INTO ger_notificacao (id_usuario, titulo, mensagem, link)
+            SELECT s.id_comprador, @titulo, {MensagemNotificacao}, '/cotacoes/' || s.id
+              FROM cmp_solicitacao s
+             WHERE s.id = @id AND s.id_comprador <> @idUsuario
+            """, parametros, transacao);
+
+        await Auditoria.RegistrarAsync(conexao, transacao, Entidade, id, "REDISTRIBUIDA", idUsuario, detalhes);
+        await transacao.CommitAsync();
+        return true;
+    }
 
     public Task<bool> EnviarPropostasAsync(long id, long idUsuario) =>
         TransicionarAsync(id, SituacaoSolicitacao.EmCotacao, SituacaoSolicitacao.AguardandoEscolha, idUsuario, "PROPOSTAS_ENVIADAS",

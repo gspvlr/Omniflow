@@ -29,13 +29,13 @@
 @media (min-width: 901px) {
   :host-context(.menu-direita) .shl { flex-direction: row-reverse; }
   :host-context(.menu-direita) .shl-lateral { left: auto; right: 0; border-width: 0 0 0 1px; border-radius: 18px 0 0 18px; box-shadow: -4px 0 18px -14px rgba(14, 20, 24, .35); }
-  :host-context(.menu-direita) .shl-principal { padding: 16px 20px 16px 16px; }
+  :host-context(.menu-direita) .shl-principal { padding: 16px 20px 0 16px; }
   :host-context(.menu-direita) .shl-menu-conta { left: auto; right: 0; transform-origin: bottom right; }
 }
 :host-context(.menu-compacto) .shl-item { min-height: 32px; padding-top: 2px; padding-bottom: 2px; }
 :host-context(.menu-compacto) .shl-icone { width: 24px; height: 24px; font-size: 13.5px; }
 :host-context(.menu-compacto) .shl-grupo { margin-top: 6px; padding-top: 4px; padding-bottom: 4px; }
-.shl-principal { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 16px 16px 16px 20px; }
+.shl-principal { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 16px 16px 0 20px; }
 .shl-topo { display: none; align-items: center; gap: 10px; min-height: 40px; }
 .shl-abrir { display: none; }
 .shl-rodape { flex: none; display: flex; align-items: center; gap: 6px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--borda); }

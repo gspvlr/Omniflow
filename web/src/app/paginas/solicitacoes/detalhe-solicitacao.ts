@@ -6,11 +6,11 @@ import { formatarMoeda } from '../../shared/formatos';
 import { Icone, NomeIcone } from '../../shared/icone';
 import { EventoTempo, LinhaTempo } from '../../shared/linha-tempo';
 import { Painel } from '../../shared/painel';
-import { numeroSc, SeloSituacao } from '../../shared/situacoes';
+import { etapaDe, etapasSolicitacao, numeroSc, SeloSituacao } from '../../shared/situacoes';
 import { caixaSemZoom, zoomTela } from '../../core/aparencia';
 import { ConversaSolicitacao } from './conversa';
 
-export type AcaoDetalhe = 'enviar' | 'editar' | 'cancelar' | 'comparar' | 'pedir' | 'puxar' | 'reabrir' | 'aprovar' | 'reprovar';
+export type AcaoDetalhe = 'cancelar' | 'comparar' | 'pedir' | 'puxar' | 'reabrir' | 'aprovar' | 'reprovar' | 'assumir' | 'cotar' | 'devolver' | 'emitir';
 
 export interface DecisaoPendente {
   comoSuperior: boolean;
@@ -19,24 +19,18 @@ export interface DecisaoPendente {
   fornecedor: string;
 }
 
-const etapas = [
-  { rotulo: 'Rascunho', situacoes: ['R'] },
-  { rotulo: 'Cotação', situacoes: ['C', 'Q'] },
-  { rotulo: 'Escolha', situacoes: ['S'] },
-  { rotulo: 'Aprovação', situacoes: ['E', 'X'] },
-  { rotulo: 'Ordem de compra', situacoes: ['A', 'O'] },
-];
+const etapasFluxo = etapasSolicitacao.filter(e => e.id !== 'cancelada');
 
-export function progressoEtapas(situacao: string): { rotulo: string; estado: 'feita' | 'atual' | 'erro' | 'futura' | 'parada' }[] {
-  const atual = etapas.findIndex(e => e.situacoes.includes(situacao));
-  return etapas.map((e, i) => ({
-    rotulo: e.rotulo,
-    estado: situacao === 'K' ? 'parada' : i < atual || (situacao === 'O' && i === atual) ? 'feita' : i === atual ? (situacao === 'X' ? 'erro' : 'atual') : 'futura',
+export function progressoEtapas(s: { situacao: string; dataConclusao?: string | null }): { rotulo: string; estado: 'feita' | 'atual' | 'erro' | 'futura' | 'parada' }[] {
+  const etapa = etapaDe(s);
+  const atual = etapasFluxo.findIndex(e => e.id === etapa);
+  return etapasFluxo.map((e, i) => ({
+    rotulo: e.id === 'concluida' ? 'Concluída' : e.rotulo,
+    estado: s.situacao === 'K' ? 'parada' : i < atual || (etapa === 'concluida' && i === atual) ? 'feita' : i === atual ? (s.situacao === 'X' ? 'erro' : 'atual') : 'futura',
   }));
 }
 
 const momento: Record<string, { proximo: string; comQuem: (s: Solicitacao) => string }> = {
-  R: { proximo: 'Enviar para cotação', comQuem: () => 'Com você' },
   C: { proximo: 'Um comprador assumir a cotação', comQuem: () => 'Fila de compras' },
   Q: { proximo: 'O comprador reunir as propostas', comQuem: s => s.comprador ?? 'Comprador' },
   S: { proximo: 'Comparar e escolher a proposta', comQuem: () => 'Com você' },
@@ -48,7 +42,6 @@ const momento: Record<string, { proximo: string; comQuem: (s: Solicitacao) => st
 };
 
 const acoesPorSituacao: Record<string, { principal?: AcaoDetalhe; secundarias: AcaoDetalhe[]; menu: AcaoDetalhe[] }> = {
-  R: { principal: 'enviar', secundarias: ['editar'], menu: ['cancelar'] },
   C: { secundarias: [], menu: ['cancelar'] },
   Q: { secundarias: [], menu: ['cancelar'] },
   S: { principal: 'comparar', secundarias: ['pedir'], menu: ['cancelar'] },
@@ -56,9 +49,13 @@ const acoesPorSituacao: Record<string, { principal?: AcaoDetalhe; secundarias: A
   X: { principal: 'reabrir', secundarias: [], menu: ['cancelar'] },
 };
 
+const acoesComprador: Record<string, { principal?: AcaoDetalhe; secundarias: AcaoDetalhe[]; menu: AcaoDetalhe[] }> = {
+  C: { principal: 'assumir', secundarias: [], menu: [] },
+  Q: { principal: 'cotar', secundarias: ['devolver'], menu: [] },
+  A: { principal: 'emitir', secundarias: [], menu: [] },
+};
+
 const rotulosAcao: Record<AcaoDetalhe, { texto: string; icone: NomeIcone }> = {
-  enviar: { texto: 'Enviar para cotação', icone: 'enviar' },
-  editar: { texto: 'Editar', icone: 'editar' },
   cancelar: { texto: 'Cancelar solicitação', icone: 'x' },
   comparar: { texto: 'Comparar propostas', icone: 'balanca' },
   pedir: { texto: 'Pedir mais cotações', icone: 'desfazer' },
@@ -66,6 +63,10 @@ const rotulosAcao: Record<AcaoDetalhe, { texto: string; icone: NomeIcone }> = {
   reabrir: { texto: 'Reabrir escolha', icone: 'desfazer' },
   aprovar: { texto: 'Aprovar', icone: 'check' },
   reprovar: { texto: 'Reprovar', icone: 'x' },
+  assumir: { texto: 'Assumir cotação', icone: 'carrinho' },
+  cotar: { texto: 'Cotar', icone: 'moeda' },
+  devolver: { texto: 'Devolver à fila', icone: 'desfazer' },
+  emitir: { texto: 'Emitir OC', icone: 'arquivo' },
 };
 
 const situacoesRota: Record<string, { rotulo: string; selo: string; icone: NomeIcone }> = {
@@ -75,7 +76,7 @@ const situacoesRota: Record<string, { rotulo: string; selo: string; icone: NomeI
   I: { rotulo: 'Substituída', selo: 'selo-neutro', icone: 'menos' },
 };
 
-const ABERTAS = ['R', 'C', 'Q', 'S', 'E', 'A'];
+const ABERTAS = ['C', 'Q', 'S', 'E', 'A'];
 const CHAVE_SECOES = 'omniflow.detalhe.fechadas';
 const CHAVE_INFO = 'omniflow.detalhe.info';
 
@@ -113,6 +114,7 @@ export class DetalheSolicitacao {
   readonly abaInicial = input<AbaDetalhe>('resumo');
   readonly decisao = input<DecisaoPendente | null>(null);
   readonly rota = input<EtapaAprovacao[]>([]);
+  readonly comprador = input<number | null>(null);
   protected readonly aprovadorPendente = computed(() => this.rota().find(e => e.situacao === 'P')?.aprovador ?? null);
   protected readonly fotoAberta = signal<SolicitacaoItem | null>(null);
   readonly acao = output<AcaoDetalhe>();
@@ -213,12 +215,19 @@ export class DetalheSolicitacao {
   protected readonly pendentesConversa = signal<number | null>(null);
   protected readonly contadorConversa = computed(() => this.pendentesConversa() ?? this.naoLidas());
 
-  protected readonly acoes = computed<{ principal?: AcaoDetalhe; secundarias: AcaoDetalhe[]; menu: AcaoDetalhe[] }>(() =>
-    this.decisao() && this.solicitacao().situacao === 'E'
+  protected readonly acoes = computed<{ principal?: AcaoDetalhe; secundarias: AcaoDetalhe[]; menu: AcaoDetalhe[] }>(() => {
+    const s = this.solicitacao();
+    const eu = this.comprador();
+    if (eu !== null) {
+      const meu = s.situacao === 'C' || s.idComprador === eu;
+      return meu ? acoesComprador[s.situacao] ?? { secundarias: [], menu: [] } : { secundarias: [], menu: [] };
+    }
+    return this.decisao() && s.situacao === 'E'
       ? { principal: 'aprovar', secundarias: ['reprovar'], menu: [] }
-      : acoesPorSituacao[this.solicitacao().situacao] ?? { secundarias: [], menu: [] });
+      : acoesPorSituacao[s.situacao] ?? { secundarias: [], menu: [] };
+  });
 
-  protected readonly etapas = computed(() => progressoEtapas(this.solicitacao().situacao));
+  protected readonly etapas = computed(() => progressoEtapas(this.solicitacao()));
 
   protected readonly momento = computed(() => momento[this.solicitacao().situacao] ?? momento['K']);
 
@@ -247,13 +256,18 @@ export class DetalheSolicitacao {
         botao: 'aprovar',
       };
     }
+    const eu = this.comprador();
+    if (eu !== null && s.situacao === 'C') return { tom: 'acao', titulo: 'Na fila de compras', texto: 'Assuma para começar a cotar com os fornecedores.', botao: 'assumir' };
+    if (eu !== null && s.situacao === 'Q' && s.idComprador === eu) return { tom: 'acao', titulo: 'Em cotação com você', texto: 'Lance as propostas e envie para o solicitante escolher.', botao: 'cotar' };
+    if (eu !== null && s.situacao === 'S') return { tom: 'acao', titulo: 'Com o solicitante', texto: 'As propostas foram enviadas. Falta a escolha de quem pediu.' };
+    if (eu !== null && s.situacao === 'X') return { tom: 'erro', titulo: 'Reprovada na aprovação', texto: 'O solicitante pode reabrir a escolha ou cancelar.' };
+    if (eu !== null && s.situacao === 'A' && s.idComprador === eu) return { tom: 'acao', titulo: 'Aprovada', texto: 'Emita a ordem de compra para o fornecedor escolhido.', botao: 'emitir' };
     if (s.situacao === 'K') return { tom: 'erro', titulo: 'Solicitação cancelada', texto: s.motivoCancelamento ?? 'Sem motivo informado.' };
     if (s.situacao === 'X') {
       const motivo = [...this.historico()].reverse().find(h => h.acao === 'REPROVACAO')?.detalhes;
       return { tom: 'erro', titulo: 'Reprovada na aprovação', texto: motivo ?? 'Reabra a escolha para tentar outra proposta.', botao: 'reabrir' };
     }
     if (s.situacao === 'S') return { tom: 'acao', titulo: 'As propostas chegaram', texto: 'Compare e escolha a que faz mais sentido para seguir para aprovação.', botao: 'comparar' };
-    if (s.situacao === 'R') return { tom: 'acao', titulo: 'Ainda é um rascunho', texto: 'Ninguém vê esta solicitação até você enviar para cotação.', botao: 'enviar' };
     const atraso = this.atraso();
     if (atraso > 0 && ABERTAS.includes(s.situacao)) {
       return { tom: 'erro', titulo: `Prazo vencido há ${atraso} ${atraso === 1 ? 'dia' : 'dias'}`, texto: 'Combine com o comprador pela conversa.' };

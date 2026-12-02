@@ -70,20 +70,18 @@ public class SolicitacoesTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task Rascunho_so_o_solicitante_ve_e_edita()
+    public async Task Criar_ja_envia_sem_passar_por_rascunho()
     {
         var ana = await api.ClienteAsync("ana");
-        var bruno = await api.ClienteAsync("bruno");
-        var id = await Cenario.CriarSolicitacaoAsync(ana);
-
-        Assert.Equal(HttpStatusCode.NotFound, (await bruno.GetAsync($"/solicitacoes/{id}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await bruno.PutAsJsonAsync($"/solicitacoes/{id}", Cenario.Solicitacao())).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await ana.PutAsJsonAsync($"/solicitacoes/{id}", Cenario.Solicitacao("Notebooks e mouses"))).StatusCode);
+        var id = await Cenario.CriarSolicitacaoAsync(ana, Cenario.Solicitacao("Notebooks e mouses"));
 
         var detalhe = await (await ana.GetAsync($"/solicitacoes/{id}")).JsonAsync();
+        Assert.Equal("C", detalhe.GetProperty("situacao").GetString());
         Assert.Equal("Notebooks e mouses", detalhe.GetProperty("titulo").GetString());
-        Assert.Equal(2, detalhe.GetProperty("itens").GetArrayLength());
         Assert.Equal("UN", detalhe.GetProperty("itens")[0].GetProperty("unidade").GetString());
+        Assert.NotEqual(System.Text.Json.JsonValueKind.Null, detalhe.GetProperty("dataEnvio").ValueKind);
+        Assert.NotEqual(System.Text.Json.JsonValueKind.Null, detalhe.GetProperty("dataEtapa").ValueKind);
+        Assert.Equal(HttpStatusCode.OK, (await (await api.ClienteAsync("bruno")).GetAsync($"/solicitacoes/{id}")).StatusCode);
     }
 
     [Fact]
@@ -117,8 +115,6 @@ public class SolicitacoesTests(ApiFixture api)
 
         Assert.Equal("C", await api.SqlAsync<string>("SELECT situacao FROM cmp_solicitacao WHERE id = @id", new { id }));
         Assert.Equal(2, await api.SqlAsync<int>("SELECT count(*) FROM ger_notificacao WHERE link = @link", new { link = $"/cotacoes/{id}" }));
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await ana.PostAsync($"/solicitacoes/{id}/enviar", null)).StatusCode);
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await ana.PutAsJsonAsync($"/solicitacoes/{id}", Cenario.Solicitacao())).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await (await api.ClienteAsync("bruno")).GetAsync($"/solicitacoes/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await (await api.ClienteAsync("carla")).GetAsync($"/solicitacoes/{id}")).StatusCode);
     }
@@ -128,15 +124,13 @@ public class SolicitacoesTests(ApiFixture api)
     {
         var ana = await api.ClienteAsync("ana");
         var id = await Cenario.CriarSolicitacaoAsync(ana);
-        await ana.PutAsJsonAsync($"/solicitacoes/{id}", Cenario.Solicitacao("Ajustada"));
-        await ana.PostAsync($"/solicitacoes/{id}/enviar", null);
 
         Assert.Equal(HttpStatusCode.BadRequest, (await ana.PostAsJsonAsync($"/solicitacoes/{id}/cancelar", new { motivo = "" })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await ana.PostAsJsonAsync($"/solicitacoes/{id}/cancelar", new { motivo = "Compra adiada" })).StatusCode);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await ana.PostAsJsonAsync($"/solicitacoes/{id}/cancelar", new { motivo = "x" })).StatusCode);
 
         Assert.Equal("K", await api.SqlAsync<string>("SELECT situacao FROM cmp_solicitacao WHERE id = @id", new { id }));
-        Assert.Equal("CRIACAO,ALTERACAO,ENVIO,CANCELAMENTO", await api.SqlAsync<string>(
+        Assert.Equal("CRIACAO,ENVIO,CANCELAMENTO", await api.SqlAsync<string>(
             "SELECT string_agg(acao, ',' ORDER BY id) FROM ger_log WHERE entidade = 'SOLICITACAO' AND id_registro = @id", new { id }));
     }
 }

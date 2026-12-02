@@ -29,12 +29,7 @@ public static class Cenario
         return (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt64();
     }
 
-    public static async Task<long> CriarEnviadaAsync(HttpClient cliente, object? dados = null)
-    {
-        var id = await CriarSolicitacaoAsync(cliente, dados);
-        Assert.Equal(HttpStatusCode.NoContent, (await cliente.PostAsync($"/solicitacoes/{id}/enviar", null)).StatusCode);
-        return id;
-    }
+    public static Task<long> CriarEnviadaAsync(HttpClient cliente, object? dados = null) => CriarSolicitacaoAsync(cliente, dados);
 
     public static async Task<JsonElement> JsonAsync(this HttpResponseMessage resposta) =>
         await resposta.Content.ReadFromJsonAsync<JsonElement>();

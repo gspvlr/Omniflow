@@ -27,21 +27,7 @@ public class SolicitacoesEndpoints : ICarterModule
             var criada = await sender.Send(new CriarSolicitacaoCommand(dados) { IdUsuario = usuario.IdUsuario() });
             return Results.Created($"/solicitacoes/{criada.Id}", criada);
         })
-            .WithSummary("Cria a solicitação em rascunho");
-
-        grupo.MapPut("/{id:long}", async (long id, SolicitacaoDadosInput dados, ClaimsPrincipal usuario, ISender sender) =>
-        {
-            await sender.Send(new EditarSolicitacaoCommand(id, dados) { IdUsuario = usuario.IdUsuario() });
-            return Results.NoContent();
-        })
-            .WithSummary("Edita a solicitação (só em rascunho)");
-
-        grupo.MapPost("/{id:long}/enviar", async (long id, ClaimsPrincipal usuario, ISender sender) =>
-        {
-            await sender.Send(new EnviarSolicitacaoCommand(id, usuario.IdUsuario()));
-            return Results.NoContent();
-        })
-            .WithSummary("Envia para a fila de cotação da filial");
+            .WithSummary("Cria a solicitação e já envia para a fila de cotação da filial");
 
         grupo.MapPost("/{id:long}/cancelar", async (long id, MotivoRequest corpo, ClaimsPrincipal usuario, ISender sender) =>
         {

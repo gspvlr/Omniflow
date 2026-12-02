@@ -21,6 +21,8 @@ public class SolicitacaoResumoDto
     public int QuantidadeItens { get; init; }
     public int QuantidadePropostas { get; init; }
     public decimal? ValorEscolhido { get; init; }
+    public DateTime? DataConclusao { get; init; }
+    public DateTime? DataEtapa { get; init; }
 }
 
 public class SolicitacaoDto : SolicitacaoResumoDto
