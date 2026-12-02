@@ -13,6 +13,7 @@ public static class Modulos
     public const long Alcadas = 14;
     public const long VisaoGeral = 16;
     public const long Painel = 17;
+    public const long Organograma = 18;
 }
 
 public static class Funcoes

@@ -25,7 +25,7 @@ public class SolicitacoesTests(ApiFixture api)
     {
         var eu = await (await (await api.ClienteAsync("ana")).GetAsync("/auth/eu")).JsonAsync();
         Assert.Equal("Ana Ribeiro", eu.GetProperty("nome").GetString());
-        Assert.Equal(1, eu.GetProperty("permissoes").GetArrayLength());
+        Assert.Equal(2, eu.GetProperty("permissoes").GetArrayLength());
     }
 
     [Fact]

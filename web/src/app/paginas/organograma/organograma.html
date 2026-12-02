@@ -1,0 +1,145 @@
+<section class="org surgir">
+  <of-cabecalho eyebrow="Cadastros · Acesso" titulo="Organograma" [modulo]="18" />
+
+  <div class="org-painel vidro">
+    <div class="org-barra">
+      @if (abas().length > 1) {
+        <of-abas rotulo="Visão do organograma" [abas]="abas()" [ativa]="aba()" (ativaChange)="trocarAba($event)" />
+      }
+      <div class="org-busca">
+        <label class="org-busca-campo">
+          <of-icone nome="lupa" />
+          <input type="search" placeholder="Buscar pessoa, cargo ou departamento" aria-label="Buscar no organograma" [value]="busca()" (input)="busca.set($any($event.target).value)" />
+        </label>
+        @if (resultados().length) {
+          <ul class="org-resultados pop-entrar" role="listbox" aria-label="Pessoas encontradas">
+            @for (r of resultados(); track r.id) {
+              <li>
+                <button type="button" (click)="revelar(r.id)">
+                  @if (r.foto) { <img class="org-av org-av-p" [src]="r.foto" alt="" /> } @else { <span class="org-av org-av-p">{{ iniciais(r.nome) }}</span> }
+                  <span class="org-res-txt"><b>{{ r.nome }}</b><small>{{ r.cargo }} · {{ r.departamento }}</small></span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+      <span class="org-chips">
+        <of-barra-filtros [chave]="alcadas() ? 'organograma.alcadas' : 'organograma.empresa'" [podeLimpar]="temFiltro()" (limpar)="limparFiltros(); aplicouFiltro()">
+          <of-filtro-chip chave="filial" rotulo="Filial" icone="predio" [dica]="alcadas() ? 'Onde a alçada vale' : 'Onde a pessoa trabalha'" [resumo]="resumo(opcoesFilial(), filiais())" (limpar)="filiais.set([]); aplicouFiltro()">
+            <of-filtro-opcoes [opcoes]="opcoesFilial()" [(marcados)]="filiais" (marcadosChange)="aplicouFiltro()" />
+          </of-filtro-chip>
+          <of-filtro-chip chave="departamento" rotulo="Departamento" icone="camadas" [dica]="alcadas() ? 'Departamento da alçada' : 'Departamento da pessoa'" [resumo]="resumo(opcoesDepartamento(), departamentos())" (limpar)="departamentos.set([]); aplicouFiltro()">
+            <of-filtro-opcoes [opcoes]="opcoesDepartamento()" [(marcados)]="departamentos" (marcadosChange)="aplicouFiltro()" />
+          </of-filtro-chip>
+        </of-barra-filtros>
+      </span>
+    </div>
+
+    <div #vp class="org-vp" [class.org-arrastando]="arrastando()" [class.org-animando]="animando()"
+      (pointerdown)="iniciarArrasto($event)" (pointermove)="arrastar($event)" (pointerup)="soltar()" (pointercancel)="soltar()"
+      (wheel)="rodar($event)" (click)="cliqueFundo($event)">
+      <div #mundo class="org-mundo" [style.transform]="'translate(' + posicao().x + 'px, ' + posicao().y + 'px) scale(' + zoom() + ')'">
+        @if (raizes().length) {
+          <div class="org-arvore">
+            <ul>
+              @for (r of raizes(); track r.id) {
+                <ng-container *ngTemplateOutlet="no; context: { $implicit: r }" />
+              }
+            </ul>
+          </div>
+        }
+      </div>
+
+      @if (carregando()) {
+        <p class="org-vazio">Carregando…</p>
+      } @else if (!raizes().length) {
+        <div class="org-vazio"><of-icone [nome]="alcadas() ? 'escudo' : 'usuarios'" /><b>{{ alcadas() ? 'Nenhuma alçada para esse filtro' : 'Ninguém encontrado para esse filtro' }}</b></div>
+      }
+
+      @if (pessoa(); as p) {
+        <aside class="org-info" aria-label="Detalhes da pessoa">
+          <div class="org-info-cab">
+            @if (p.foto) { <img class="org-av org-av-g" [src]="p.foto" alt="" /> } @else { <span class="org-av org-av-g">{{ iniciais(p.nome) }}</span> }
+            <span class="org-info-tit">
+              <span class="org-classe">{{ classe(p) }}</span>
+              <b>{{ p.nome }}</b>
+              <small>{{ p.cargo }}</small>
+            </span>
+            <button type="button" class="org-fechar" aria-label="Fechar detalhes" (click)="selecionado.set(null)"><of-icone nome="x" /></button>
+          </div>
+          <p class="org-muted">{{ p.filial }} · {{ p.departamento }}{{ desde(p.dataAdmissao) }}</p>
+          @if (p.email) { <p class="org-muted"><a [href]="'mailto:' + p.email">{{ p.email }}</a></p> }
+          @if (chefeDe(p.id); as chefe) {
+            <p class="org-muted">Responde a <button type="button" class="org-link" (click)="revelar(chefe.id)">{{ chefe.nome }}</button></p>
+          }
+          @if (acimaDe().get(p.id); as acima) {
+            <span class="selo selo-erro org-selo"><of-icone nome="alerta" /> Alçada maior que a de {{ porId().get(acima)?.nome }}</span>
+          }
+          @if (!alcadas() && (total().get(p.id) ?? 0) > 0) {
+            <p class="org-num"><b class="num">{{ total().get(p.id) }}</b><span class="org-muted">pessoas abaixo · {{ filhos(p.id).length }} diretos</span></p>
+          }
+          @if (alcadas() && alcadasFiltradas(p.id).length) {
+            <span class="org-rot">Alçadas</span>
+            <ul class="org-alcadas">
+              @for (a of alcadasFiltradas(p.id); track $index) {
+                <li><span class="org-alc-txt"><b>{{ a.departamento }}</b><small>{{ a.filial }}</small></span><span class="num">{{ moeda(a.valor) }}</span></li>
+              }
+            </ul>
+          }
+        </aside>
+      }
+
+      <div class="org-ctrl" role="group" aria-label="Controles do organograma">
+        <button type="button" class="org-bt" aria-label="Expandir tudo" data-dica="Expandir tudo" (click)="expandirTudo()"><of-icone nome="expandir" /></button>
+        <button type="button" class="org-bt" aria-label="Recolher tudo" data-dica="Recolher tudo" (click)="recolher()"><of-icone nome="recolher-tela" /></button>
+        @if (eu() !== null && porId().has(eu()!)) {
+          <button type="button" class="org-bt" aria-label="Ir para você" data-dica="Ir para você" (click)="irParaVoce()"><of-icone nome="usuario" /></button>
+        }
+        <span class="org-sep"></span>
+        <button type="button" class="org-bt" aria-label="Diminuir zoom" (click)="mudarZoom(1 / 1.2)"><of-icone nome="menos" /></button>
+        <button type="button" class="org-bt org-pct num" aria-label="Ajustar à tela" data-dica="Ajustar à tela" (click)="ajustar(true)">{{ (zoom() * 100).toFixed(0) }}%</button>
+        <button type="button" class="org-bt" aria-label="Aumentar zoom" (click)="mudarZoom(1.2)"><of-icone nome="mais" /></button>
+        <button type="button" class="org-bt" aria-label="Tela cheia" data-dica="Tela cheia" (click)="telaCheia()"><of-icone nome="monitor" /></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<ng-template #no let-c>
+  @let filhosC = filhos(c.id);
+  @let abre = filhosC.length > 0;
+  @let estaAberto = abre && aberto(c.id);
+  <li>
+    <ng-container *ngTemplateOutlet="cartao; context: { $implicit: c, abre: abre, estaAberto: estaAberto }" />
+    @if (estaAberto) {
+      @let folhasC = folhas(c.id);
+      <ul>
+        @for (r of ramos(c.id); track r.id) {
+          <ng-container *ngTemplateOutlet="no; context: { $implicit: r }" />
+        }
+        @if (folhasC.length) {
+          <li class="org-pilha">
+            <div class="org-pilha-caixa" [style.--cols]="colunas(folhasC.length)">
+              @for (f of folhasC; track f.id) {
+                <ng-container *ngTemplateOutlet="cartao; context: { $implicit: f, abre: false, estaAberto: false }" />
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </li>
+</ng-template>
+
+<ng-template #cartao let-c let-abre="abre" let-estaAberto="estaAberto">
+  <button type="button" class="org-no org-no-{{ nivel(c) }}" [attr.data-id]="c.id"
+    [class.org-pode-abrir]="abre" [class.org-aberto]="estaAberto" [class.org-sel]="selecionado() === c.id"
+    [class.org-voce]="eu() === c.id" [class.org-alerta]="acimaDe().has(c.id)"
+    [attr.aria-expanded]="abre ? estaAberto : null" [attr.aria-label]="c.nome + ', ' + (c.cargo ?? '')" (click)="tocar(c)">
+    @if (c.foto) { <img class="org-av" [src]="c.foto" alt="" draggable="false" /> } @else { <span class="org-av">{{ iniciais(c.nome) }}</span> }
+    <b>{{ nomeCurto(c.nome) }}</b>
+    <small>{{ rotulo(c) }}</small>
+    @if ((total().get(c.id) ?? 0) > 0 && !alcadas()) { <span class="org-qtd num">{{ total().get(c.id) }}</span> }
+  </button>
+</ng-template>
