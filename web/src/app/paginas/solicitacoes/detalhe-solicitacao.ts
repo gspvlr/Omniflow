@@ -55,6 +55,10 @@ const acoesComprador: Record<string, { principal?: AcaoDetalhe; secundarias: Aca
   A: { principal: 'emitir', secundarias: [], menu: [] },
 };
 
+const DESTINO_DA_ACAO: Partial<Record<AcaoDetalhe, string>> = {
+  assumir: 'Em cotação', comparar: 'Em aprovação', aprovar: 'Aprovada', emitir: 'Pedido emitido', reabrir: 'Análise de propostas',
+};
+
 const rotulosAcao: Record<AcaoDetalhe, { texto: string; icone: NomeIcone }> = {
   cancelar: { texto: 'Cancelar solicitação', icone: 'x' },
   comparar: { texto: 'Comparar propostas', icone: 'balanca' },
@@ -227,7 +231,11 @@ export class DetalheSolicitacao {
       : acoesPorSituacao[s.situacao] ?? { secundarias: [], menu: [] };
   });
 
-  protected readonly etapas = computed(() => progressoEtapas(this.solicitacao()));
+  protected readonly etapas = computed(() => {
+    const principal = this.acoes().principal;
+    const destino = principal ? DESTINO_DA_ACAO[principal] : undefined;
+    return progressoEtapas(this.solicitacao()).map(e => ({ ...e, acao: e.estado === 'futura' && e.rotulo === destino ? principal : undefined }));
+  });
 
   protected readonly momento = computed(() => momento[this.solicitacao().situacao] ?? momento['K']);
 

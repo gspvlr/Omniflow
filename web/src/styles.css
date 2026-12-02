@@ -157,6 +157,7 @@ td, th { font-variant-numeric: tabular-nums; }
 .campo input:hover, .campo select:hover, .campo textarea:hover { border-color: var(--tinta-2); }
 .campo textarea { height: auto; min-height: 84px; padding: 10px 11px; line-height: 1.5; resize: vertical; }
 .campo input:focus, .campo select:focus, .campo textarea:focus, .campo select:open { outline: none; border-color: var(--acao); background: var(--superficie-solida); box-shadow: 0 0 0 3px var(--ciano-fundo); }
+.campo :is(.dat, .bps-campo) input, .campo :is(.dat, .bps-campo) input:hover, .campo :is(.dat, .bps-campo) input:focus { height: 100%; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .campo input[type="number"] { -moz-appearance: textfield; font-variant-numeric: tabular-nums; }
 .campo input[type="number"]::-webkit-inner-spin-button, .campo input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .campo select { appearance: none; padding-right: 34px; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237A8691' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 11px center; background-size: 16px; }

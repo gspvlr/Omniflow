@@ -48,7 +48,10 @@
 
   <nav class="dts-etapas" aria-label="Etapas da solicitação">
     @for (e of etapas(); track e.rotulo; let i = $index) {
-      <span class="dts-etapa" [class]="'dts-etapa dts-' + e.estado" [attr.aria-current]="e.estado === 'atual' || e.estado === 'erro' ? 'step' : null">
+      <span class="dts-etapa" [class]="'dts-etapa dts-' + e.estado" [class.dts-clicavel]="!!e.acao" [attr.aria-current]="e.estado === 'atual' || e.estado === 'erro' ? 'step' : null"
+        [attr.role]="e.acao ? 'button' : null" [attr.tabindex]="e.acao ? 0 : null"
+        [attr.data-dica]="e.acao ? 'Clique para avançar · ' + rotulos[e.acao].texto : e.rotulo"
+        (click)="e.acao && executar(e.acao)" (keydown.enter)="e.acao && executar(e.acao)">
         <span class="dts-etapa-n codigo">
           @if (e.estado === 'feita') { <of-icone nome="check" /> } @else { {{ '0' + (i + 1) }} }
         </span>

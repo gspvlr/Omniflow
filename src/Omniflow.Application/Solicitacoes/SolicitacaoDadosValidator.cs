@@ -15,7 +15,7 @@ public class SolicitacaoDadosValidator : AbstractValidator<SolicitacaoDadosInput
         RuleFor(x => x.Justificativa).MaximumLength(2000);
         RuleFor(x => x.IdDepartamento).GreaterThan(0);
         RuleFor(x => x.IdFilial).GreaterThan(0);
-        RuleFor(x => x.CentroCusto).MaximumLength(60);
+        RuleFor(x => x.CentroCusto).NotEmpty().WithMessage("Informe o centro de custo.").MaximumLength(60);
         RuleFor(x => x.Prioridade).Must(Prioridades.Contains).WithMessage("Prioridade deve ser BAIXA, NORMAL, ALTA ou URGENTE.");
         RuleFor(x => x.DataNecessidade.Date).GreaterThanOrEqualTo(_ => DateTime.Today)
             .OverridePropertyName(nameof(SolicitacaoDadosInput.DataNecessidade))

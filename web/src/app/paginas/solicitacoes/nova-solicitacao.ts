@@ -29,7 +29,8 @@ export class NovaSolicitacao implements OnInit {
   private readonly fb = inject(FormBuilder).nonNullable;
 
   protected readonly prioridades = prioridades;
-  protected readonly departamentos = signal<Opcao[]>([]);
+  protected readonly departamentos = signal<(Opcao & { centroCusto?: string | null })[]>([]);
+  protected readonly centros = computed(() => [...new Set(this.departamentos().map(d => d.centroCusto).filter((c): c is string => !!c))].sort());
   protected readonly filiais = computed(() => this.auth.filiaisDoModulo(MODULO_SOLICITACOES));
   protected readonly salvando = signal(false);
   protected readonly erros = signal<Record<string, string>>({});
@@ -53,7 +54,7 @@ export class NovaSolicitacao implements OnInit {
     justificativa: [''],
     idDepartamento: [0, Validators.min(1)],
     idFilial: [0, Validators.min(1)],
-    centroCusto: [''],
+    centroCusto: ['', Validators.required],
     prioridade: ['NORMAL' as Prioridade],
     dataNecessidade: [this.diasAFrente(7)],
     itens: this.fb.array([this.novoItem()]),
@@ -66,8 +67,15 @@ export class NovaSolicitacao implements OnInit {
   async ngOnInit(): Promise<void> {
     const usuario = this.auth.usuario();
     const filial = this.filiais().find(f => f.id === usuario?.idFilial) ?? this.filiais()[0];
-    this.form.patchValue({ idDepartamento: usuario?.idDepartamento ?? 0, idFilial: filial?.id ?? 0 });
     this.departamentos.set(await this.servico.departamentos().catch(() => []));
+    this.form.controls.idDepartamento.valueChanges.subscribe(id => this.sugerirCentro(id));
+    this.form.patchValue({ idDepartamento: usuario?.idDepartamento ?? 0, idFilial: filial?.id ?? 0 });
+  }
+
+  private sugerirCentro(id: number): void {
+    const atual = this.form.controls.centroCusto.value.trim();
+    const sugerido = this.departamentos().find(d => d.id === id)?.centroCusto ?? '';
+    if (!atual || this.centros().includes(atual)) this.form.controls.centroCusto.setValue(sugerido);
   }
 
   protected continuar(): void {
@@ -175,6 +183,7 @@ export class NovaSolicitacao implements OnInit {
         !c.dataNecessidade.value ? 'Data de necessidade' : '',
         !c.idDepartamento.value ? 'Departamento' : '',
         !c.idFilial.value ? 'Filial' : '',
+        !c.centroCusto.value.trim() ? 'Centro de custo' : '',
       ].filter(Boolean);
     }
     if (etapa === 2) {

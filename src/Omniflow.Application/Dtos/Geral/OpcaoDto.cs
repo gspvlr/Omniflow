@@ -6,6 +6,11 @@ public class OpcaoDto
     public string Nome { get; init; } = "";
 }
 
+public class DepartamentoOpcaoDto : OpcaoDto
+{
+    public string? CentroCusto { get; init; }
+}
+
 public class FornecedorOpcaoDto : OpcaoDto
 {
     public string Documento { get; init; } = "";

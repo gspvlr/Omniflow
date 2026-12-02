@@ -43,7 +43,9 @@
 .campo-mini { width: 100%; min-width: 72px; height: 34px; padding: 0 8px; border: 1px solid var(--borda-forte); border-radius: 8px; background: var(--superficie-solida); color: var(--tinta); font: inherit; }
 .campo-mini:focus { outline: 0; border-color: var(--acao); box-shadow: 0 0 0 3px var(--ciano-fundo); }
 .campo-mini:disabled { background: var(--neutro-fundo); }
-.ctr-item { min-width: 220px; }
+.ctr-item { width: 40%; min-width: 220px; }
+.ctr-tabela td:nth-child(n+3) .campo-mini { display: block; margin-left: auto; }
+.ctr-tabela td:first-child, .ctr-tabela th:first-child { width: 1%; text-align: center; }
 .ctr-item .campo-mini { margin-top: 6px; }
 .ctr-tabela td:nth-child(3) .campo-mini { max-width: 72px; text-align: right; }
 .ctr-tabela td:nth-child(4) .campo-mini, .ctr-tabela td:nth-child(5) .campo-mini { max-width: 120px; text-align: right; }

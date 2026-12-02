@@ -59,7 +59,7 @@ const FILTROS: { id: Filtro; rotulo: string }[] = [
         @if (totalNaoLidas() > 0) { <span class="cht-contador num" aria-label="mensagens não lidas">{{ totalNaoLidas() > 99 ? '99+' : totalNaoLidas() }}</span> }
       </button>
     } @else {
-      <section class="cht" role="dialog" aria-label="Chat" [class.cht-pequeno]="umaColuna()" [class.cht-cheio]="tamanho() === 'cheio'"
+      <section class="cht" role="dialog" aria-label="Chat" [class.cht-pequeno]="umaColuna()" [class.cht-cheio]="tamanho() === 'cheio'" [class.cht-saindo]="saindo()" [class.cht-movendo]="movendo()"
         [style.left.px]="caixa().x" [style.top.px]="caixa().y" [style.width.px]="caixa().largura" [style.height.px]="caixa().altura"
         (keydown.escape)="teclaEsc($event)">
         <header class="cht-topo" (pointerdown)="pegar($event)">
@@ -189,10 +189,15 @@ const FILTROS: { id: Filtro; rotulo: string }[] = [
   `,
   styles: `
     :host { position: fixed; z-index: 60; inset: auto 0 0 auto; }
-    .cht-botao { position: fixed; right: 24px; bottom: 24px; width: 54px; height: 54px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--primario); color: var(--primario-texto); font-size: 21px; box-shadow: var(--sombra-elevada); cursor: pointer; transition: background var(--t-2) var(--curva), transform var(--t-2) var(--curva); }
-    .cht-botao:hover { background: var(--primario-hover); }
+    .cht-botao { position: fixed; right: 22px; bottom: 84px; width: 54px; height: 54px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--primario); color: var(--primario-texto); font-size: 21px; box-shadow: var(--sombra-elevada); cursor: pointer; animation: cht-botao-entrar var(--t-3) var(--curva) backwards; transition: background var(--t-2) var(--curva), transform var(--t-2) var(--curva), box-shadow var(--t-2) var(--curva); }
+    .cht-botao:hover { background: var(--primario-hover); transform: translateY(-2px) scale(1.04); box-shadow: 0 14px 30px -12px rgba(0, 0, 0, .45); }
+    .cht-botao:active { transform: scale(.94); transition-duration: .15s; }
+    .cht-contador { animation: cht-contador .32s cubic-bezier(.34, 1.4, .64, 1) backwards; }
     .cht-contador { position: absolute; top: -3px; right: -3px; min-width: 22px; height: 22px; padding: 0 6px; display: grid; place-items: center; border: 2px solid var(--fundo); border-radius: 999px; background: var(--erro); color: #fff; font-size: 12px; font-weight: 700; }
-    .cht { position: fixed; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--borda-forte); border-radius: 16px; background: var(--superficie-solida); color: var(--tinta); box-shadow: var(--sombra-elevada); animation: cht-entrar var(--t-2) var(--curva); transform-origin: bottom right; }
+    .cht { position: fixed; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--borda-forte); border-radius: 16px; background: var(--superficie-solida); color: var(--tinta); box-shadow: var(--sombra-elevada); animation: cht-entrar var(--t-3) var(--curva) backwards; transform-origin: bottom right; transition: left var(--t-3) var(--curva), top var(--t-3) var(--curva), width var(--t-3) var(--curva), height var(--t-3) var(--curva), border-radius var(--t-3) var(--curva); }
+    .cht > * { animation: cht-conteudo var(--t-3) var(--curva) .08s backwards; }
+    .cht-movendo { transition: none; }
+    .cht-saindo { animation: cht-sair .18s var(--curva) forwards; pointer-events: none; }
     .cht-cheio { border-radius: 0; }
     .cht-topo { flex: none; display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 8px 10px 8px 16px; border-bottom: 1px solid var(--borda); cursor: grab; user-select: none; touch-action: none; }
     .cht-cheio .cht-topo { cursor: default; }
@@ -251,9 +256,13 @@ const FILTROS: { id: Filtro; rotulo: string }[] = [
     .cht-membros li { display: flex; align-items: center; gap: 10px; padding: 4px 4px 4px 0; font-size: 14.5px; }
     .cht-membros li .cht-avatar { width: 30px; height: 30px; font-size: 12px; }
     .cht-membros li .cht-icone { margin-left: auto; width: 28px; height: 28px; }
-    @keyframes cht-entrar { from { opacity: 0; transform: scale(.96); } }
-    @media (prefers-reduced-motion: reduce) { .cht { animation: none; } }
-    :host-context(.sem-animacao) .cht { animation: none; }
+    @keyframes cht-entrar { from { opacity: 0; transform: translateY(14px) scale(.9); } }
+    @keyframes cht-sair { to { opacity: 0; transform: translateY(10px) scale(.94); } }
+    @keyframes cht-conteudo { from { opacity: 0; } }
+    @keyframes cht-botao-entrar { from { opacity: 0; transform: scale(.6); } }
+    @keyframes cht-contador { from { transform: scale(0); } }
+    @media (prefers-reduced-motion: reduce) { .cht, .cht > *, .cht-botao, .cht-contador { animation-name: cht-conteudo; } .cht { transition: none; } .cht-botao:hover { transform: none; } }
+    :host-context(.sem-animacao) :is(.cht, .cht > *, .cht-botao, .cht-contador) { animation: none; transition: none; }
   `,
 })
 export class Chat {
@@ -267,6 +276,9 @@ export class Chat {
   protected readonly iniciais = iniciais;
   protected readonly filtros = FILTROS;
   protected readonly aberto = signal(false);
+  protected readonly saindo = signal(false);
+  protected readonly movendo = signal(false);
+  private esperaSaida?: ReturnType<typeof setTimeout>;
   protected readonly tamanho = signal<Tamanho>('pequeno');
   private readonly posicao = signal<{ x: number | null; y: number | null }>({ x: null, y: null });
   private readonly tela = signal(telaSemZoom());
@@ -346,13 +358,19 @@ export class Chat {
   }
 
   protected abrir(): void {
+    clearTimeout(this.esperaSaida);
+    this.saindo.set(false);
     this.aberto.set(true);
     this.atualizarLista();
   }
 
   protected fechar(): void {
-    this.aberto.set(false);
     this.menuNovo.set(false);
+    this.saindo.set(true);
+    this.esperaSaida = setTimeout(() => {
+      this.aberto.set(false);
+      this.saindo.set(false);
+    }, 180);
   }
 
   protected teclaEsc(evento: Event): void {
@@ -381,10 +399,12 @@ export class Chat {
     const oy = evento.clientY / z - inicio.y;
     const alvo = evento.currentTarget as HTMLElement;
     alvo.setPointerCapture(evento.pointerId);
+    this.movendo.set(true);
     const mover = (e: PointerEvent) => this.posicao.set({ x: e.clientX / z - ox, y: e.clientY / z - oy });
     const soltar = () => {
       alvo.removeEventListener('pointermove', mover);
       alvo.removeEventListener('pointerup', soltar);
+      this.movendo.set(false);
       const c = this.caixa();
       this.posicao.set({ x: c.x, y: c.y });
       this.salvar();

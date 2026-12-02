@@ -66,9 +66,11 @@
                   @for (f of filiais(); track f.id) { <option [ngValue]="f.id">{{ f.nome }}</option> }
                 </select>
               </label>
-              <label class="campo">
-                <span>Centro de custo (opcional)</span>
-                <input formControlName="centroCusto" maxlength="60" />
+              <label class="campo obrigatorio" [class.invalido]="(tentouEtapa() && !form.controls.centroCusto.value.trim()) || erro('centroCusto')">
+                <span>Centro de custo</span>
+                <input formControlName="centroCusto" maxlength="60" list="nsl-centros" placeholder="Preenchido pelo departamento" />
+                <datalist id="nsl-centros">@for (c of centros(); track c) { <option [value]="c"></option> }</datalist>
+                @if (erro('centroCusto')) { <small class="erro-campo">{{ erro('centroCusto') }}</small> }
               </label>
             </div>
           </section>

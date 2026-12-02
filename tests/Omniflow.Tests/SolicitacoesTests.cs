@@ -44,7 +44,7 @@ public class SolicitacoesTests(ApiFixture api)
 
         Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
         var erros = (await resposta.JsonAsync()).GetProperty("erros");
-        foreach (var campo in new[] { "Dados.Titulo", "Dados.Prioridade", "Dados.DataNecessidade", "Dados.Itens" })
+        foreach (var campo in new[] { "Dados.Titulo", "Dados.CentroCusto", "Dados.Prioridade", "Dados.DataNecessidade", "Dados.Itens" })
             Assert.True(erros.TryGetProperty(campo, out _), campo);
     }
 
@@ -94,6 +94,7 @@ public class SolicitacoesTests(ApiFixture api)
             titulo = "Cadeira com referência",
             idDepartamento = 1,
             idFilial = 1,
+            centroCusto = "Administrativo",
             prioridade = "NORMAL",
             dataNecessidade = DateTime.Today.AddDays(5),
             itens = new object[] { new { descricao = "Cadeira ergonômica", quantidade = 2, unidade = "UN", link, imagem = foto } }

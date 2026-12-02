@@ -4,11 +4,11 @@ using Omniflow.Application.Interfaces.Geral;
 
 namespace Omniflow.Application.Geral.Queries;
 
-public record ListarDepartamentosQuery : IRequest<IEnumerable<OpcaoDto>>;
+public record ListarDepartamentosQuery : IRequest<IEnumerable<DepartamentoOpcaoDto>>;
 
-public class ListarDepartamentosQueryHandler(IGeralRepository repository) : IRequestHandler<ListarDepartamentosQuery, IEnumerable<OpcaoDto>>
+public class ListarDepartamentosQueryHandler(IGeralRepository repository) : IRequestHandler<ListarDepartamentosQuery, IEnumerable<DepartamentoOpcaoDto>>
 {
-    public Task<IEnumerable<OpcaoDto>> Handle(ListarDepartamentosQuery request, CancellationToken cancellationToken) =>
+    public Task<IEnumerable<DepartamentoOpcaoDto>> Handle(ListarDepartamentosQuery request, CancellationToken cancellationToken) =>
         repository.ListarDepartamentosAsync();
 }
 

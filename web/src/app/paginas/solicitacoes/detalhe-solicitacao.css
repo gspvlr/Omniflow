@@ -20,12 +20,18 @@
 .dts-menu .dts-perigo:hover { background: var(--erro-fundo); }
 
 .dts-etapas { display: flex; gap: 3px; overflow-x: auto; flex: none; }
-.dts-etapa { flex: 1; min-width: 132px; height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 22px; background: var(--neutro-fundo); color: var(--tinta-2); font-size: 14px; font-weight: 500;
+.dts-etapa { flex: 1; min-width: 132px; height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 22px; background: var(--neutro-fundo); color: var(--tinta-2); font-size: 13.5px; font-weight: 500; transition: background var(--t-2) var(--curva), color var(--t-2) var(--curva), filter var(--t-2) var(--curva);
   clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%); }
 .dts-etapa:first-child { clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%); border-radius: 10px 0 0 10px; padding-left: 14px; }
 .dts-etapa:last-child { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 12px 50%); border-radius: 0 10px 10px 0; }
 .dts-etapa-n { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 6px; background: var(--superficie-solida); font-size: 11.5px; }
-.dts-etapa-txt { display: flex; flex-direction: column; line-height: 1.2; white-space: nowrap; }
+.dts-etapa-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+.dts-etapa:hover { filter: brightness(1.06); }
+:host-context(.dark) .dts-etapa:hover { filter: brightness(1.18); }
+.dts-clicavel { cursor: pointer; outline: none; }
+.dts-clicavel:hover, .dts-clicavel:focus-visible { background: color-mix(in srgb, var(--primario) 28%, var(--neutro-fundo)); color: var(--tinta); filter: none; }
+.dts-clicavel .dts-etapa-n { transition: transform var(--t-2) var(--curva); }
+.dts-clicavel:hover .dts-etapa-n { transform: translateX(2px); }
 .dts-etapa-txt small { font-size: 12px; opacity: .85; }
 .dts-feita { background: var(--ciano-fundo); color: var(--acao); }
 .dts-atual { background: var(--primario); color: var(--primario-texto); font-weight: 650; }
