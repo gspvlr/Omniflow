@@ -35,11 +35,14 @@ public class DevolverSolicitacaoCommandValidator : AbstractValidator<DevolverSol
     public DevolverSolicitacaoCommandValidator() => RuleFor(x => x.Motivo).NotEmpty().MaximumLength(1000);
 }
 
-public class DevolverSolicitacaoCommandHandler(AcessoSolicitacao acesso, ISolicitacoesRepository repository)
+public class DevolverSolicitacaoCommandHandler(AcessoSolicitacao acesso, ISolicitacoesRepository repository, IGeralRepository geral)
     : IRequestHandler<DevolverSolicitacaoCommand>
 {
     public async Task Handle(DevolverSolicitacaoCommand request, CancellationToken cancellationToken)
     {
+        if (!await geral.PossuiFuncaoAsync(request.IdUsuario, Funcoes.DevolverFila))
+            throw new AcessoNegadoException("Você não tem a função \"Devolver à fila\". Peça a liberação em Permissões.");
+
         await acesso.ObterDoCompradorAsync(request.Id, request.IdUsuario, SituacaoSolicitacao.EmCotacao);
 
         if (!await repository.DevolverAsync(request.Id, request.Motivo.Trim(), request.IdUsuario))
@@ -67,6 +70,9 @@ public class RedistribuirCotacoesCommandHandler(ISolicitacoesRepository reposito
 {
     public async Task Handle(RedistribuirCotacoesCommand request, CancellationToken cancellationToken)
     {
+        if (!await geral.PossuiFuncaoAsync(request.IdUsuario, Funcoes.Redistribuir))
+            throw new AcessoNegadoException("Você não tem a função \"Redistribuir cotações\". Peça a liberação em Permissões.");
+
         foreach (var id in request.Ids.Distinct())
         {
             var s = await repository.ObterAsync(id) ?? throw new NaoEncontradoException("Solicitação não encontrada.");

@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API } from '../../core/auth';
-import { AprovacaoPendente } from '../../core/modelos';
+import { AprovacaoGeral, AprovacaoPendente } from '../../core/modelos';
 
 export interface RevisaoPendente {
   idRevisao: number;
@@ -28,6 +28,10 @@ export class AprovacoesService {
 
   pendentes(): Promise<AprovacaoPendente[]> {
     return firstValueFrom(this.http.get<AprovacaoPendente[]>(`${API}/aprovacoes/pendentes`));
+  }
+
+  geral(): Promise<AprovacaoGeral[]> {
+    return firstValueFrom(this.http.get<AprovacaoGeral[]>(`${API}/aprovacoes/geral`));
   }
 
   aprovar(idSolicitacao: number, justificativa: string | null): Promise<unknown> {

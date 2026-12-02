@@ -97,10 +97,10 @@
             </tbody>
           </table>
         }
-      } @else if (lista().length === 0) {
+      } @else if (fonte().length === 0) {
         <div class="apr-vazio">
           <of-icone nome="check-cheio" class="apr-vazio-ok" />
-          <strong>Nada esperando a sua aprovação</strong>
+          <strong>{{ emGeral() ? 'Nada nesta situação nas filiais que você acompanha' : 'Nada esperando a sua aprovação' }}</strong>
           <span>Quando alguém escolher você como aprovador, a solicitação aparece aqui.</span>
         </div>
       } @else if (filtrada().length === 0) {
@@ -117,8 +117,8 @@
               <th class="apr-largo">Solicitante</th>
               <th class="apr-opcional">Fornecedor</th>
               <th class="apr-direita">Valor</th>
-              <th class="apr-opcional">Na aprovação</th>
-              <th class="apr-acoes-col"><span class="sr-only">Decidir</span></th>
+              <th class="apr-opcional">{{ emGeral() ? 'Decisão' : 'Na aprovação' }}</th>
+              @if (!emGeral()) { <th class="apr-acoes-col"><span class="sr-only">Decidir</span></th> }
             </tr>
           </thead>
           <tbody>
@@ -148,6 +148,14 @@
                 </td>
                 <td class="apr-opcional">{{ a.fornecedor }}</td>
                 <td class="apr-direita"><b class="num apr-valor">{{ moeda(a.valor) }}</b></td>
+                @if (decisaoDe(a); as g) {
+                <td class="apr-opcional">
+                  <span class="apr-texto">
+                    <span class="selo" [class.selo-sucesso]="g.decisao === 'A'" [class.selo-erro]="g.decisao === 'R'" [class.selo-lavanda]="g.decisao === 'P'">{{ g.decisao === 'A' ? 'Aprovada' : g.decisao === 'R' ? 'Reprovada' : 'Com ' + g.aprovador }}</span>
+                    <small class="num">{{ g.decisao === 'P' ? 'Enviada ' + esperando(g.dataEnvioAprovacao) : 'por ' + (g.decididoPor ?? g.aprovador) + ' em ' + (g.dataDecisao | date: 'dd/MM/yyyy') }}</small>
+                  </span>
+                </td>
+                } @else {
                 <td class="apr-opcional">
                   <span class="apr-texto">
                     <b class="num">{{ esperando(a.dataEnvioAprovacao) }}</b>
@@ -164,6 +172,7 @@
                       (click)="$event.stopPropagation(); pedirDecisao('aprovar', a)"><of-icone nome="check" /></button>
                   </span>
                 </td>
+                }
               </tr>
             }
           </tbody>

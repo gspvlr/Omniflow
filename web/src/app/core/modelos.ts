@@ -14,6 +14,7 @@ export interface Permissao {
   ordem: number;
   icone: string | null;
   url: string;
+  menu?: boolean;
 }
 
 export interface UsuarioLogado {
@@ -26,6 +27,7 @@ export interface UsuarioLogado {
   idDepartamento: number | null;
   idFilial: number | null;
   permissoes: Permissao[];
+  funcoes?: number[];
 }
 
 export interface Opcao {
@@ -68,6 +70,13 @@ export interface AprovacaoPendente extends SolicitacaoResumo {
   aprovador: string;
   comoSuperior: boolean;
   dataEnvioAprovacao: string;
+}
+
+export interface AprovacaoGeral extends AprovacaoPendente {
+  decisao: 'P' | 'A' | 'R';
+  decididoPor: string | null;
+  dataDecisao: string | null;
+  justificativa: string | null;
 }
 
 export interface EtapaAprovacao {

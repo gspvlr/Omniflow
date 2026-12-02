@@ -1,7 +1,7 @@
 <of-dialogo [titulo]="codigo() ? 'Cotar ' + codigo() : 'Cotar'" [subtitulo]="solicitacao()?.titulo ?? null" [amplo]="true" [aberto]="aberto()" (fechado)="fechado.emit()">
   <ng-container acoes>
     @if (solicitacao() && !form()) {
-      <button type="button" class="btn" [disabled]="ocupado()" (click)="devolvendo.set(true)"><of-icone nome="desfazer" /> Devolver à fila</button>
+      @if (podeDevolver()) { <button type="button" class="btn" [disabled]="ocupado()" (click)="devolvendo.set(true)"><of-icone nome="desfazer" /> Devolver à fila</button> }
       <button type="button" class="btn btn-primario" [disabled]="ocupado() || propostas().length === 0" (click)="enviar()">
         <of-icone nome="enviar" /> Enviar {{ propostas().length }} {{ propostas().length === 1 ? 'proposta' : 'propostas' }}
       </button>

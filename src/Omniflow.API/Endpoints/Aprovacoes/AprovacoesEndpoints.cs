@@ -32,6 +32,10 @@ public class AprovacoesEndpoints : ICarterModule
             Results.Ok(await sender.Send(new ListarAprovacoesPendentesQuery(usuario.IdUsuario()))))
             .WithSummary("Aprovações do usuário e as que ele pode decidir como superior");
 
+        grupo.MapGet("/aprovacoes/geral", async (ClaimsPrincipal usuario, ISender sender) =>
+            Results.Ok(await sender.Send(new ListarAprovacoesGeralQuery(usuario.IdUsuario()))))
+            .WithSummary("Todas as aprovações das filiais em que o usuário tem a visão geral");
+
         grupo.MapPost("/solicitacoes/{id:long}/aprovar", async (long id, DecisaoRequest? corpo, ClaimsPrincipal usuario, ISender sender) =>
         {
             await sender.Send(new DecidirAprovacaoCommand(id, true, corpo?.Justificativa) { IdUsuario = usuario.IdUsuario() });

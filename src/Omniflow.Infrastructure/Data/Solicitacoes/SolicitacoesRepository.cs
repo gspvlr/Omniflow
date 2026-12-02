@@ -85,7 +85,7 @@ public class SolicitacoesRepository(NpgsqlDataSource dataSource) : ISolicitacoes
                     OR (@todasQueVe AND s.situacao <> @rascunho
                         AND (EXISTS (SELECT 1 FROM ger_usuario_modulo um
                                        JOIN ger_filial f ON f.id = um.id_filial AND f.ativo
-                                      WHERE um.id_usuario = @idUsuario AND um.id_filial = s.id_filial AND um.id_modulo = {Modulos.Cotacoes})
+                                      WHERE um.id_usuario = @idUsuario AND um.id_filial = s.id_filial AND um.id_modulo IN ({Modulos.Cotacoes}, {Modulos.VisaoGeral}))
                              OR EXISTS (SELECT 1 FROM cmp_aprovacao ap
                                          WHERE ap.id_solicitacao = s.id
                                            AND (ap.id_aprovador = @idUsuario

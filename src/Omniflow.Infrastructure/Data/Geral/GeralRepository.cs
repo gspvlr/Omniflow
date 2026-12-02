@@ -28,6 +28,14 @@ public class GeralRepository(NpgsqlDataSource dataSource) : IGeralRepository
             """, new { idUsuario, idFilial, idModulo });
     }
 
+    public async Task<bool> PossuiFuncaoAsync(long idUsuario, long idFuncao)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        return await conexao.ExecuteScalarAsync<bool>(
+            "SELECT EXISTS (SELECT 1 FROM ger_usuario_funcao WHERE id_usuario = @idUsuario AND id_funcao = @idFuncao)",
+            new { idUsuario, idFuncao });
+    }
+
     public async Task<bool> PossuiModuloEmAlgumaFilialAsync(long idUsuario, long idModulo)
     {
         await using var conexao = await dataSource.OpenConnectionAsync();

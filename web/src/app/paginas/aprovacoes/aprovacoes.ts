@@ -2,7 +2,8 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AvisosService } from '../../core/avisos';
-import { AprovacaoPendente, Cotacao, EtapaAprovacao, Historico, Solicitacao } from '../../core/modelos';
+import { AuthService } from '../../core/auth';
+import { AprovacaoGeral, AprovacaoPendente, Cotacao, EtapaAprovacao, Historico, Solicitacao } from '../../core/modelos';
 import { Cabecalho } from '../../shared/cabecalho';
 import { Dialogo } from '../../shared/dialogo';
 import { Exportacao, Exportar } from '../../shared/exportar';
@@ -35,6 +36,7 @@ export class Aprovacoes implements OnInit {
   private readonly solicitacoes = inject(SolicitacoesService);
   private readonly avisos = inject(AvisosService);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
 
   readonly sc = input<string | undefined>();
 
@@ -49,6 +51,11 @@ export class Aprovacoes implements OnInit {
   protected readonly mostraDetalheFn = historicoComDetalhe;
 
   protected readonly lista = signal<AprovacaoPendente[]>([]);
+  protected readonly geral = signal<AprovacaoGeral[]>([]);
+  protected readonly podeGeral = computed(() => (this.auth.usuario()?.permissoes ?? []).some(p => p.idModulo === 16));
+  protected readonly emGeral = computed(() => this.aba().startsWith('geral'));
+  protected readonly fonte = computed<(AprovacaoPendente | AprovacaoGeral)[]>(() =>
+    this.emGeral() ? this.geral().filter(g => g.decisao === this.aba().slice(-1)) : this.lista());
   protected readonly revisoes = signal<RevisaoPendente[]>([]);
   protected readonly revisaoAberta = signal<RevisaoPendente | null>(null);
   protected readonly carregando = signal(true);
@@ -58,9 +65,9 @@ export class Aprovacoes implements OnInit {
   protected readonly filiais = signal<string[]>([]);
   protected readonly solicitantes = signal<string[]>([]);
 
-  protected readonly opcoesDepartamento = computed(() => opcoes(this.lista(), a => a.idDepartamento, a => a.departamento));
-  protected readonly opcoesFilial = computed(() => opcoes(this.lista(), a => a.idFilial, a => a.filial));
-  protected readonly opcoesSolicitante = computed(() => opcoes(this.lista(), a => a.idSolicitante, a => a.solicitante));
+  protected readonly opcoesDepartamento = computed(() => opcoes(this.fonte(), a => a.idDepartamento, a => a.departamento));
+  protected readonly opcoesFilial = computed(() => opcoes(this.fonte(), a => a.idFilial, a => a.filial));
+  protected readonly opcoesSolicitante = computed(() => opcoes(this.fonte(), a => a.idSolicitante, a => a.solicitante));
   protected readonly temFiltro = computed(() => !!this.busca().trim() || this.departamentos().length > 0 || this.filiais().length > 0 || this.solicitantes().length > 0);
 
   protected readonly abas = computed<Aba[]>(() => {
@@ -71,6 +78,11 @@ export class Aprovacoes implements OnInit {
       { id: 'minhas', rotulo: 'Escolhido como aprovador', quantidade: lista.length - superior },
       { id: 'superior', rotulo: 'Como superior', quantidade: superior, destaque: true },
       { id: 'revisoes', rotulo: 'Revisões de OC', quantidade: this.revisoes().length, destaque: true },
+      ...(this.podeGeral() ? [
+        { id: 'geral-P', rotulo: 'Todas em aprovação', quantidade: this.geral().filter(g => g.decisao === 'P').length },
+        { id: 'geral-A', rotulo: 'Aprovadas', quantidade: this.geral().filter(g => g.decisao === 'A').length },
+        { id: 'geral-R', rotulo: 'Reprovadas', quantidade: this.geral().filter(g => g.decisao === 'R').length },
+      ] : []),
     ];
   });
 
@@ -78,8 +90,8 @@ export class Aprovacoes implements OnInit {
     const busca = this.busca().trim();
     const aba = this.aba();
     const dentro = (marcados: string[], valor: number) => marcados.length === 0 || marcados.includes(String(valor));
-    return this.lista().filter(a =>
-      (aba === 'todas' || a.comoSuperior === (aba === 'superior')) &&
+    return this.fonte().filter(a =>
+      (this.emGeral() || aba === 'todas' || a.comoSuperior === (aba === 'superior')) &&
       (!busca || [numeroSc(a.numero), a.titulo, a.solicitante, a.fornecedor, a.departamento].some(t => contem(t, busca))) &&
       dentro(this.departamentos(), a.idDepartamento) && dentro(this.filiais(), a.idFilial) && dentro(this.solicitantes(), a.idSolicitante));
   });
@@ -111,7 +123,7 @@ export class Aprovacoes implements OnInit {
   protected readonly rota = signal<EtapaAprovacao[]>([]);
   protected readonly decisao = computed<DecisaoPendente | null>(() => {
     const a = this.aberta();
-    return a ? { comoSuperior: a.comoSuperior, aprovador: a.aprovador, valor: a.valor, fornecedor: a.fornecedor } : null;
+    return a && !this.emGeral() ? { comoSuperior: a.comoSuperior, aprovador: a.aprovador, valor: a.valor, fornecedor: a.fornecedor } : null;
   });
 
   protected readonly decidindo = signal<'aprovar' | 'reprovar' | null>(null);
@@ -124,6 +136,10 @@ export class Aprovacoes implements OnInit {
     const sc = Number(this.sc());
     const pedida = this.lista().find(a => a.id === sc);
     if (pedida) await this.abrir(pedida);
+  }
+
+  protected decisaoDe(a: AprovacaoPendente | AprovacaoGeral): AprovacaoGeral | null {
+    return 'decisao' in a ? a : null;
   }
 
   protected esperando(desde: string): string {
@@ -252,9 +268,12 @@ export class Aprovacoes implements OnInit {
 
   private async carregar(): Promise<void> {
     try {
-      const [lista, revisoes] = await Promise.all([this.servico.pendentes(), this.servico.revisoes()]);
+      const [lista, revisoes, geral] = await Promise.all([
+        this.servico.pendentes(), this.servico.revisoes(), this.podeGeral() ? this.servico.geral() : Promise.resolve([]),
+      ]);
       this.lista.set(lista);
       this.revisoes.set(revisoes);
+      this.geral.set(geral);
     } catch (erro) {
       this.avisos.erro(erro);
     } finally {

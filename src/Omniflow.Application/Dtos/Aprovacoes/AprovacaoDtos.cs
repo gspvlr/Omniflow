@@ -38,6 +38,14 @@ public class AprovacaoPendenteDto : SolicitacaoResumoDto
     public DateTime DataEnvioAprovacao { get; init; }
 }
 
+public class AprovacaoGeralDto : AprovacaoPendenteDto
+{
+    public char Decisao { get; init; }
+    public string? DecididoPor { get; init; }
+    public DateTime? DataDecisao { get; init; }
+    public string? Justificativa { get; init; }
+}
+
 public record EnvioAprovacao(long IdSolicitacao, long IdCotacao, long IdAprovador, decimal Valor, decimal ValorAlcada, string? MotivoEscolha);
 
 public record Decisao(long IdSolicitacao, long IdAprovacao, bool Aprovada, string? Justificativa, long? IdAprovadorSubstituido);

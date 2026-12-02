@@ -7,6 +7,7 @@ public interface IGeralRepository
     Task<int> ContarTabelasAsync();
     Task<bool> PossuiModuloAsync(long idUsuario, long idFilial, long idModulo);
     Task<bool> PossuiModuloEmAlgumaFilialAsync(long idUsuario, long idModulo);
+    Task<bool> PossuiFuncaoAsync(long idUsuario, long idFuncao);
     Task<IEnumerable<DepartamentoOpcaoDto>> ListarDepartamentosAsync();
     Task<IEnumerable<UsuarioOpcaoDto>> ListarUsuariosAsync();
     Task<IEnumerable<Dtos.Cotacoes.CompradorDto>> ListarCompradoresAsync(long idUsuario);

@@ -106,6 +106,28 @@ public class AprovacoesRepository(NpgsqlDataSource dataSource) : IAprovacoesRepo
             });
     }
 
+    public async Task<IEnumerable<AprovacaoGeralDto>> ListarGeralAsync(long idUsuario)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        return await conexao.QueryAsync<AprovacaoGeralDto>($"""
+            SELECT {SqlSolicitacao.Colunas},
+                   a.id AS id_aprovacao, a.valor, coalesce(fo.nome_fantasia, fo.razao_social) AS fornecedor,
+                   a.id_aprovador, ua.nome AS aprovador, FALSE AS como_superior, a.data_envio AS data_envio_aprovacao,
+                   a.situacao AS decisao, ud.nome AS decidido_por, a.data_decisao, a.justificativa
+            {SqlSolicitacao.From}
+              JOIN LATERAL (SELECT * FROM cmp_aprovacao x WHERE x.id_solicitacao = s.id AND x.situacao <> 'I'
+                             ORDER BY x.data_envio DESC, x.nivel DESC LIMIT 1) a ON TRUE
+              JOIN ger_usuario ua ON ua.id = a.id_aprovador
+              LEFT JOIN ger_usuario ud ON ud.id = a.id_decidido_por
+              JOIN cmp_cotacao c ON c.id = a.id_cotacao
+              JOIN cmp_fornecedor fo ON fo.id = c.id_fornecedor
+             WHERE EXISTS (SELECT 1 FROM ger_usuario_modulo um
+                            WHERE um.id_usuario = @idUsuario AND um.id_filial = s.id_filial AND um.id_modulo = {Modulos.VisaoGeral})
+             ORDER BY coalesce(a.data_decisao, a.data_envio) DESC
+             LIMIT 500
+            """, new { idUsuario });
+    }
+
     public async Task<bool> EnviarParaAprovacaoAsync(EnvioAprovacao envio, long idUsuario)
     {
         await using var conexao = await dataSource.OpenConnectionAsync();

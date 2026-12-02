@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { AuthService } from '../../core/auth';
 import { AvisosService } from '../../core/avisos';
 import { Cotacao, Solicitacao } from '../../core/modelos';
 import { BuscaPessoa, Pessoa } from '../../shared/busca-pessoa';
@@ -47,6 +48,8 @@ interface FormProposta {
 export class CotarSolicitacao {
   private readonly servico = inject(CotacaoService);
   private readonly avisos = inject(AvisosService);
+  private readonly auth = inject(AuthService);
+  protected readonly podeDevolver = computed(() => !!this.auth.usuario() && this.auth.temFuncao(1));
 
   readonly solicitacaoId = input<number>(0);
   readonly fechado = output<void>();

@@ -37,6 +37,7 @@ public class UsuarioLogadoDto
     public long? IdFilial { get; init; }
     public string? Foto { get; init; }
     public List<PermissaoDto> Permissoes { get; set; } = [];
+    public List<long> Funcoes { get; set; } = [];
 }
 
 public class PermissaoDto
@@ -49,4 +50,5 @@ public class PermissaoDto
     public int Ordem { get; init; }
     public string? Icone { get; init; }
     public string Url { get; init; } = "";
+    public bool Menu { get; init; } = true;
 }

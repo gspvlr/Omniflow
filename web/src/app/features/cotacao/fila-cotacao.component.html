@@ -4,7 +4,7 @@
       <button type="button" role="radio" [attr.aria-checked]="escopo() === 'minhas'" (click)="escopo.set('minhas')">Minhas</button>
       <button type="button" role="radio" [attr.aria-checked]="escopo() === 'filial'" (click)="escopo.set('filial')">Todas da filial</button>
     </div>
-    <button type="button" class="btn" (click)="abrirRedistribuicao()"><of-icone nome="usuarios" /> Redistribuir</button>
+    @if (podeRedistribuir()) { <button type="button" class="btn" (click)="abrirRedistribuicao()"><of-icone nome="usuarios" /> Redistribuir</button> }
   </of-cabecalho>
 
   <div class="cot-painel vidro">
@@ -30,7 +30,7 @@
 <of-painel rotulo="Solicitação" [aberto]="!!detalhe()" [link]="detalhe() ? linkDe(detalhe()!.id) : null" (fechado)="fecharDetalhe()">
   @if (detalhe(); as s) {
     <of-detalhe-solicitacao [solicitacao]="s" [historico]="historico()" [propostas]="propostasDetalhe()" [prioridades]="prioridades"
-      [rotuloAcao]="rotuloAcaoFn" [mostraDetalhe]="mostraDetalheFn" [naoLidas]="naoLidas().get(s.id) ?? 0" [comprador]="eu()"
+      [rotuloAcao]="rotuloAcaoFn" [mostraDetalhe]="mostraDetalheFn" [naoLidas]="naoLidas().get(s.id) ?? 0" [comprador]="eu()" [podeDevolver]="podeDevolver()"
       [abaInicial]="abaDetalhe()" [rota]="rotaDetalhe()" (acao)="acaoDetalhe(s, $event)" />
   }
 </of-painel>

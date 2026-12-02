@@ -119,6 +119,7 @@ export class DetalheSolicitacao {
   readonly decisao = input<DecisaoPendente | null>(null);
   readonly rota = input<EtapaAprovacao[]>([]);
   readonly comprador = input<number | null>(null);
+  readonly podeDevolver = input(true);
   protected readonly aprovadorPendente = computed(() => this.rota().find(e => e.situacao === 'P')?.aprovador ?? null);
   protected readonly fotoAberta = signal<SolicitacaoItem | null>(null);
   readonly acao = output<AcaoDetalhe>();
@@ -224,7 +225,8 @@ export class DetalheSolicitacao {
     const eu = this.comprador();
     if (eu !== null) {
       const meu = s.situacao === 'C' || s.idComprador === eu;
-      return meu ? acoesComprador[s.situacao] ?? { secundarias: [], menu: [] } : { secundarias: [], menu: [] };
+      const base = meu ? acoesComprador[s.situacao] ?? { secundarias: [], menu: [] } : { secundarias: [], menu: [] };
+      return { ...base, secundarias: base.secundarias.filter(a => a !== 'devolver' || this.podeDevolver()) };
     }
     return this.decisao() && s.situacao === 'E'
       ? { principal: 'aprovar', secundarias: ['reprovar'], menu: [] }

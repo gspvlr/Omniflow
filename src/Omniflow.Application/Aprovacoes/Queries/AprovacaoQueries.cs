@@ -4,6 +4,7 @@ using Omniflow.Application.Dtos.Solicitacoes;
 using Omniflow.Application.Exceptions;
 using Omniflow.Application.Interfaces.Aprovacoes;
 using Omniflow.Application.Interfaces.Cotacoes;
+using Omniflow.Application.Interfaces.Geral;
 using Omniflow.Application.Interfaces.Solicitacoes;
 using Omniflow.Application.Solicitacoes;
 using Omniflow.Domain;
@@ -41,6 +42,19 @@ public class ListarAprovacoesPendentesQueryHandler(IAprovacoesRepository aprovac
 {
     public Task<IEnumerable<AprovacaoPendenteDto>> Handle(ListarAprovacoesPendentesQuery request, CancellationToken cancellationToken) =>
         aprovacoes.ListarPendentesAsync(request.IdUsuario);
+}
+
+public record ListarAprovacoesGeralQuery(long IdUsuario) : IRequest<IEnumerable<AprovacaoGeralDto>>;
+
+public class ListarAprovacoesGeralQueryHandler(IAprovacoesRepository aprovacoes, IGeralRepository geral)
+    : IRequestHandler<ListarAprovacoesGeralQuery, IEnumerable<AprovacaoGeralDto>>
+{
+    public async Task<IEnumerable<AprovacaoGeralDto>> Handle(ListarAprovacoesGeralQuery request, CancellationToken cancellationToken)
+    {
+        if (!await geral.PossuiModuloEmAlgumaFilialAsync(request.IdUsuario, Modulos.VisaoGeral))
+            throw new AcessoNegadoException("A visão geral das aprovações é liberada em Permissões.");
+        return await aprovacoes.ListarGeralAsync(request.IdUsuario);
+    }
 }
 
 public record ListarRotaAprovacaoQuery(long Id, long IdUsuario) : IRequest<List<AprovacaoDto>>;

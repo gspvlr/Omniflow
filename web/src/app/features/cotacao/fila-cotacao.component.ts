@@ -49,6 +49,8 @@ export class FilaCotacaoComponent implements OnInit {
   protected readonly numeroSc = numeroSc;
   protected readonly prioridades = prioridades;
   protected readonly eu = computed(() => this.auth.usuario()?.id ?? 0);
+  protected readonly podeDevolver = computed(() => this.auth.temFuncao(1) && !!this.auth.usuario());
+  protected readonly podeRedistribuir = computed(() => this.auth.temFuncao(2) && !!this.auth.usuario());
   private readonly todas = signal<SolicitacaoResumo[]>([]);
   protected readonly carregando = signal(false);
   protected readonly busca = signal('');
@@ -68,7 +70,7 @@ export class FilaCotacaoComponent implements OnInit {
     s.situacao === 'C' ? 'Assumir' : s.situacao === 'Q' && s.idComprador === this.eu() ? 'Cotar' : s.situacao === 'A' && s.idComprador === this.eu() ? 'Emitir OC' : '';
   protected readonly podeSoltar = (s: SolicitacaoResumo, destino: string) =>
     (s.situacao === 'C' && destino === 'cotacao') ||
-    (s.situacao === 'Q' && destino === 'solicitada' && s.idComprador === this.eu()) ||
+    (s.situacao === 'Q' && destino === 'solicitada' && s.idComprador === this.eu() && this.podeDevolver()) ||
     (s.situacao === 'A' && destino === 'pedido' && s.idComprador === this.eu());
 
   protected readonly cotando = signal(0);

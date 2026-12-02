@@ -150,13 +150,16 @@ public class AuthRepository(NpgsqlDataSource dataSource, CacheSessoes sessoes) :
 
         usuario.Permissoes = (await conexao.QueryAsync<PermissaoDto>("""
             SELECT um.id_filial, f.nome AS filial, m.id AS id_modulo, m.descricao AS modulo,
-                   m.grupo, m.ordem, m.icone, m.url
+                   m.grupo, m.ordem, m.icone, m.url, m.menu
               FROM ger_usuario_modulo um
               JOIN ger_filial f ON f.id = um.id_filial AND f.ativo
               JOIN ger_modulo m ON m.id = um.id_modulo AND m.ativo
              WHERE um.id_usuario = @idUsuario
              ORDER BY f.nome, m.ordem
             """, new { idUsuario })).ToList();
+
+        usuario.Funcoes = (await conexao.QueryAsync<long>(
+            "SELECT id_funcao FROM ger_usuario_funcao WHERE id_usuario = @idUsuario ORDER BY id_funcao", new { idUsuario })).ToList();
 
         return usuario;
     }

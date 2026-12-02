@@ -10,6 +10,7 @@ public interface IAprovacoesRepository
     Task<AprovacaoDto?> ObterPendenteAsync(long idSolicitacao);
     Task<List<AprovacaoDto>> ListarRotaAsync(long idSolicitacao);
     Task<IEnumerable<AprovacaoPendenteDto>> ListarPendentesAsync(long idUsuario);
+    Task<IEnumerable<AprovacaoGeralDto>> ListarGeralAsync(long idUsuario);
     Task<bool> EnviarParaAprovacaoAsync(EnvioAprovacao envio, long idUsuario);
     Task<bool> DecidirAsync(Decisao decisao, long idUsuario);
     Task<bool> PuxarDeVoltaAsync(long idSolicitacao, long idUsuario);

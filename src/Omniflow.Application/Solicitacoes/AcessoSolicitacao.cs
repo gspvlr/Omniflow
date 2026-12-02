@@ -58,5 +58,6 @@ public class AcessoSolicitacao(ISolicitacoesRepository repository, IGeralReposit
     private async Task<bool> EhEquipeDeCompraOuAprovadorAsync(SolicitacaoDto solicitacao, long idUsuario) =>
         solicitacao.Situacao != SituacaoSolicitacao.Rascunho
         && (await geral.PossuiModuloAsync(idUsuario, solicitacao.IdFilial, Modulos.Cotacoes)
+            || await geral.PossuiModuloAsync(idUsuario, solicitacao.IdFilial, Modulos.VisaoGeral)
             || await repository.EhAprovadorAsync(solicitacao.Id, idUsuario));
 }

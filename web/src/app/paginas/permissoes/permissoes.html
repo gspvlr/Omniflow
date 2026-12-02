@@ -1,0 +1,282 @@
+<section class="prm surgir">
+  <of-cabecalho eyebrow="Cadastros · Permissionamento" [titulo]="titulo()" [modulo]="10">
+    <div class="escopo" role="radiogroup" aria-label="Tela de permissionamento">
+      @for (t of telas; track t.id) {
+        <button type="button" role="radio" [attr.aria-checked]="tela() === t.id" (click)="trocarTela(t.id)"><of-icone [nome]="t.icone" /> {{ t.rotulo }}</button>
+      }
+    </div>
+  </of-cabecalho>
+
+  @switch (tela()) {
+    @case ('usuario') {
+      <div class="prm-ws prm-ws-cfg">
+        <of-prm-lista titulo="Colaboradores" [usuarios]="usuarios()" [selecionados]="cfgUsuario() === null ? [] : [cfgUsuario()!]" [pendente]="cfgPendente" (alternar)="escolherCfg($event)" />
+
+        <section class="prm-card">
+          @if (cfgUsuario() !== null) {
+            <div class="prm-ferr">
+              <label class="prm-busca"><of-icone nome="lupa" /><input type="search" placeholder="Buscar tela" aria-label="Buscar tela" [value]="cfgBusca()" (input)="cfgBusca.set($any($event.target).value)" /></label>
+              <of-prm-filiais [filiais]="filiais()" [(selecionadas)]="cfgFiliais" />
+              <button type="button" class="prm-link" (click)="expandirOuRecolher(cfgAbertos, arvoreTelas())">{{ cfgAbertos().size === arvoreTelas().length ? 'Recolher todos' : 'Expandir todos' }}</button>
+            </div>
+            @if (cfgSomenteLeitura()) {
+              <p class="prm-aviso"><of-icone nome="info" /> Você não altera as próprias permissões. Peça a outro administrador.</p>
+            }
+            <div class="prm-rolagem">
+              <of-prm-arvore [grupos]="arvoreTelas()" [estado]="cfgEstado" [alterado]="cfgAlterada" [abertos]="cfgAbertos()" [busca]="cfgBusca()"
+                [comFoco]="true" [foco]="cfgFoco()" (item)="cfgItem($event)" (grupo)="cfgGrupo($event)" (alternarGrupo)="alternarAberto(cfgAbertos, $event)" (focar)="cfgFoco.set($event)" />
+            </div>
+          } @else {
+            <div class="prm-vazio"><of-icone nome="usuario" /><b>Escolha um colaborador</b><span>As telas aparecem aqui, agrupadas como no menu.</span></div>
+          }
+        </section>
+
+        <aside class="prm-card prm-lado">
+          <span class="prm-rotulo">Filiais da tela</span>
+          @if (cfgFoco() !== null) {
+            <h3 class="prm-lado-titulo">{{ nomeTela(cfgFoco()!) }}</h3>
+            <div class="prm-filiais-tela">
+              @for (f of cfgFiliaisDaTela(); track f.id) {
+                <button type="button" class="prm-ft" [class.prm-ft-on]="f.liberada" [class.prm-ft-mudou]="f.mudou" [disabled]="!f.editavel || cfgSomenteLeitura()" (click)="cfgAlternarFilial(f.id)">
+                  <of-icone nome="predio" />
+                  <span class="prm-ft-nome">{{ f.nome }}</span>
+                  <span class="prm-ft-sit">{{ f.mudou ? (f.liberada ? 'a liberar' : 'a retirar') : f.liberada ? 'Liberada' : 'Sem acesso' }}</span>
+                </button>
+              }
+            </div>
+          } @else {
+            <p class="prm-dica">Clique no nome de uma tela para ver e mudar em quais filiais ela está liberada.</p>
+          }
+        </aside>
+      </div>
+    }
+
+    @case ('copiar') {
+      <div class="prm-ws prm-ws-3">
+        <of-prm-lista titulo="Copiar de" [usuarios]="usuarios()" [selecionados]="cpOrigem() === null ? [] : [cpOrigem()!]" (alternar)="cpEscolherOrigem($event)" />
+        <of-prm-lista titulo="Para" [usuarios]="usuarios()" [multipla]="true" [excluir]="cpOrigem() ?? eu()" [selecionados]="cpDestinos()" (alternar)="cpAlternarDestino($event)" (limpar)="cpDestinos.set([])" />
+
+        <section class="prm-card prm-previa">
+          <div class="prm-ferr">
+            <span class="prm-rotulo">Como copiar</span>
+            <div class="escopo" role="radiogroup" aria-label="Como copiar">
+              <button type="button" role="radio" [attr.aria-checked]="!cpSomar()" (click)="cpSomar.set(false)">Ficar igual</button>
+              <button type="button" role="radio" [attr.aria-checked]="cpSomar()" (click)="cpSomar.set(true)">Só somar</button>
+            </div>
+          </div>
+          <p class="prm-dica">{{ cpSomar() ? 'Mantém o que cada pessoa já tem e soma os acessos da origem.' : 'Cada pessoa fica com exatamente os acessos da origem; o que ela tinha a mais é retirado.' }}</p>
+          <div class="prm-rolagem">
+            @if (cpOrigem() === null || !cpDestinos().length) {
+              <div class="prm-vazio"><of-icone nome="copiar" /><b>Escolha de quem copiar e para quem</b><span>A prévia mostra o que cada pessoa ganha e perde antes de aplicar.</span></div>
+            } @else {
+              @for (s of cpSecoes(); track s.tipo) {
+                @if (s.linhas.length) {
+                  <h4 class="prm-secao prm-{{ s.tipo }}">{{ s.titulo }} <small class="num">{{ s.linhas.length }}</small></h4>
+                  @for (l of s.linhas; track l.idTela) {
+                    @let chave = s.tipo + l.idTela;
+                    <button type="button" class="prm-linha" [attr.aria-expanded]="cpAbertas().has(chave)" (click)="cpAlternarAberta(chave)">
+                      <span class="prm-marca prm-{{ s.tipo }}">{{ s.tipo === 'g' ? '+' : s.tipo === 'p' ? '−' : '=' }}</span>
+                      <span class="prm-linha-txt"><b>{{ l.nome }}</b><small>{{ l.grupo }}</small></span>
+                      <small class="prm-linha-qtd">{{ l.pessoas.length }} {{ l.pessoas.length === 1 ? 'pessoa' : 'pessoas' }}</small>
+                    </button>
+                    @if (cpAbertas().has(chave)) {
+                      <ul class="prm-sub">
+                        @for (p of l.pessoas; track p.id) { <li><b>{{ nome(p.id) }}</b> · {{ textoFiliais(p.filiais) }}</li> }
+                      </ul>
+                    }
+                  }
+                }
+              } @empty {}
+              @if (!cpPrevia().length) { <div class="prm-vazio"><b>Nada muda</b><span>A origem não tem acessos que alterem quem foi escolhido.</span></div> }
+            }
+          </div>
+          <footer class="prm-rodape">
+            <span class="prm-resumo">
+              @if (cpOrigem() !== null && cpDestinos().length) {
+                <b class="num">{{ cpSecoes()[0].linhas.length }}</b> adicionadas · <b class="num">{{ cpSecoes()[1].linhas.length }}</b> removidas
+              }
+            </span>
+            <button type="button" class="btn btn-primario" [disabled]="cpOrigem() === null || !cpDestinos().length || !cpPrevia().length || ocupado()" (click)="copiar()">
+              <of-icone nome="check" /> Copiar para {{ cpDestinos().length }} {{ cpDestinos().length === 1 ? 'pessoa' : 'pessoas' }}
+            </button>
+          </footer>
+        </section>
+      </div>
+    }
+
+    @case ('massa') {
+      <div class="prm-ws prm-ws-2">
+        <of-prm-lista titulo="Colaboradores" [usuarios]="usuarios()" [multipla]="true" [mostrarTodos]="true" [excluir]="eu()" [selecionados]="msSelecionados()"
+          (alternar)="msAlternar($event)" (todos)="msTodos($event)" (limpar)="msSelecionados.set([])" />
+
+        <section class="prm-card">
+          <div class="prm-ferr">
+            <div class="escopo" role="radiogroup" aria-label="Ação">
+              <button type="button" role="radio" [attr.aria-checked]="msLiberar()" (click)="msLiberar.set(true)">Liberar</button>
+              <button type="button" role="radio" [attr.aria-checked]="!msLiberar()" (click)="msLiberar.set(false)">Retirar</button>
+            </div>
+            <label class="prm-busca"><of-icone nome="lupa" /><input type="search" placeholder="Buscar tela" aria-label="Buscar tela" [value]="msBusca()" (input)="msBusca.set($any($event.target).value)" /></label>
+            <of-prm-filiais [filiais]="filiais()" [(selecionadas)]="msFiliais" />
+            <button type="button" class="prm-link" (click)="expandirOuRecolher(msAbertos, arvoreTelas())">{{ msAbertos().size === arvoreTelas().length ? 'Recolher todos' : 'Expandir todos' }}</button>
+          </div>
+          <div class="prm-rolagem">
+            <of-prm-arvore [grupos]="arvoreTelas()" [estado]="msEstado" [abertos]="msAbertos()" [busca]="msBusca()"
+              (item)="msItem($event)" (grupo)="msGrupo($event)" (alternarGrupo)="alternarAberto(msAbertos, $event)" />
+          </div>
+          <footer class="prm-rodape">
+            <span class="prm-resumo">
+              {{ msLiberar() ? 'Liberar' : 'Retirar' }} <b class="num">{{ msTelas().size }}</b> {{ msTelas().size === 1 ? 'tela' : 'telas' }}
+              {{ msLiberar() ? 'para' : 'de' }} <b class="num">{{ msSelecionados().length }}</b> {{ msSelecionados().length === 1 ? 'colaborador' : 'colaboradores' }}
+              em {{ msFiliais().length === filiais().length ? 'todas as filiais' : msFiliais().length + (msFiliais().length === 1 ? ' filial' : ' filiais') }}
+            </span>
+            <button type="button" class="btn btn-primario" [disabled]="!msTelas().size || !msSelecionados().length || !msFiliais().length" (click)="msRevisar()">
+              <of-icone nome="check" /> Revisar e aplicar
+            </button>
+          </footer>
+        </section>
+      </div>
+    }
+
+    @case ('funcao') {
+      <div class="prm-visao">
+        <div class="escopo" role="radiogroup" aria-label="Visão">
+          <button type="button" role="radio" [attr.aria-checked]="fnVisao() === 'usuario'" (click)="trocarVisaoFn('usuario')"><of-icone nome="usuario" /> Por usuário</button>
+          <button type="button" role="radio" [attr.aria-checked]="fnVisao() === 'funcao'" (click)="trocarVisaoFn('funcao')"><of-icone nome="escudo" /> Por função</button>
+        </div>
+      </div>
+      @if (fnVisao() === 'usuario') {
+        <div class="prm-ws prm-ws-2">
+          <of-prm-lista titulo="Colaboradores" [usuarios]="usuarios()" [selecionados]="fnUsuario() === null ? [] : [fnUsuario()!]" [pendente]="fnPendente" (alternar)="escolherFnUsuario($event)" />
+          <section class="prm-card">
+            @if (fnUsuario() !== null) {
+              <div class="prm-ferr">
+                <label class="prm-busca"><of-icone nome="lupa" /><input type="search" placeholder="Buscar função" aria-label="Buscar função" [value]="fnBusca()" (input)="fnBusca.set($any($event.target).value)" /></label>
+              </div>
+              @if (fnUsuario() === eu()) {
+                <p class="prm-aviso"><of-icone nome="info" /> Você não altera as próprias funções. Peça a outro administrador.</p>
+              }
+              <div class="prm-rolagem">
+                <of-prm-arvore [grupos]="arvoreFuncoes()" [estado]="fnEstado" [alterado]="fnAlterada" [abertos]="fnAbertos()" [busca]="fnBusca()"
+                  (item)="fnItem($event)" (grupo)="fnGrupo($event)" (alternarGrupo)="alternarAberto(fnAbertos, $event)" />
+              </div>
+            } @else {
+              <div class="prm-vazio"><of-icone nome="escudo" /><b>Escolha um colaborador</b><span>Funções são ações especiais dentro das telas, como devolver à fila.</span></div>
+            }
+          </section>
+        </div>
+      } @else {
+        <div class="prm-ws prm-ws-2">
+          <of-prm-lista titulo="Funções" [corpo]="true">
+            <label busca class="prm-busca"><of-icone nome="lupa" /><input type="search" placeholder="Buscar função" aria-label="Buscar função" [value]="fnBuscaEsq()" (input)="fnBuscaEsq.set($any($event.target).value)" /></label>
+            <div corpo>
+              @for (g of arvoreFuncoes(); track g.id) {
+                @let itens = funcoesDoModulo(g);
+                @if (itens.length) {
+                  <span class="prm-modulo-fn">{{ g.nome }}</span>
+                  @for (f of itens; track f.id) {
+                    @let qtd = qtdComFuncao(f.id);
+                    <button type="button" class="prm-fn" [class.prm-fn-ativa]="fnFuncao() === f.id" (click)="escolherFuncao(f.id)">
+                      <span class="prm-cod num">{{ f.codigo }}</span>
+                      <span class="prm-linha-txt"><b>{{ f.nome }}</b>@if (f.detalhe) { <small>{{ f.detalhe }}</small> }</span>
+                      <small class="prm-linha-qtd num">{{ qtd }}</small>
+                    </button>
+                  }
+                }
+              }
+            </div>
+          </of-prm-lista>
+          <section class="prm-card">
+            @if (fnFuncao() !== null) {
+              <div class="prm-ferr">
+                <span class="prm-rotulo">Quem exerce · {{ nomeFuncao(fnFuncao()!) }}</span>
+                <label class="prm-busca"><of-icone nome="lupa" /><input type="search" placeholder="Nome ou login" aria-label="Buscar pessoa" [value]="fnBuscaDir()" (input)="fnBuscaDir.set($any($event.target).value)" /></label>
+              </div>
+              <div class="prm-rolagem prm-pessoas">
+                @for (u of fnPessoasFiltradas(); track u.id) {
+                  @let on = fnPessoas().has(u.id);
+                  @let antes = fnPessoasOrig().has(u.id);
+                  <button type="button" class="prm-pessoa" [class.prm-pessoa-on]="on" [disabled]="u.id === eu()" [attr.aria-pressed]="on" (click)="fnAlternarPessoa(u.id)">
+                    <span class="prm-cx" [class.prm-cx-on]="on"></span>
+                    <span class="prm-av">{{ iniciais(u.nome) }}</span>
+                    <span class="prm-linha-txt"><b>{{ u.nome }}</b><small>{{ u.login }}{{ u.cargo ? ' · ' + u.cargo : '' }}</small></span>
+                    @if (on && !antes) { <span class="selo selo-sucesso">Adicionado</span> }
+                    @if (!on && antes) { <span class="selo selo-erro">Removido</span> }
+                    @if (u.id === eu()) { <span class="selo selo-neutro">Você</span> }
+                  </button>
+                }
+              </div>
+            } @else {
+              <div class="prm-vazio"><of-icone nome="escudo" /><b>Escolha uma função</b><span>Marque quem pode exercê-la.</span></div>
+            }
+          </section>
+        </div>
+      }
+    }
+  }
+
+  @if (sujo()) {
+    <div class="prm-barra" role="status">
+      <span class="prm-barra-pt"></span> Não salvo
+      <button type="button" class="btn" (click)="desfazer()"><of-icone nome="desfazer" /> Desfazer tudo</button>
+      <button type="button" class="btn btn-primario" (click)="revisar()"><of-icone nome="check" /> Revisar e salvar</button>
+    </div>
+  }
+</section>
+
+<of-dialogo titulo="Revisar alterações" [subtitulo]="cfgUsuario() !== null ? nome(cfgUsuario()!) : null" [largo]="false" [medio]="true" [aberto]="revisandoCfg()" (fechado)="revisandoCfg.set(false)">
+  <div class="prm-rev">
+    @for (g of cfgRevisao(); track g.grupo) {
+      <h4 class="prm-secao">{{ g.grupo }}</h4>
+      @for (i of g.itens; track i.tipo + i.id) {
+        <div class="prm-rev-it">
+          <span class="prm-marca prm-{{ i.tipo }}">{{ i.tipo === 'g' ? '+' : '−' }}</span>
+          <span class="prm-linha-txt"><b>{{ i.nome }}</b><small>{{ textoFiliais(i.filiais) }}</small></span>
+          <span class="selo" [class.selo-sucesso]="i.tipo === 'g'" [class.selo-erro]="i.tipo === 'p'">{{ i.tipo === 'g' ? 'Liberada' : 'Retirada' }}</span>
+        </div>
+      }
+    }
+  </div>
+  <div rodape class="prm-dlg-rodape">
+    <button type="button" class="btn" (click)="revisandoCfg.set(false)">Voltar</button>
+    <button type="button" class="btn btn-primario" [disabled]="ocupado()" (click)="salvarCfg()"><of-icone nome="check" /> Salvar alterações</button>
+  </div>
+</of-dialogo>
+
+<of-dialogo titulo="Revisar funções" [medio]="true" [aberto]="revisandoFn()" (fechado)="revisandoFn.set(false)">
+  <div class="prm-rev">
+    @if (fnRevisao().ganha.length) {
+      <h4 class="prm-secao prm-g">{{ fnVisao() === 'usuario' ? 'Funções adicionadas' : 'Passam a exercer' }}</h4>
+      @for (n of fnRevisao().ganha; track n) { <div class="prm-rev-it"><span class="prm-marca prm-g">+</span><b>{{ n }}</b></div> }
+    }
+    @if (fnRevisao().perde.length) {
+      <h4 class="prm-secao prm-p">{{ fnVisao() === 'usuario' ? 'Funções retiradas' : 'Deixam de exercer' }}</h4>
+      @for (n of fnRevisao().perde; track n) { <div class="prm-rev-it"><span class="prm-marca prm-p">−</span><b>{{ n }}</b></div> }
+    }
+  </div>
+  <div rodape class="prm-dlg-rodape">
+    <button type="button" class="btn" (click)="revisandoFn.set(false)">Voltar</button>
+    <button type="button" class="btn btn-primario" [disabled]="ocupado()" (click)="salvarFn()"><of-icone nome="check" /> Salvar</button>
+  </div>
+</of-dialogo>
+
+<of-dialogo [titulo]="msLiberar() ? 'Revisar liberação' : 'Revisar retirada'" [largo]="true" [aberto]="msRevisao() !== null" (fechado)="msRevisao.set(null)">
+  <div class="prm-rev-grade">
+    @for (r of msRevisao() ?? []; track r.id) {
+      <article class="prm-rev-card">
+        <header><span class="prm-av">{{ iniciais(nome(r.id)) }}</span><b>{{ nome(r.id) }}</b></header>
+        @if (r.mudam.length) {
+          <span class="prm-rotulo">{{ msLiberar() ? 'Liberadas' : 'Retiradas' }}</span>
+          @for (m of r.mudam; track m.tela) { <p class="prm-rev-tela"><span class="prm-marca" [class.prm-g]="msLiberar()" [class.prm-p]="!msLiberar()">{{ msLiberar() ? '+' : '−' }}</span>{{ m.tela }} <small>{{ textoFiliais(m.filiais) }}</small></p> }
+        }
+        @if (r.ja.length) {
+          <span class="prm-rotulo">{{ msLiberar() ? 'Já possuía' : 'Já não tinha' }}</span>
+          <p class="prm-rev-ja">{{ r.ja.join(', ') }}</p>
+        }
+      </article>
+    }
+  </div>
+  <div rodape class="prm-dlg-rodape">
+    <button type="button" class="btn" (click)="msRevisao.set(null)">Voltar</button>
+    <button type="button" class="btn btn-primario" [disabled]="ocupado()" (click)="msAplicar()"><of-icone nome="check" /> {{ msLiberar() ? 'Liberar' : 'Retirar' }} para {{ msSelecionados().length }} {{ msSelecionados().length === 1 ? 'colaborador' : 'colaboradores' }}</button>
+  </div>
+</of-dialogo>

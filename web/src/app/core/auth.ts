@@ -19,15 +19,21 @@ export class AuthService {
 
   readonly menu = computed(() => {
     const porModulo = new Map<number, Permissao>();
-    for (const p of this.usuario()?.permissoes ?? []) porModulo.set(p.idModulo, p);
+    for (const p of this.usuario()?.permissoes ?? []) if (p.menu !== false) porModulo.set(p.idModulo, p);
     const solicitacoes = porModulo.get(1);
     if (solicitacoes) porModulo.set(-1, { ...solicitacoes, idModulo: -1, modulo: 'Nova solicitação', icone: 'mais', url: '/solicitacoes/nova', ordem: solicitacoes.ordem + 0.5 });
+    const usuarios = porModulo.get(10);
+    if (usuarios) porModulo.set(-2, { ...usuarios, idModulo: -2, modulo: 'Permissões', icone: 'key', url: '/cadastros/permissoes', ordem: usuarios.ordem + 0.5 });
     const grupos = new Map<string, Permissao[]>();
     for (const p of [...porModulo.values()].sort((a, b) => a.ordem - b.ordem)) {
       grupos.set(p.grupo, [...(grupos.get(p.grupo) ?? []), p]);
     }
     return [...grupos.entries()].map(([grupo, itens]) => ({ grupo, itens }));
   });
+
+  temFuncao(id: number): boolean {
+    return (this.usuario()?.funcoes ?? []).includes(id);
+  }
 
   async entrar(login: string, senha: string): Promise<void> {
     const resposta = await firstValueFrom(this.http.post<LoginResposta>(`${API}/auth/login`, { login, senha }));
