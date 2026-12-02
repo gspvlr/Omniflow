@@ -17,6 +17,7 @@ import { historicoComDetalhe, prazoDe, prioridades, rotuloHistorico } from '../s
 import { AcaoDetalhe, DecisaoPendente, DetalheSolicitacao } from '../solicitacoes/detalhe-solicitacao';
 import { SolicitacoesService } from '../solicitacoes/solicitacoes.service';
 import { AprovacoesService, RevisaoPendente } from './aprovacoes.service';
+import { Carregando } from '../../shared/carregando';
 
 const DIA = 86400000;
 
@@ -27,7 +28,7 @@ function opcoes(lista: AprovacaoPendente[], id: (a: AprovacaoPendente) => number
 
 @Component({
   selector: 'of-aprovacoes',
-  imports: [DatePipe, Cabecalho, Exportar, Icone, Abas, BarraFiltros, FiltroBusca, FiltroChip, FiltroOpcoes, LinhasQueCabem, Paginacao, Painel, DetalheSolicitacao, Dialogo],
+  imports: [Carregando, DatePipe, Cabecalho, Exportar, Icone, Abas, BarraFiltros, FiltroBusca, FiltroChip, FiltroOpcoes, LinhasQueCabem, Paginacao, Painel, DetalheSolicitacao, Dialogo],
   templateUrl: './aprovacoes.html',
   styleUrl: './aprovacoes.css',
 })

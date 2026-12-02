@@ -17,7 +17,7 @@
     </div>
 
     @if (carregando() && visiveis().length === 0) {
-      <p class="cot-vazio">Carregando…</p>
+      <of-carregando [lista]="true" />
     } @else if (modo() === 'quadro') {
       <of-quadro-solicitacoes chave="omniflow.cotacao.quadro" [colunas]="colunas()" [naoLidas]="naoLidas()" [acao]="acaoCard" [podeSoltar]="podeSoltar"
         (abrir)="abrirDoCard($event)" (mover)="mover($event)" />

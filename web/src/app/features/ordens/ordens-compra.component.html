@@ -15,7 +15,7 @@
 
     <div class="ocp-lista" (ofLinhasQueCabem)="linhasAuto.set($event)">
       @if (carregando()) {
-        <p class="ocp-vazio">Carregando…</p>
+        <of-carregando [lista]="true" />
       } @else if (ordens().length === 0) {
         <div class="ocp-vazio">
           <span class="ocp-vazio-icone"><of-icone nome="arquivo" /></span>

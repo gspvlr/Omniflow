@@ -13,6 +13,7 @@ import { Icone } from '../../shared/icone';
 import { Aba, Abas, LinhasQueCabem, pagina, Paginacao, tamanhoPagina } from '../../shared/lista';
 import { BarraFiltros, contem, FiltroBusca, FiltroChip, FiltroOpcoes, resumoOpcoes } from '../../shared/filtros/filtros';
 import { AlcadasService } from './alcadas.service';
+import { Carregando } from '../../shared/carregando';
 
 interface Aprovador {
   idUsuario: number;
@@ -63,7 +64,7 @@ function agrupar(regras: Alcada[], extras: Map<number, PessoaOpcao>): Aprovador[
 
 @Component({
   selector: 'of-alcadas',
-  imports: [DatePipe, Dialogo, FiltroBusca, FiltroChip, FiltroOpcoes, BarraFiltros, Cabecalho, Exportar, Icone, LinhasQueCabem, Paginacao, Abas, BuscaPessoa, CampoSelecao],
+  imports: [Carregando, DatePipe, Dialogo, FiltroBusca, FiltroChip, FiltroOpcoes, BarraFiltros, Cabecalho, Exportar, Icone, LinhasQueCabem, Paginacao, Abas, BuscaPessoa, CampoSelecao],
   templateUrl: './alcadas.html',
   styleUrl: './alcadas.css',
 })

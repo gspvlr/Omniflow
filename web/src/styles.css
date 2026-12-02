@@ -147,6 +147,15 @@ td, th { font-variant-numeric: tabular-nums; }
 .btn:disabled { opacity: .55; cursor: default; }
 .btn-primario { background: var(--primario); border-color: var(--primario); color: var(--primario-texto); }
 .btn-primario:hover { background: var(--primario-hover); border-color: var(--primario-hover); }
+.is-busy { position: relative; cursor: progress; pointer-events: none; --pontos: var(--acao); }
+.is-busy:is(.btn, .btn-primario) { color: transparent !important; }
+.is-busy > * { opacity: 0; transition: opacity var(--t-1) var(--curva); }
+.btn-primario.is-busy { --pontos: var(--primario-texto); }
+.is-busy::after { content: ''; position: absolute; top: 50%; left: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--pontos); color: var(--pontos); animation: ocupado 1s var(--curva) infinite; }
+@keyframes ocupado {
+  0%, 100% { box-shadow: -10px 0 0 color-mix(in srgb, currentColor 100%, transparent), 10px 0 0 color-mix(in srgb, currentColor 35%, transparent); opacity: .55; }
+  50% { box-shadow: -10px 0 0 color-mix(in srgb, currentColor 35%, transparent), 10px 0 0 color-mix(in srgb, currentColor 100%, transparent); opacity: 1; }
+}
 .btn-fantasma { border-color: transparent; color: var(--acao); }
 .btn-icone { width: 36px; padding: 0; }
 

@@ -10,6 +10,7 @@ import { BarraFiltros, FiltroChip, FiltroOpcoes, OpcaoFiltro, resumoOpcoes } fro
 import { formatarMoeda, iniciais } from '../../shared/formatos';
 import { Icone } from '../../shared/icone';
 import { Aba, Abas } from '../../shared/lista';
+import { Carregando } from '../../shared/carregando';
 
 interface Colaborador {
   id: number;
@@ -39,7 +40,7 @@ function opcoes(valores: (string | null)[]): OpcaoFiltro[] {
 
 @Component({
   selector: 'of-organograma',
-  imports: [NgTemplateOutlet, Cabecalho, Icone, Abas, BarraFiltros, FiltroChip, FiltroOpcoes],
+  imports: [Carregando, NgTemplateOutlet, Cabecalho, Icone, Abas, BarraFiltros, FiltroChip, FiltroOpcoes],
   templateUrl: './organograma.html',
   styleUrl: './organograma.css',
   host: { '(document:keydown.escape)': 'selecionado.set(null)' },

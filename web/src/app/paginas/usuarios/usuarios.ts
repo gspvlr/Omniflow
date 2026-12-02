@@ -14,6 +14,7 @@ import { BarraFiltros, contem, FiltroBusca, FiltroChip, FiltroOpcoes, resumoOpco
 import { BuscaPessoa, Pessoa } from '../../shared/busca-pessoa';
 import { digitos, formatarCpf, formatarTelefone, iniciais } from '../../shared/formatos';
 import { UsuariosService } from './usuarios.service';
+import { Carregando } from '../../shared/carregando';
 
 const visoesUsuario: { id: string; rotulo: string; destaque?: boolean; filtro: (u: UsuarioResumo) => boolean }[] = [
   { id: 'ativos', rotulo: 'Ativos', filtro: u => u.ativo },
@@ -24,7 +25,7 @@ const visoesUsuario: { id: string; rotulo: string; destaque?: boolean; filtro: (
 
 @Component({
   selector: 'of-usuarios',
-  imports: [ReactiveFormsModule, DatePipe, Dialogo, FiltroBusca, FiltroChip, FiltroOpcoes, BarraFiltros, Cabecalho, Icone, Abas, Paginacao, Exportar, CampoData, LinhasQueCabem, BuscaPessoa],
+  imports: [Carregando, ReactiveFormsModule, DatePipe, Dialogo, FiltroBusca, FiltroChip, FiltroOpcoes, BarraFiltros, Cabecalho, Icone, Abas, Paginacao, Exportar, CampoData, LinhasQueCabem, BuscaPessoa],
   templateUrl: './usuarios.html',
   styleUrl: './usuarios.css',
 })

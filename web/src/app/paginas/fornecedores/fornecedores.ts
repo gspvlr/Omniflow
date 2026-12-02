@@ -12,6 +12,7 @@ import { Aba, Abas, LinhasQueCabem, pagina, Paginacao, tamanhoPagina } from '../
 import { BarraFiltros, contem, FiltroBusca, FiltroChip, FiltroOpcoes, OpcaoFiltro, resumoOpcoes } from '../../shared/filtros/filtros';
 import { digitos, formatarDocumento, formatarTelefone } from '../../shared/formatos';
 import { FornecedoresService } from './fornecedores.service';
+import { Carregando } from '../../shared/carregando';
 
 const CATEGORIAS = ['Informática', 'Material de escritório', 'Mobiliário', 'Manutenção predial', 'Limpeza e higiene', 'EPI e segurança', 'Serviços', 'Logística e frete'];
 const CONDICOES = ['À vista', '15 dias', '30 dias', '30/60 dias', '30/60/90 dias', '28/56/84 dias'];
@@ -19,7 +20,7 @@ const SEM = 'sem';
 
 @Component({
   selector: 'of-fornecedores',
-  imports: [ReactiveFormsModule, DatePipe, Dialogo, FiltroBusca, FiltroChip, FiltroOpcoes, BarraFiltros, Cabecalho, Exportar, Icone, LinhasQueCabem, Paginacao, Abas, CamposEndereco],
+  imports: [Carregando, ReactiveFormsModule, DatePipe, Dialogo, FiltroBusca, FiltroChip, FiltroOpcoes, BarraFiltros, Cabecalho, Exportar, Icone, LinhasQueCabem, Paginacao, Abas, CamposEndereco],
   templateUrl: './fornecedores.html',
   styleUrl: './fornecedores.css',
 })

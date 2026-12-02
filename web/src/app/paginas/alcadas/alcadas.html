@@ -24,7 +24,7 @@
 
     <div class="alc-lista" (ofLinhasQueCabem)="linhasAuto.set($event)">
       @if (carregando()) {
-        <p class="alc-vazio">Carregando…</p>
+        <of-carregando [lista]="true" />
       } @else if (aprovadores().length === 0) {
         <div class="alc-vazio">
           <of-icone nome="escudo" />

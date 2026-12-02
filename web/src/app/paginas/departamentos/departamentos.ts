@@ -13,12 +13,13 @@ import { Icone } from '../../shared/icone';
 import { Aba, Abas, LinhasQueCabem, pagina, Paginacao, tamanhoPagina } from '../../shared/lista';
 import { BarraFiltros, contem, FiltroBusca, FiltroChip, FiltroOpcoes, OpcaoFiltro, resumoOpcoes } from '../../shared/filtros/filtros';
 import { DepartamentosService } from './departamentos.service';
+import { Carregando } from '../../shared/carregando';
 
 const SEM = 'sem';
 
 @Component({
   selector: 'of-departamentos',
-  imports: [ReactiveFormsModule, DatePipe, Dialogo, FiltroBusca, FiltroChip, FiltroOpcoes, BarraFiltros, Cabecalho, Exportar, Icone, LinhasQueCabem, Paginacao, Abas, BuscaPessoa],
+  imports: [Carregando, ReactiveFormsModule, DatePipe, Dialogo, FiltroBusca, FiltroChip, FiltroOpcoes, BarraFiltros, Cabecalho, Exportar, Icone, LinhasQueCabem, Paginacao, Abas, BuscaPessoa],
   templateUrl: './departamentos.html',
   styleUrl: './departamentos.css',
 })

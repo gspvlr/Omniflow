@@ -1,3 +1,4 @@
+import { Carregando } from '../../shared/carregando';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
@@ -26,7 +27,7 @@ const DIA = 86400000;
 @Component({
   selector: 'of-tarefas',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icone, TarefaDialogo, NgTemplateOutlet],
+  imports: [Carregando, Icone, TarefaDialogo, NgTemplateOutlet],
   templateUrl: './tarefas.html',
   styleUrl: './tarefas.css',
 })

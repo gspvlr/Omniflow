@@ -19,6 +19,7 @@ import { Painel } from '../../shared/painel';
 import { numeroSc } from '../../shared/situacoes';
 import { CotacaoService } from './cotacao.service';
 import { CotarSolicitacao } from './cotar-solicitacao';
+import { Carregando } from '../../shared/carregando';
 
 const CHAVE_MODO = 'omniflow.cotacao.modo';
 
@@ -33,7 +34,7 @@ function lerModo(): 'lista' | 'quadro' {
 @Component({
   selector: 'of-fila-cotacao',
   standalone: true,
-  imports: [Cabecalho, FiltroBusca, Icone, CotarSolicitacao, Dialogo, CampoData, FormsModule, QuadroSolicitacoes, ListaEtapas, Painel, DetalheSolicitacao, BuscaPessoa],
+  imports: [Carregando, Cabecalho, FiltroBusca, Icone, CotarSolicitacao, Dialogo, CampoData, FormsModule, QuadroSolicitacoes, ListaEtapas, Painel, DetalheSolicitacao, BuscaPessoa],
   templateUrl: './fila-cotacao.component.html',
   styleUrl: './fila-cotacao.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

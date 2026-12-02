@@ -52,7 +52,7 @@
       </div>
 
       @if (carregando()) {
-        <p class="org-vazio">Carregando…</p>
+        <of-carregando class="org-vazio" />
       } @else if (!raizes().length) {
         <div class="org-vazio"><of-icone [nome]="alcadas() ? 'escudo' : 'usuarios'" /><b>{{ alcadas() ? 'Nenhuma alçada para esse filtro' : 'Ninguém encontrado para esse filtro' }}</b></div>
       }

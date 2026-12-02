@@ -27,7 +27,7 @@
 
   <div class="usr-lista" (ofLinhasQueCabem)="linhasAuto.set($event)">
     @if (carregando()) {
-      <p class="usr-vazio">Carregando…</p>
+      <of-carregando [lista]="true" />
     } @else if (filtrada().length === 0) {
       <div class="usr-vazio">
         <span class="usr-vazio-icone"><of-icone nome="caixa" /></span>

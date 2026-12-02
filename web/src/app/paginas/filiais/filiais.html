@@ -24,7 +24,7 @@
 
     <div class="fil-lista" (ofLinhasQueCabem)="linhasAuto.set($event)">
       @if (carregando()) {
-        <p class="fil-vazio">Carregando…</p>
+        <of-carregando [lista]="true" />
       } @else if (filtrada().length === 0) {
         <div class="fil-vazio">
           <of-icone nome="predio" />

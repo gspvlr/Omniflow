@@ -4,6 +4,7 @@ import { ActivatedRouteSnapshot, provideRouter, withComponentInputBinding, withV
 import { registerLocaleData } from '@angular/common';
 import localePt from '@angular/common/locales/pt';
 import { authInterceptor } from './core/auth';
+import { progressoInterceptor } from './core/progresso';
 import { ErroGlobal } from './core/erro-global';
 import { routes } from './app.routes';
 
@@ -28,7 +29,7 @@ export const appConfig: ApplicationConfig = {
         if (!ehAcesso(from) && !ehAcesso(to)) transition.skipTransition();
       },
     })),
-    provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([authInterceptor, progressoInterceptor])),
     { provide: LOCALE_ID, useValue: 'pt-BR' },
     { provide: ErrorHandler, useClass: ErroGlobal },
   ],

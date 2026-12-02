@@ -13,10 +13,11 @@ import { BarraFiltros, contem, FiltroBusca, FiltroChip, FiltroOpcoes, OpcaoFiltr
 import { CampoMoeda } from '../../shared/campo-moeda';
 import { digitos, formatarCnpj, formatarDecimal, formatarTelefone, lerDecimal } from '../../shared/formatos';
 import { FiliaisService } from './filiais.service';
+import { Carregando } from '../../shared/carregando';
 
 @Component({
   selector: 'of-filiais',
-  imports: [ReactiveFormsModule, DatePipe, Dialogo, FiltroBusca, FiltroChip, FiltroOpcoes, BarraFiltros, Cabecalho, Exportar, Icone, LinhasQueCabem, Paginacao, Abas, CamposEndereco, CampoMoeda],
+  imports: [Carregando, ReactiveFormsModule, DatePipe, Dialogo, FiltroBusca, FiltroChip, FiltroOpcoes, BarraFiltros, Cabecalho, Exportar, Icone, LinhasQueCabem, Paginacao, Abas, CamposEndereco, CampoMoeda],
   templateUrl: './filiais.html',
   styleUrl: './filiais.css',
 })

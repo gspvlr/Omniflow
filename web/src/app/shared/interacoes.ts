@@ -1,5 +1,7 @@
 import { caixaSemZoom, telaSemZoom } from '../core/aparencia';
 import { afterNextRender, Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router } from '@angular/router';
+import { ProgressoService } from '../core/progresso';
 
 const CLICAVEL = 'button, a[href], [role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="radio"], [role="checkbox"], [role="switch"]';
 const COM_DICA = '[data-dica], [title], [data-dica-titulo]';
@@ -14,6 +16,7 @@ interface Dica {
 @Component({
   selector: 'of-interacoes',
   template: `
+    <div class="prg" [class.prg-on]="progresso.visivel()" role="progressbar" aria-label="Carregando" [attr.aria-hidden]="!progresso.visivel()"></div>
     <div #balao class="dic" [class.dic-visivel]="visivel()" [class.dic-acima]="acima()" [class.dic-rica]="!!dica()?.corpo || !!dica()?.data" role="tooltip" aria-hidden="true">
       @if (dica(); as d) {
         @if (d.data) {
@@ -26,6 +29,10 @@ interface Dica {
     </div>
   `,
   styles: `
+    .prg { position: fixed; z-index: 4000; top: 0; left: 0; right: 0; height: 2px; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity var(--t-2) var(--curva) 50ms; }
+    .prg-on { opacity: 1; transition-delay: 0s; }
+    .prg::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 38%; border-radius: 0 2px 2px 0; background: linear-gradient(90deg, transparent, var(--acao) 30%, var(--primario) 70%, transparent); animation: prg-correr 1.1s cubic-bezier(.45, .05, .35, 1) infinite; }
+    @keyframes prg-correr { from { transform: translateX(-100%); } to { transform: translateX(270%); } }
     .dic { position: fixed; z-index: 3000; top: 0; left: 0; max-width: 300px; display: flex; align-items: flex-start; gap: 10px; padding: 7px 11px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); font: 500 12.5px/1.5 var(--fonte); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(6px) scale(.97); transform-origin: var(--ax, 50%) 0; transition: opacity var(--dur-pop) var(--curva), transform var(--dur-pop) var(--curva); }
     .dic-acima { transform: translateY(-6px) scale(.97); transform-origin: var(--ax, 50%) 100%; }
     .dic-visivel { opacity: 1; transform: none; }
@@ -38,7 +45,7 @@ interface Dica {
     .dic-mes { display: block; padding: 1px 0; background: var(--primario); color: var(--primario-texto); font-size: 11px; font-weight: 700; letter-spacing: .06em; }
     .dic-dia { display: block; padding: 2px 0 3px; color: var(--tinta); font-size: 17px; font-weight: 700; }
     @keyframes dic-folha { from { transform: perspective(200px) rotateX(-70deg); opacity: 0; } to { transform: none; opacity: 1; } }
-    @media (prefers-reduced-motion: reduce) { .dic, .dic-acima { transform: none; transition: opacity var(--t-1); } .dic-folha { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .prg::before { animation-duration: 2.4s; } .dic, .dic-acima { transform: none; transition: opacity var(--t-1); } .dic-folha { animation: none; } }
   `,
 })
 export class Interacoes {
@@ -49,12 +56,27 @@ export class Interacoes {
   private alvo: HTMLElement | null = null;
   private espera?: ReturnType<typeof setTimeout>;
   private rolandoAte = 0;
+  protected readonly progresso = inject(ProgressoService);
 
   constructor() {
     const destruir = inject(DestroyRef);
+    const rotas = inject(Router).events.subscribe(e => {
+      if (e instanceof NavigationStart) this.progresso.iniciar();
+      else if (e instanceof NavigationEnd || e instanceof NavigationCancel || e instanceof NavigationError) {
+        this.progresso.terminar();
+        this.progresso.interagiu(null);
+      }
+    });
+    destruir.onDestroy(() => rotas.unsubscribe());
     afterNextRender(() => {
       const reduzido = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('sem-animacao');
-      const pressionar = (e: PointerEvent) => this.pressionar(e, reduzido());
+      const pressionar = (e: PointerEvent) => {
+        this.progresso.interagiu(e.target as Element | null);
+        this.pressionar(e, reduzido());
+      };
+      const tecla = (e: KeyboardEvent) => {
+        if (e.key === 'Enter' || e.key === ' ') this.progresso.interagiu(e.target as Element | null);
+      };
       const sobre = (e: PointerEvent) => this.sobre(e);
       const esconder = () => this.esconder();
       const aoRolar = () => {
@@ -63,12 +85,14 @@ export class Interacoes {
       };
       document.addEventListener('pointerdown', pressionar, { capture: true, passive: true });
       document.addEventListener('pointerover', sobre, { passive: true });
+      document.addEventListener('keydown', tecla, { capture: true, passive: true });
       document.addEventListener('pointerdown', esconder, { capture: true, passive: true });
       document.addEventListener('scroll', aoRolar, { capture: true, passive: true });
       destruir.onDestroy(() => {
         clearTimeout(this.espera);
         document.removeEventListener('pointerdown', pressionar, { capture: true });
         document.removeEventListener('pointerover', sobre);
+        document.removeEventListener('keydown', tecla, { capture: true });
         document.removeEventListener('pointerdown', esconder, { capture: true });
         document.removeEventListener('scroll', aoRolar, { capture: true });
       });

@@ -32,7 +32,7 @@
     </div>
 
     @if (carregando() && lista().length === 0) {
-      <p class="sol-vazio">Carregando…</p>
+      <of-carregando [lista]="true" />
     } @else if (lista().length === 0) {
       <div class="sol-vazio">
         <span class="sol-vazio-icone"><of-icone nome="caixa" /></span>

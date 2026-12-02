@@ -59,7 +59,7 @@
 
   <div class="trf-corpo">
     @if (servico.carregando() && servico.lista().length === 0) {
-      <p class="trf-vazio">Carregando…</p>
+      <of-carregando [lista]="true" />
     } @else {
       @switch (visao()) {
         @case ('lista') {

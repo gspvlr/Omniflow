@@ -18,6 +18,7 @@ import { SolicitacoesService } from './solicitacoes.service';
 import { Painel } from '../../shared/painel';
 import { numeroSc, situacoesSolicitacao } from '../../shared/situacoes';
 import { ListaEtapas } from './lista-etapas';
+import { Carregando } from '../../shared/carregando';
 
 const CHAVE_MODO = 'omniflow.solicitacoes.modo';
 const CANCELAVEIS = ['C', 'Q', 'S', 'X'];
@@ -32,7 +33,7 @@ function lerModo(): 'lista' | 'quadro' {
 
 @Component({
   selector: 'of-solicitacoes',
-  imports: [RouterLink, Dialogo, CompararPropostas, BarraFiltros, FiltroBusca, FiltroChip, FiltroOpcoes, FiltroPeriodo, Cabecalho, Icone, DetalheSolicitacao, Exportar, Painel, QuadroSolicitacoes, PreviaSolicitacao, ListaEtapas],
+  imports: [Carregando, RouterLink, Dialogo, CompararPropostas, BarraFiltros, FiltroBusca, FiltroChip, FiltroOpcoes, FiltroPeriodo, Cabecalho, Icone, DetalheSolicitacao, Exportar, Painel, QuadroSolicitacoes, PreviaSolicitacao, ListaEtapas],
   templateUrl: './solicitacoes.html',
   styleUrl: './solicitacoes.css',
 })

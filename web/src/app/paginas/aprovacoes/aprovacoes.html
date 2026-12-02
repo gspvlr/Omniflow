@@ -31,7 +31,7 @@
 
     <div class="apr-lista" (ofLinhasQueCabem)="linhasAuto.set($event)">
       @if (carregando()) {
-        <p class="apr-vazio">Carregando…</p>
+        <of-carregando [lista]="true" />
       } @else if (emRevisoes()) {
         @if (revisoesFiltradas().length === 0) {
           <div class="apr-vazio">

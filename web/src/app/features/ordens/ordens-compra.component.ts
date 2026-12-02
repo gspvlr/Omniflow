@@ -1,3 +1,4 @@
+import { Carregando } from '../../shared/carregando';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -45,7 +46,7 @@ const selos: Record<TomSituacaoOrdem, string> = {
 @Component({
   selector: 'of-ordens-compra',
   standalone: true,
-  imports: [Cabecalho, Abas, Paginacao, LinhasQueCabem, FiltroBusca, ComprovanteOrdem, Icone, Exportar, FiltroColuna],
+  imports: [Carregando, Cabecalho, Abas, Paginacao, LinhasQueCabem, FiltroBusca, ComprovanteOrdem, Icone, Exportar, FiltroColuna],
   templateUrl: './ordens-compra.component.html',
   styleUrl: './ordens-compra.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

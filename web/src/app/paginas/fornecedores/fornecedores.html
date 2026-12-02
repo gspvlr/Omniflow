@@ -30,7 +30,7 @@
 
     <div class="frn-lista" (ofLinhasQueCabem)="linhasAuto.set($event)">
       @if (carregando()) {
-        <p class="frn-vazio">Carregando…</p>
+        <of-carregando [lista]="true" />
       } @else if (filtrada().length === 0) {
         <div class="frn-vazio">
           <of-icone nome="caminhao" />
