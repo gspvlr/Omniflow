@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth';
 import { AvisosService, errosPorCampo } from '../../core/avisos';
 import { Opcao, Prioridade, SolicitacaoDados } from '../../core/modelos';
@@ -17,7 +17,8 @@ const LADO_FOTO = 1024;
 
 @Component({
   selector: 'of-nova-solicitacao',
-  imports: [ReactiveFormsModule, DatePipe, RouterLink, Cabecalho, CampoData, Icone],
+  imports: [ReactiveFormsModule, DatePipe, Cabecalho, CampoData, Icone],
+  host: { '[class.nsl-dialogo]': 'emDialogo()' },
   templateUrl: './nova-solicitacao.html',
   styleUrl: './nova-solicitacao.css',
 })
@@ -27,6 +28,8 @@ export class NovaSolicitacao implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder).nonNullable;
+  readonly emDialogo = input(false);
+  readonly fechar = output<void>();
 
   protected readonly prioridades = prioridades;
   protected readonly departamentos = signal<(Opcao & { centroCusto?: string | null })[]>([]);
@@ -122,6 +125,11 @@ export class NovaSolicitacao implements OnInit {
     if (this.itens.length > 1) this.itens.removeAt(indice);
   }
 
+  protected cancelar(): void {
+    if (this.emDialogo()) this.fechar.emit();
+    else this.router.navigate(['/solicitacoes']);
+  }
+
   protected async salvar(): Promise<void> {
     const etapaComFalta = [1, 2].find(e => this.pendenciasDa(e).length);
     if (etapaComFalta) {
@@ -136,6 +144,7 @@ export class NovaSolicitacao implements OnInit {
       const { id } = await this.servico.criar(this.dadosDoForm());
       this.avisos.sucesso('Solicitação enviada para cotação');
       await this.router.navigate(['/solicitacoes'], { queryParams: { sc: id } });
+      this.fechar.emit();
     } catch (erro) {
       const erros = errosPorCampo(erro);
       this.erros.set(erros);

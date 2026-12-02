@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { autenticadoGuard } from './core/auth';
+import { abrirNovaSolicitacao } from './paginas/solicitacoes/abrir-nova';
 
 export const routes: Routes = [
   { path: 'entrar', loadComponent: () => import('./paginas/acesso/entrar').then(m => m.Entrar) },
@@ -14,7 +15,7 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', loadComponent: () => import('./paginas/inicio/inicio').then(m => m.Inicio) },
       { path: 'painel', loadComponent: () => import('./paginas/painel/painel').then(m => m.PainelCompras) },
-      { path: 'solicitacoes/nova', loadComponent: () => import('./paginas/solicitacoes/nova-solicitacao').then(m => m.NovaSolicitacao) },
+      { path: 'solicitacoes/nova', canActivate: [abrirNovaSolicitacao], children: [] },
       { path: 'solicitacoes', loadComponent: () => import('./paginas/solicitacoes/solicitacoes').then(m => m.Solicitacoes) },
       { path: 'cotacoes', loadComponent: () => import('./features/cotacao/fila-cotacao.component').then(m => m.FilaCotacaoComponent) },
       { path: 'cotacoes/:sc', loadComponent: () => import('./features/cotacao/fila-cotacao.component').then(m => m.FilaCotacaoComponent) },

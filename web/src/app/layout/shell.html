@@ -150,3 +150,10 @@
 <of-busca-tela [aberto]="buscaAberta()" (fechado)="buscaAberta.set(false)" />
 <of-configuracoes [aberto]="!!config()" [secao]="config() ?? 'geral'" (fechado)="config.set(null)" />
 <of-chat />
+@if (novaAberta()) {
+  <of-dialogo titulo="Nova solicitação" subtitulo="Preencha em três etapas e envie para cotação" [amplo]="true" [aberto]="true" (fechado)="novaAberta.set(false)">
+    @defer (on immediate) {
+      <of-nova-solicitacao [emDialogo]="true" (fechar)="novaAberta.set(false)" />
+    }
+  </of-dialogo>
+}

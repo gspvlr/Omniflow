@@ -78,13 +78,8 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-* { scrollbar-width: thin; scrollbar-color: transparent transparent; }
-*:hover, *:focus-within { scrollbar-color: color-mix(in srgb, var(--tinta-2) 45%, transparent) transparent; }
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-button { display: none; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { border-radius: 999px; background: transparent; }
-*:hover::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--tinta-2) 45%, transparent); }
+* { scrollbar-width: none !important; }
+::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
 html, body { height: 100%; margin: 0; }
 dialog:modal { margin: auto; }
@@ -210,7 +205,7 @@ td, th { font-variant-numeric: tabular-nums; }
   .campo select { display: flex; align-items: center; padding-right: 11px; background-image: none; }
   .campo select::picker-icon, .lista-suspensa::picker-icon { content: ''; width: 16px; height: 16px; background: var(--tinta-2); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / 16px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / 16px no-repeat; transition: rotate var(--dur-pop) var(--curva); }
   .campo select:open::picker-icon, .lista-suspensa:open::picker-icon { rotate: 180deg; }
-  .campo select::picker(select), .lista-suspensa::picker(select) { margin-block: 6px; padding: 4px; max-height: min(320px, 50vh); overflow-y: auto; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); }
+  .campo select::picker(select), .lista-suspensa::picker(select) { margin-block: 6px; padding: 4px; max-height: min(320px, 50vh); overflow-y: auto; scrollbar-width: none; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); }
   .campo select option, .lista-suspensa option { padding: 8px 10px; border-radius: 7px; font: inherit; font-size: 15px; cursor: pointer; transition: background var(--dur-micro) var(--curva); }
   .campo select option::checkmark, .lista-suspensa option::checkmark { display: none; }
   .campo select option:hover, .campo select option:focus-visible, .lista-suspensa option:hover, .lista-suspensa option:focus-visible { background: var(--hover); outline: none; }

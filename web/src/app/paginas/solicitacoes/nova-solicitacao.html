@@ -1,5 +1,5 @@
 <section class="nsl surgir">
-  <of-cabecalho eyebrow="Compras" titulo="Nova solicitação" [modulo]="1" />
+  @if (!emDialogo()) { <of-cabecalho eyebrow="Compras" titulo="Nova solicitação" [modulo]="1" /> }
   <div class="nsl-painel vidro">
     <div class="nsl-corpo">
   <div class="asl">
@@ -174,7 +174,7 @@
     </div>
     <footer class="nsl-rodape">
     <span class="asl-passo"><span class="asl-passo-n codigo">Etapa {{ etapa() }} de 3</span> {{ etapasForm[etapa() - 1].titulo }}</span>
-    <a class="btn btn-fantasma" routerLink="/solicitacoes">Cancelar</a>
+    <button type="button" class="btn btn-fantasma" (click)="cancelar()">Cancelar</button>
     @if (etapa() > 1) { <button type="button" class="btn" (click)="voltar()"><of-icone nome="esquerda" /> Voltar</button> }
     @if (etapa() < 3) {
       <button type="button" class="btn btn-primario" (click)="continuar()">Continuar <of-icone nome="direita" /></button>

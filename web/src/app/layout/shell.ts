@@ -17,6 +17,9 @@ import { CHAVE_PAGINA_INICIAL, Configuracoes, SecaoConfig } from './configuracoe
 import { BuscaTela } from './busca-tela';
 import { Chat } from './chat';
 import { FotoPerfil } from './foto-perfil';
+import { Dialogo } from '../shared/dialogo';
+import { NovaSolicitacao } from '../paginas/solicitacoes/nova-solicitacao';
+import { novaSolicitacaoAberta } from '../paginas/solicitacoes/abrir-nova';
 
 const CHAVE_GRUPOS = 'omniflow.menu.grupos';
 const CHAVE_MENU = 'menu.v1';
@@ -50,12 +53,13 @@ function lerLista(chave: string): string[] {
 
 @Component({
   selector: 'of-shell',
-  imports: [NgTemplateOutlet, RouterOutlet, RouterLink, RouterLinkActive, Marca, AlterarSenha, Icone, FotoPerfil, Configuracoes, BuscaTela, Chat],
+  imports: [NgTemplateOutlet, RouterOutlet, RouterLink, RouterLinkActive, Marca, AlterarSenha, Icone, FotoPerfil, Configuracoes, BuscaTela, Chat, Dialogo, NovaSolicitacao],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
   host: { '(document:keydown)': 'atalho($event)' },
 })
 export class Shell {
+  protected readonly novaAberta = novaSolicitacaoAberta;
   protected readonly auth = inject(AuthService);
   protected readonly tema = inject(TemaService);
   protected readonly perfil = inject(PerfilService);
