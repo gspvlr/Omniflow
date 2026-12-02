@@ -96,6 +96,9 @@
                   <span class="pnl-fora" (click)="menuBloco.set(null)" aria-hidden="true"></span>
                   <div class="pnl-pop pop-entrar" role="menu" (keydown.escape)="menuBloco.set(null)">
                     <button type="button" role="menuitem" (click)="menuBloco.set(null); verNaAnalise()"><of-icone nome="lista" /> Ver os registros na Análise</button>
+                    @if (editando() && graficos()[b.chave]) {
+                      <button type="button" role="menuitem" (click)="editarGrafico(b.chave)"><of-icone nome="editar" /> Editar gráfico</button>
+                    }
                     @if (editando()) {
                       <span class="pnl-pop-rotulo">Tamanho</span>
                       <div class="pnl-tamanhos">
@@ -115,6 +118,8 @@
             <div class="pnl-bloco-corpo">
               @if (carregando()) {
                 <span class="pnl-carregando" aria-label="Carregando"></span>
+              } @else if (graficos()[b.chave]; as g) {
+                <of-grafico [config]="g" [contexto]="ctxGrafico()" (filtrar)="filtrar($event.dim, $event.valor)" (menu)="menuGrafico($event)" />
               } @else {
                 @switch (b.chave) {
                   @case ('gasto') {
@@ -390,6 +395,21 @@
       <p>Escolha o que acompanhar nesta visão. Depois arraste pelo título e puxe as bordas para mudar o tamanho.</p>
     </header>
     <div class="pnl-cat">
+      <h3>Gráficos</h3>
+      <p class="pnl-cat-sub">Escolha o tipo; depois você define o que medir, por onde agrupar e o período.</p>
+      @for (c of categoriasGrafico; track c) {
+        <span class="pnl-cat-rotulo">{{ c }}</span>
+        <div class="pnl-tipos">
+          @for (t of tipos; track t.id) {
+            @if (t.cat === c) {
+              <button type="button" class="pnl-tipo" [attr.data-dica]="t.nome + '\n' + t.dica" (click)="novoGrafico(t.id)">
+                <span class="pnl-tipo-mini"><of-grafico [config]="configPadrao(t.id)" [contexto]="ctxGrafico()" [mini]="true" /></span>
+                <span class="pnl-tipo-nome">{{ t.nome }}</span>
+              </button>
+            }
+          }
+        </div>
+      }
       @for (g of grupos; track g) {
         <h3>{{ g }}</h3>
         @for (e of catalogo(); track e.chave) {
@@ -444,6 +464,62 @@
     </ol>
   }
 </of-painel>
+
+@if (edicaoGrafico(); as e) {
+  @let def = defTipo(e.cfg.tipo);
+  <of-dialogo [titulo]="e.chave ? 'Editar gráfico' : 'Novo gráfico'" [subtitulo]="def.nome" [largo]="true" [aberto]="true" (fechado)="edicaoGrafico.set(null)">
+    <div class="pnl-gcfg">
+      <div class="pnl-gcfg-campos">
+        <label class="campo">
+          <span>Tipo</span>
+          <select (change)="mudarGrafico({ tipo: $any($event.target).value })">
+            @for (c of categoriasGrafico; track c) {
+              <optgroup [label]="c">
+                @for (t of tipos; track t.id) { @if (t.cat === c) { <option [value]="t.id" [selected]="t.id === e.cfg.tipo">{{ t.nome }}</option> } }
+              </optgroup>
+            }
+          </select>
+        </label>
+        @if (medidasDe(e.cfg.tipo).length) {
+          <label class="campo">
+            <span>Medida</span>
+            <select (change)="mudarGrafico({ medida: $any($event.target).value })">
+              @for (m of medidasDe(e.cfg.tipo); track m) { <option [value]="m" [selected]="m === e.cfg.medida">{{ medidas[m].rotulo }}</option> }
+            </select>
+          </label>
+        }
+        @if (dimsDe(e.cfg.tipo).length) {
+          <label class="campo">
+            <span>Ver por</span>
+            <select (change)="mudarGrafico({ dim: $any($event.target).value })">
+              @for (d of dimsDe(e.cfg.tipo); track d) { <option [value]="d" [selected]="d === e.cfg.dim">{{ rotuloDimGrafico[d] }}</option> }
+            </select>
+          </label>
+        }
+        <label class="campo">
+          <span>Período</span>
+          <select (change)="mudarGrafico({ periodo: $any($event.target).value || null })">
+            <option value="" [selected]="!e.cfg.periodo">Mesmo do painel</option>
+            @for (p of periodos; track p.id) { <option [value]="p.id" [selected]="p.id === e.cfg.periodo">{{ p.rotulo }}</option> }
+          </select>
+        </label>
+        <label class="campo">
+          <span>Título</span>
+          <input #tituloGrafico maxlength="60" [value]="e.cfg.titulo" (input)="mudarGrafico({ titulo: tituloGrafico.value })" (keydown.enter)="confirmarGrafico()" />
+        </label>
+        <p class="pnl-gcfg-dica"><of-icone nome="info" /> {{ def.dica }}</p>
+      </div>
+      <div class="pnl-gcfg-previa">
+        <span class="pnl-gcfg-tit">{{ e.cfg.titulo }}</span>
+        <of-grafico [config]="e.cfg" [contexto]="ctxGrafico()" />
+      </div>
+    </div>
+    <div rodape class="pnl-dlg-rodape">
+      <button type="button" class="btn" (click)="edicaoGrafico.set(null)">Cancelar</button>
+      <button type="button" class="btn btn-primario" (click)="confirmarGrafico()"><of-icone nome="check" /> {{ e.chave ? 'Salvar alterações' : 'Adicionar ao painel' }}</button>
+    </div>
+  </of-dialogo>
+}
 
 @if (nomeando(); as n) {
   <of-dialogo [titulo]="n.modo === 'nova' ? 'Salvar como nova visão' : 'Renomear visão'" [aberto]="true" (fechado)="nomeando.set(null)">

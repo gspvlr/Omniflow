@@ -1,5 +1,6 @@
-import { Bloco, montar } from '../../shared/grade-blocos';
+import { Bloco, montar, Tamanho } from '../../shared/grade-blocos';
 import { NomeIcone } from '../../shared/icone';
+import { ConfigGrafico, configPadrao, TIPO, TipoGrafico } from './graficos-painel';
 
 export type GrupoElemento = 'Indicadores' | 'Comparação' | 'Evolução' | 'Fluxo' | 'Listas';
 
@@ -47,7 +48,25 @@ export interface Visao {
   id: string;
   nome: string;
   blocos: Bloco[];
+  graficos?: Record<string, ConfigGrafico>;
   origem?: string;
+}
+
+export function tamanhoGrafico(cfg: ConfigGrafico | undefined): Tamanho | undefined {
+  const t = cfg && TIPO.get(cfg.tipo);
+  return t ? { largura: t.largura, altura: t.altura } : undefined;
+}
+
+function modeloGrafico(id: string, nome: string, itens: (string | [TipoGrafico, Partial<ConfigGrafico>, number?, number?])[]): Visao {
+  const graficos: Record<string, ConfigGrafico> = {};
+  const chaves = itens.map((it, k) => {
+    if (typeof it === 'string') return it;
+    const [tipo, extra, largura, altura] = it;
+    const chave = `g-${id}-${k}`;
+    graficos[chave] = { ...configPadrao(tipo), ...extra };
+    return largura ? ([chave, largura, altura ?? 2] as [string, number, number]) : chave;
+  });
+  return { id, nome, graficos, blocos: montar(chaves, c => (c.startsWith('g-') ? tamanhoGrafico(graficos[c])! : tamanho(c))) };
 }
 
 export const MODELOS: (Visao & { diretoria?: boolean })[] = [
@@ -59,4 +78,26 @@ export const MODELOS: (Visao & { diretoria?: boolean })[] = [
     id: 'diretoria', nome: 'Diretoria', diretoria: true,
     blocos: montar(['gasto', 'orcamento', 'economia', 'reprovacao', 'filiais', 'cascata', ['tendencia', 12, 2], 'categorias', ['maiores', 8, 2]], tamanho),
   },
+  modeloGrafico('fluxo', 'Fluxo', [
+    ['kpi', { medida: 'solicitacoes', titulo: 'Solicitações no período' }],
+    ['kpi', { medida: 'prazo', titulo: 'Dias até a OC' }],
+    ['ring', { medida: 'reprovacao', titulo: 'Reprovação' }],
+    ['ring', { medida: 'economiaPct', titulo: 'Economia na cotação' }],
+    ['funnel', { titulo: 'Das solicitações às entregas' }, 4, 3],
+    ['sankey', { titulo: 'Para onde foram as solicitações' }, 8, 3],
+    ['stack', { titulo: 'Situação por departamento' }, 6, 2],
+    ['heatmap', { titulo: 'Quando as solicitações chegam' }, 6, 2],
+  ]),
+  modeloGrafico('gastos', 'Gastos', [
+    ['kpi', { medida: 'gasto', titulo: 'Gasto no período' }],
+    ['gauge', { titulo: 'Orçamento na projeção' }],
+    ['kpi', { medida: 'ticket', titulo: 'Ticket médio' }],
+    ['kpi', { medida: 'economia', titulo: 'Economia' }],
+    ['area', { medida: 'gasto', titulo: 'Gasto no período' }, 8, 2],
+    ['donut', { medida: 'gasto', dim: 'categoria', titulo: 'Gasto por categoria' }, 4, 2],
+    ['treemap', { titulo: 'Filiais e departamentos' }, 6, 3],
+    ['waterfall', { titulo: 'O que mudou no gasto' }, 6, 3],
+    ['bubble', { titulo: 'Fornecedores' }, 6, 2],
+    ['boxplot', { titulo: 'Valor das OCs por departamento' }, 6, 2],
+  ]),
 ];

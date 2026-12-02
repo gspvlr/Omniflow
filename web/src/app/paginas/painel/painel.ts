@@ -18,7 +18,9 @@ import {
   ABERTAS, agrupar, aplicarFiltros, Barra, chaveMes, criadaEm, DadosPainel, Dimensao, DIMENSOES, emitida, emitidaEm, ETAPAS_TEMPO, Filtro,
   horasEntre, intervalo, LinhaPainel, media, MERGULHO, Periodo, PERIODOS, rotuloMes, soma, textoDuracao, valorDaDimensao, valorDe, variacao,
 } from './calculos-painel';
-import { Elemento, ELEMENTO, ELEMENTOS, GRUPOS, MODELOS, Visao } from './catalogo-painel';
+import { Elemento, ELEMENTO, ELEMENTOS, GRUPOS, MODELOS, tamanhoGrafico, Visao } from './catalogo-painel';
+import { Grafico } from './grafico';
+import { CATEGORIAS, ConfigGrafico, configPadrao, ContextoGrafico, DimGrafico, Medida, MEDIDAS, ROTULO_DIM, TIPO, TipoGrafico, TIPOS, tituloSugerido } from './graficos-painel';
 
 const CHAVE = 'painel.v1';
 
@@ -26,6 +28,12 @@ interface Preferencia {
   atual: string;
   periodo: Periodo;
   visoes: Visao[];
+}
+
+interface EdicaoGrafico {
+  chave: string | null;
+  cfg: ConfigGrafico;
+  tituloManual: boolean;
 }
 
 interface Contexto {
@@ -37,7 +45,7 @@ interface Contexto {
 @Component({
   selector: 'of-painel-compras',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Cabecalho, Icone, Dialogo, PainelLateral, Exportar, NgTemplateOutlet],
+  imports: [Cabecalho, Icone, Dialogo, PainelLateral, Exportar, NgTemplateOutlet, Grafico],
   templateUrl: './painel.html',
   styleUrl: './painel.css',
 })
@@ -54,7 +62,20 @@ export class PainelCompras implements OnInit {
   protected readonly duracao = textoDuracao;
   protected readonly periodos = PERIODOS;
   protected readonly grupos = GRUPOS;
-  protected readonly info = (chave: string) => ELEMENTO.get(chave)!;
+  protected readonly tipos = TIPOS;
+  protected readonly categoriasGrafico = CATEGORIAS;
+  protected readonly medidas = MEDIDAS;
+  protected readonly rotuloDimGrafico = ROTULO_DIM;
+  protected readonly configPadrao = configPadrao;
+  protected readonly defTipo = (t: TipoGrafico) => TIPO.get(t)!;
+  protected readonly graficos = signal<Record<string, ConfigGrafico>>({});
+  protected readonly edicaoGrafico = signal<EdicaoGrafico | null>(null);
+  protected readonly info = (chave: string): Elemento => {
+    const g = this.graficos()[chave];
+    if (!g) return ELEMENTO.get(chave)!;
+    const t = TIPO.get(g.tipo)!;
+    return { chave, titulo: g.titulo, dica: t.dica, icone: 'grafico', grupo: 'Comparação', largura: t.largura, altura: t.altura };
+  };
   protected readonly rotuloDim = (d: Dimensao) => DIMENSOES.find(x => x.id === d)!.rotulo;
 
   protected readonly carregando = signal(true);
@@ -91,6 +112,13 @@ export class PainelCompras implements OnInit {
   protected readonly linhas = computed(() => aplicarFiltros(this.todas(), this.filtros(), this.categorias()));
   private readonly emitidas = computed(() => this.linhas().filter(l => emitidaEm(l, this.intervalo())));
   private readonly criadas = computed(() => this.linhas().filter(l => criadaEm(l, this.intervalo())));
+  protected readonly ctxGrafico = computed<ContextoGrafico>(() => {
+    const filial = this.filtroDe('filial');
+    return {
+      linhas: this.linhas(), periodo: this.periodo(), categorias: this.categorias(), filtros: this.filtros(),
+      tetoMensal: soma((this.dados()?.filiais ?? []).filter(f => !filial || f.nome === filial), f => f.orcamentoMensal ?? 0),
+    };
+  });
   private readonly filtroDe = (dim: Dimensao) => this.filtros().find(f => f.dim === dim)?.valor ?? null;
 
   protected readonly kpiGasto = computed(() => {
@@ -305,9 +333,13 @@ export class PainelCompras implements OnInit {
     const [salvo] = await Promise.all([this.preferencias.lerJson<Preferencia>(CHAVE).catch(() => null), this.carregar()]);
     if (salvo) {
       this.periodo.set(PERIODOS.some(p => p.id === salvo.periodo) ? salvo.periodo : 'ano');
-      this.visoes.set((salvo.visoes ?? []).map(v => ({ ...v, blocos: validar(v.blocos, c => (this.catalogo().some(e => e.chave === c) ? ELEMENTO.get(c) : undefined)) ?? [] })));
+      this.visoes.set((salvo.visoes ?? []).map(v => ({
+        ...v,
+        blocos: validar(v.blocos, c => (c.startsWith('g-') ? tamanhoGrafico(v.graficos?.[c]) : this.catalogo().some(e => e.chave === c) ? ELEMENTO.get(c) : undefined)) ?? [],
+      })));
       this.atual.set(salvo.atual ?? 'gestao');
     }
+    this.graficos.set(this.visaoAtual().graficos ?? {});
     this.grade.layout.set(this.visaoAtual().blocos);
   }
 
@@ -330,7 +362,7 @@ export class PainelCompras implements OnInit {
 
   private gravarBlocos(blocos: Bloco[]): void {
     if (this.ehModelo()) return;
-    this.visoes.update(l => l.map(v => (v.id === this.atual() ? { ...v, blocos } : v)));
+    this.visoes.update(l => l.map(v => (v.id === this.atual() ? { ...v, blocos, graficos: this.graficos() } : v)));
     this.salvar();
   }
 
@@ -344,7 +376,10 @@ export class PainelCompras implements OnInit {
     this.editando.set(false);
     this.atual.set(id);
     this.grade.limparHistorico();
-    this.grade.animar(() => this.grade.layout.set(this.visaoAtual().blocos));
+    this.grade.animar(() => {
+      this.graficos.set(this.visaoAtual().graficos ?? {});
+      this.grade.layout.set(this.visaoAtual().blocos);
+    });
     this.salvar();
   }
 
@@ -370,7 +405,7 @@ export class PainelCompras implements OnInit {
       this.visoes.update(l => l.map(v => (v.id === this.atual() ? { ...v, nome } : v)));
     } else {
       const atual = this.visaoAtual();
-      const nova: Visao = { id: `v${Date.now()}`, nome, blocos: this.grade.layout(), origem: this.ehModelo() ? atual.id : atual.origem };
+      const nova: Visao = { id: `v${Date.now()}`, nome, blocos: this.grade.layout(), graficos: this.graficos(), origem: this.ehModelo() ? atual.id : atual.origem };
       this.visoes.update(l => [...l, nova]);
       this.atual.set(nova.id);
       this.editando.set(true);
@@ -401,6 +436,7 @@ export class PainelCompras implements OnInit {
 
   protected restaurar(): void {
     const modelo = MODELOS.find(m => m.id === (this.visaoAtual().origem ?? 'gestao')) ?? MODELOS[0];
+    this.graficos.update(g => ({ ...g, ...modelo.graficos }));
     this.grade.mudar(modelo.blocos);
     this.avisos.info(`Voltou ao modelo ${modelo.nome}`, { rotulo: 'Desfazer', executar: () => this.grade.desfazer() });
   }
@@ -410,6 +446,61 @@ export class PainelCompras implements OnInit {
     const l = this.grade.layout();
     this.grade.mudar([...l, encaixar(l, { chave: e.chave, largura: e.largura, altura: e.altura })]);
     this.avisos.sucesso(`“${e.titulo}” entrou no painel`);
+  }
+
+  protected novoGrafico(tipo: TipoGrafico): void {
+    this.edicaoGrafico.set({ chave: null, cfg: configPadrao(tipo), tituloManual: false });
+  }
+
+  protected editarGrafico(chave: string): void {
+    this.menuBloco.set(null);
+    const cfg = this.graficos()[chave];
+    if (cfg) this.edicaoGrafico.set({ chave, cfg: { ...cfg }, tituloManual: cfg.titulo !== tituloSugerido(cfg.tipo, cfg.medida, cfg.dim) });
+  }
+
+  protected mudarGrafico(mudanca: Partial<ConfigGrafico>): void {
+    this.edicaoGrafico.update(e => {
+      if (!e) return e;
+      let cfg = { ...e.cfg, ...mudanca };
+      if (mudanca.tipo) {
+        const t = TIPO.get(mudanca.tipo)!;
+        cfg = { ...cfg, medida: t.medidas?.includes(cfg.medida) ? cfg.medida : t.pad.medida, dim: t.dims ? (cfg.dim && t.dims.includes(cfg.dim) ? cfg.dim : t.pad.dim) : t.pad.dim };
+      }
+      const tituloManual = mudanca.titulo !== undefined ? !!mudanca.titulo.trim() : e.tituloManual;
+      if (!tituloManual) cfg.titulo = tituloSugerido(cfg.tipo, cfg.medida, cfg.dim);
+      return { ...e, cfg, tituloManual };
+    });
+  }
+
+  protected medidasDe(tipo: TipoGrafico): Medida[] {
+    return TIPO.get(tipo)!.medidas ?? [];
+  }
+
+  protected dimsDe(tipo: TipoGrafico): DimGrafico[] {
+    return TIPO.get(tipo)!.dims ?? [];
+  }
+
+  protected confirmarGrafico(): void {
+    const e = this.edicaoGrafico();
+    if (!e) return;
+    const cfg = { ...e.cfg, titulo: e.cfg.titulo.trim() || tituloSugerido(e.cfg.tipo, e.cfg.medida, e.cfg.dim) };
+    const chave = e.chave ?? `g-${Date.now().toString(36)}`;
+    this.graficos.update(g => ({ ...g, [chave]: cfg }));
+    if (e.chave) {
+      this.gravarBlocos(this.grade.layout());
+    } else {
+      const t = TIPO.get(cfg.tipo)!;
+      const l = this.grade.layout();
+      this.grade.mudar([...l, encaixar(l, { chave, largura: t.largura, altura: t.altura })]);
+      this.catalogoAberto.set(false);
+      this.avisos.sucesso(`“${cfg.titulo}” entrou no painel`);
+    }
+    this.edicaoGrafico.set(null);
+  }
+
+  protected menuGrafico(e: { evento: MouseEvent; filtro: Filtro | null }): void {
+    if (this.editando()) return;
+    this.contexto.set({ x: Math.min(e.evento.clientX, innerWidth - 260), y: Math.min(e.evento.clientY, innerHeight - 120), filtro: e.filtro });
   }
 
   protected remover(chave: string): void {
