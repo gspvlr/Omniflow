@@ -38,6 +38,9 @@
   --dur-pop: .26s;
   --dur-transicao: .36s;
   --dur-painel: .42s;
+  --t-1: .16s;
+  --t-2: .2s;
+  --t-3: .28s;
   color-scheme: light;
 }
 
@@ -229,7 +232,7 @@ td, th { font-variant-numeric: tabular-nums; }
 @keyframes surgir { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  :root { --atraso: 0ms; --dur-micro: .01s; --dur-pop: .12s; --dur-transicao: .15s; --dur-painel: .15s; }
+  :root { --atraso: 0ms; --dur-micro: .01s; --dur-pop: .12s; --dur-transicao: .15s; --dur-painel: .15s; --t-1: .01s; --t-2: .12s; --t-3: .15s; }
   .surgir, .pop-entrar { animation-name: aparecer; }
   @keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
 }
@@ -246,5 +249,5 @@ td, th { font-variant-numeric: tabular-nums; }
 :root[data-tamanho='g'] { zoom: 1.08; --zoom: 1.08; }
 :root[data-fonte='sistema'] { --fonte: system-ui, 'Segoe UI', Roboto, sans-serif; }
 :root[data-fonte='roboto'] { --fonte: 'Roboto', system-ui, sans-serif; }
-:root.sem-animacao { --atraso: 0ms; --dur-micro: 0s; --dur-pop: 0s; --dur-transicao: 0s; --dur-painel: 0s; }
+:root.sem-animacao { --atraso: 0ms; --dur-micro: 0s; --dur-pop: 0s; --dur-transicao: 0s; --dur-painel: 0s; --t-1: 0s; --t-2: 0s; --t-3: 0s; }
 :root.sem-animacao *, :root.sem-animacao *::before, :root.sem-animacao *::after, :root.sem-animacao *::backdrop { animation-duration: 0s !important; animation-delay: 0s !important; transition-duration: 0s !important; transition-delay: 0s !important; }

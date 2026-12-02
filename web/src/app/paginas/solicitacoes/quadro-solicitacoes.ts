@@ -127,8 +127,8 @@ function lerFechadas(chave: string): string[] {
     :host { position: relative; flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--borda); }
     .qdr { flex: 1; min-width: 0; display: flex; gap: 10px; padding: 14px 16px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
     .qdr::-webkit-scrollbar { display: none; }
-    .qdr-seta { position: absolute; z-index: 3; top: 50%; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--borda-forte); border-radius: 50%; background: var(--superficie-elevada); color: var(--acao); font-size: 17px; box-shadow: var(--sombra-elevada); cursor: pointer; translate: 0 -50%; transition: background var(--t-2) var(--curva), border-color var(--t-2) var(--curva); }
-    .qdr-seta:hover { border-color: var(--acao); background: var(--ciano-fundo); }
+    .qdr-seta { position: absolute; z-index: 3; top: 50%; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--borda-forte); border-radius: 50%; background: var(--superficie-elevada); color: var(--acao); font-size: 17px; box-shadow: var(--sombra-elevada); cursor: pointer; translate: 0 -50%; animation: qdr-seta var(--dur-pop) var(--curva) var(--atraso) backwards; transition: background var(--t-2) var(--curva), border-color var(--t-2) var(--curva), scale var(--t-2) var(--curva); }
+    .qdr-seta:hover { border-color: var(--acao); background: var(--ciano-fundo); scale: 1.06; }
     .qdr-seta-esq { left: 8px; }
     .qdr-seta-dir { right: 8px; }
     .qdr-col { flex: 1 0 256px; max-width: 320px; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px solid transparent; border-radius: 14px; background: color-mix(in srgb, var(--etapa) 5%, var(--neutro-fundo)); transition: flex-basis var(--t-3) var(--curva), border-color var(--t-2) var(--curva), background var(--t-2) var(--curva), opacity var(--t-2) var(--curva); }
@@ -152,7 +152,7 @@ function lerFechadas(chave: string): string[] {
     .qdr-corpo { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 2px 2px 4px; overflow-y: auto; scrollbar-width: thin; }
     .qdr-solte { flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; padding: 8px; border: 1px dashed var(--borda-forte); border-radius: 9px; font-size: 13px; color: var(--tinta-2); }
     .qdr-solte-ok { border-color: var(--etapa); color: var(--etapa); }
-    .qdr-card { flex: none; display: flex; flex-direction: column; padding: 10px 11px; border: 1px solid var(--borda); border-radius: 11px; background: var(--superficie-elevada); box-shadow: 0 1px 2px rgba(0, 0, 0, .05); cursor: pointer; outline: none; transition: border-color var(--t-2) var(--curva), box-shadow var(--t-2) var(--curva), translate var(--t-2) var(--curva), opacity var(--t-2) var(--curva); }
+    .qdr-card { flex: none; display: flex; flex-direction: column; padding: 10px 11px; border: 1px solid var(--borda); border-radius: 11px; background: var(--superficie-elevada); box-shadow: 0 1px 2px rgba(0, 0, 0, .05); cursor: pointer; outline: none; animation: qdr-entrar var(--dur-transicao) var(--curva) var(--atraso) backwards; transition: border-color var(--t-2) var(--curva), box-shadow var(--t-2) var(--curva), translate var(--t-2) var(--curva), opacity var(--t-2) var(--curva); }
     .qdr-card[draggable="true"] { cursor: grab; }
     .qdr-card:hover, .qdr-card:focus-visible { border-color: color-mix(in srgb, var(--etapa) 55%, var(--borda-forte)); box-shadow: 0 10px 22px -14px rgba(0, 0, 0, .5); translate: 0 -2px; }
     .qdr-card:focus-visible { outline: 2px solid color-mix(in srgb, var(--acao) 45%, transparent); outline-offset: 2px; }
@@ -190,7 +190,9 @@ function lerFechadas(chave: string): string[] {
     .qdr-mais { flex: none; height: 32px; border: 0; border-radius: 8px; background: var(--superficie-solida); color: var(--acao); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
     .qdr-mais:hover { background: var(--ciano-fundo); }
     @media (max-width: 700px) { .qdr { scroll-snap-type: x mandatory; } .qdr-col { flex-basis: 82%; scroll-snap-align: start; } .qdr-chat { opacity: 1; } }
-    @media (prefers-reduced-motion: reduce) { .qdr-card:hover { translate: none; } }
+    @keyframes qdr-entrar { from { opacity: 0; transform: translateY(6px); } }
+    @keyframes qdr-seta { from { opacity: 0; scale: .8; } }
+    @media (prefers-reduced-motion: reduce) { .qdr-card, .qdr-seta { animation: none; } .qdr-card:hover { translate: none; } }
   `,
 })
 export class QuadroSolicitacoes {
