@@ -50,7 +50,7 @@ const DIMENSOES_OC = [
   { chave: 'situacao', rotulo: 'Situação' },
 ];
 
-const ORDEM_FUNIL = ['R', 'C', 'Q', 'S', 'E', 'A', 'O'];
+const ORDEM_FUNIL = ['C', 'Q', 'S', 'E', 'A', 'O'];
 
 interface OrdemResumo {
   id: number;
@@ -66,7 +66,7 @@ interface OrdemResumo {
 }
 
 const CHAVE = 'inicio.v1';
-const ABERTAS = ['R', 'C', 'Q', 'S', 'E', 'A'];
+const ABERTAS = ['C', 'Q', 'S', 'E', 'A'];
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const DIA = 86400000;
 const CURVA = 'cubic-bezier(.32, .32, .2, 1)';
