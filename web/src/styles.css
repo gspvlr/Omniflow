@@ -75,6 +75,13 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+* { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+*:hover, *:focus-within { scrollbar-color: color-mix(in srgb, var(--tinta-2) 45%, transparent) transparent; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { border-radius: 999px; background: transparent; }
+*:hover::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--tinta-2) 45%, transparent); }
 
 html, body { height: 100%; margin: 0; }
 dialog:modal { margin: auto; }

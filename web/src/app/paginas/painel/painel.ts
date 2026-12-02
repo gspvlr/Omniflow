@@ -494,6 +494,13 @@ export class PainelCompras implements OnInit {
     return valor >= 1000 ? `R$ ${(valor / 1000).toLocaleString('pt-BR', { maximumFractionDigits: valor >= 100000 ? 0 : 1 })} mil` : formatarMoeda(valor);
   }
 
+  protected holofote(evento: PointerEvent): void {
+    const el = evento.currentTarget as HTMLElement;
+    const caixa = el.getBoundingClientRect();
+    el.style.setProperty('--mx', `${evento.clientX - caixa.left}px`);
+    el.style.setProperty('--my', `${evento.clientY - caixa.top}px`);
+  }
+
   protected pct(valor: number | null | undefined): string {
     return valor === null || valor === undefined ? '—' : `${valor.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
   }

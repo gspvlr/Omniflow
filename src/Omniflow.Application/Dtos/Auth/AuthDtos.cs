@@ -51,4 +51,5 @@ public class PermissaoDto
     public string? Icone { get; init; }
     public string Url { get; init; } = "";
     public bool Menu { get; init; } = true;
+    public string? Pasta { get; init; }
 }

@@ -76,7 +76,7 @@
           <article class="pnl-bloco" [attr.data-bloco]="b.chave" [class.pnl-bloco-numero]="w.grupo === 'Indicadores'" [class.pnl-movendo]="grade.arrastando() === b.chave"
             [class.pnl-redimensionando]="grade.redimensionando() === b.chave" [class.pnl-com-menu]="menuBloco() === b.chave"
             [style.grid-column]="b.x + 1 + ' / span ' + b.largura" [style.grid-row]="b.y + 1 + ' / span ' + b.altura" [style.--i]="i"
-            (contextmenu)="abrirContexto($event)">
+            (contextmenu)="abrirContexto($event)" (pointermove)="holofote($event)">
             <header class="pnl-bloco-topo" [attr.data-dica]="editando() ? null : w.dica" (pointerdown)="editando() && grade.iniciarArrasto($event, b)">
               @if (editando()) {
                 <button type="button" class="pnl-alca" [attr.aria-label]="'Mover ' + w.titulo + '. Arraste o cabeçalho ou use as setas.'" (keydown)="grade.moverTeclado($event, b)"><of-icone nome="arrastar" /></button>

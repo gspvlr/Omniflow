@@ -150,7 +150,7 @@ public class AuthRepository(NpgsqlDataSource dataSource, CacheSessoes sessoes) :
 
         usuario.Permissoes = (await conexao.QueryAsync<PermissaoDto>("""
             SELECT um.id_filial, f.nome AS filial, m.id AS id_modulo, m.descricao AS modulo,
-                   m.grupo, m.ordem, m.icone, m.url, m.menu
+                   m.grupo, m.ordem, m.icone, m.url, m.menu, m.pasta
               FROM ger_usuario_modulo um
               JOIN ger_filial f ON f.id = um.id_filial AND f.ativo
               JOIN ger_modulo m ON m.id = um.id_modulo AND m.ativo

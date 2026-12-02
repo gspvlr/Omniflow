@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ApplicationRef, Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -9,7 +10,7 @@ import { PerfilService } from '../core/perfil';
 import { PreferenciasService } from '../core/preferencias';
 import { TemaService } from '../core/tema';
 import { formatarTelefone, iniciais } from '../shared/formatos';
-import { Icone, iconeModulo } from '../shared/icone';
+import { Icone, iconeModulo, NomeIcone } from '../shared/icone';
 import { Marca } from '../shared/marca';
 import { AlterarSenha } from './alterar-senha';
 import { CHAVE_PAGINA_INICIAL, Configuracoes, SecaoConfig } from './configuracoes';
@@ -19,6 +20,10 @@ import { FotoPerfil } from './foto-perfil';
 
 const CHAVE_GRUPOS = 'omniflow.menu.grupos';
 const CHAVE_MENU = 'menu.v1';
+const CHAVE_PASTAS = 'omniflow.menu.pastas';
+const ICONES_CATEGORIA: Record<string, NomeIcone> = { Compras: 'carrinho', Cadastros: 'grade' };
+
+type ItemMenu = { idModulo: number; url: string; pasta?: string | null };
 
 function ler(chave: string): string | null {
   try {
@@ -34,9 +39,9 @@ function gravar(chave: string, valor: string): void {
   } catch {}
 }
 
-function lerFechados(): string[] {
+function lerLista(chave: string): string[] {
   try {
-    const lista = JSON.parse(ler(CHAVE_GRUPOS) ?? '[]');
+    const lista = JSON.parse(ler(chave) ?? '[]');
     return Array.isArray(lista) ? lista : [];
   } catch {
     return [];
@@ -45,7 +50,7 @@ function lerFechados(): string[] {
 
 @Component({
   selector: 'of-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Marca, AlterarSenha, Icone, FotoPerfil, Configuracoes, BuscaTela, Chat],
+  imports: [NgTemplateOutlet, RouterOutlet, RouterLink, RouterLinkActive, Marca, AlterarSenha, Icone, FotoPerfil, Configuracoes, BuscaTela, Chat],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
   host: { '(document:keydown)': 'atalho($event)' },
@@ -94,7 +99,8 @@ export class Shell {
     if (this.modoMenu() === 'reduzido') return 'Fixar menu estendido (Ctrl + B)';
     return this.expandido() ? 'Fixar menu estendido (Ctrl + B)' : 'Fixar menu reduzido (Ctrl + B)';
   });
-  protected readonly fechados = signal(lerFechados());
+  protected readonly fechados = signal(lerLista(CHAVE_GRUPOS));
+  protected readonly pastasAbertas = signal(lerLista(CHAVE_PASTAS));
   protected ativoOpcoes(url: string) {
     return { paths: url === '/solicitacoes' ? 'exact' : 'subset', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' } as const;
   }
@@ -231,6 +237,34 @@ export class Shell {
 
   protected readonly icone = iconeModulo;
 
+  protected iconeCategoria(grupo: string): NomeIcone {
+    return ICONES_CATEGORIA[grupo] ?? 'pasta';
+  }
+
+  protected contemAtivo(itens: { url: string }[]): boolean {
+    const atual = this.url().split('?')[0];
+    return itens.some(i => (i.url === '/solicitacoes' ? atual === i.url : atual.startsWith(i.url)));
+  }
+
+  protected soltos<T extends ItemMenu>(grupo: { itens: T[] }): T[] {
+    return this.itensDe(grupo).filter(i => !i.pasta);
+  }
+
+  protected pastas<T extends ItemMenu>(grupo: { itens: T[] }): { nome: string; itens: T[] }[] {
+    const itens = this.itensDe(grupo).filter(i => i.pasta && (this.editando() || !this.ocultos().includes(i.idModulo)));
+    return [...new Set(itens.map(i => i.pasta!))].map(nome => ({ nome, itens: itens.filter(i => i.pasta === nome) }));
+  }
+
+  protected pastaAberta(grupo: string, pasta: { nome: string; itens: { url: string }[] }): boolean {
+    return this.pastasAbertas().includes(`${grupo}/${pasta.nome}`) || this.contemAtivo(pasta.itens);
+  }
+
+  protected alternarPasta(grupo: string, nome: string): void {
+    const chave = `${grupo}/${nome}`;
+    this.pastasAbertas.update(l => (l.includes(chave) ? l.filter(x => x !== chave) : [...l, chave]));
+    gravar(CHAVE_PASTAS, JSON.stringify(this.pastasAbertas()));
+  }
+
   protected itensDe<T extends { idModulo: number }>(grupo: { itens: T[] }): T[] {
     const ordem = this.ordem();
     const posicao = (id: number) => (ordem.includes(id) ? ordem.indexOf(id) : 1000 + id);
@@ -258,7 +292,7 @@ export class Shell {
 
   protected sobreItem(evento: DragEvent, grupo: string, id: number): void {
     const arrastado = this.arrastando();
-    if (arrastado === null || !this.grupoDe(arrastado, grupo)) return;
+    if (arrastado === null || !this.grupoDe(arrastado, grupo) || this.pastaDe(arrastado) !== this.pastaDe(id)) return;
     evento.preventDefault();
     this.soltarAntes.set(id);
   }
@@ -281,6 +315,10 @@ export class Shell {
   protected terminarArrasto(): void {
     this.arrastando.set(null);
     this.soltarAntes.set(null);
+  }
+
+  private pastaDe(id: number): string | null {
+    return this.auth.menu().flatMap(g => g.itens).find(i => i.idModulo === id)?.pasta ?? null;
   }
 
   private grupoDe(id: number, grupo: string): boolean {

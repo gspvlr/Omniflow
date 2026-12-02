@@ -32,32 +32,35 @@
       </a>
       @for (grupo of auth.menu(); track grupo.grupo) {
         @let aberto = grupoAberto(grupo);
-        <button type="button" class="shl-grupo" [attr.aria-expanded]="aberto" [attr.tabindex]="compacto() ? -1 : null" (click)="alternarGrupo(grupo.grupo)">
-          <span class="shl-rotulo">{{ grupo.grupo }}</span>
-          <of-icone class="shl-grupo-seta" nome="direita" />
-        </button>
-        <div class="shl-sub" [class.shl-sub-fechado]="!aberto && !compacto()" [attr.inert]="!aberto && !compacto() ? '' : null">
-          <div class="shl-sub-itens">
-            @for (item of itensDe(grupo); track item.idModulo) {
-              @let oculto = ocultos().includes(item.idModulo);
-              @if (editando() && !compacto()) {
-                <div class="shl-item shl-item-edicao" [class.shl-oculto]="oculto" [class.shl-arrastando]="arrastando() === item.idModulo"
-                  [class.shl-antes]="soltarAntes() === item.idModulo && arrastando() !== item.idModulo" [style.view-transition-name]="'shl-' + item.idModulo"
-                  draggable="true" (dragstart)="iniciarArrasto($event, item.idModulo)" (dragend)="terminarArrasto()"
-                  (dragover)="sobreItem($event, grupo.grupo, item.idModulo)" (drop)="soltarItem($event, grupo.grupo)">
-                  <span class="shl-alca" aria-hidden="true"><of-icone nome="arrastar" /></span>
-                  <span class="shl-icone"><of-icone [nome]="icone(item.icone)" /></span><span class="shl-rotulo">{{ item.modulo }}</span>
-                  <button type="button" class="shl-olho" [attr.aria-label]="(oculto ? 'Mostrar ' : 'Ocultar ') + item.modulo" (click)="alternarOculto(item.idModulo)">
-                    <of-icone [nome]="oculto ? 'olho-fechado' : 'olho'" />
-                  </button>
-                </div>
-              } @else if (!oculto) {
-                <a class="shl-item" [routerLink]="item.url" routerLinkActive="shl-ativo" [routerLinkActiveOptions]="ativoOpcoes(item.url)"
-                  [attr.data-dica]="reduzido() ? item.modulo : null" (click)="fecharMenu()">
-                  <span class="shl-icone"><of-icone [nome]="icone(item.icone)" /></span><span class="shl-rotulo">{{ item.modulo }}</span>
-                </a>
+        @let temAtivo = contemAtivo(grupo.itens);
+        <div class="shl-cat" [class.shl-cat-aberta]="aberto && !compacto()">
+          <button type="button" class="shl-cat-linha" [class.shl-cat-ativa]="temAtivo" [attr.aria-expanded]="compacto() ? null : aberto"
+            [attr.data-dica]="reduzido() ? grupo.grupo : null" (click)="compacto() ? null : alternarGrupo(grupo.grupo)">
+            <span class="shl-cat-icone"><of-icone [nome]="iconeCategoria(grupo.grupo)" /></span>
+            <span class="shl-rotulo">{{ grupo.grupo }}</span>
+            <of-icone class="shl-chev" nome="direita" />
+          </button>
+          <div class="shl-sub" [class.shl-sub-fechado]="!aberto || compacto()" [attr.inert]="!aberto || compacto() ? '' : null">
+            <div class="shl-sub-itens">
+              @for (item of soltos(grupo); track item.idModulo) {
+                <ng-container *ngTemplateOutlet="itemMenu; context: { $implicit: item, grupo: grupo.grupo }" />
               }
-            }
+              @for (p of pastas(grupo); track p.nome) {
+                @let pAberta = pastaAberta(grupo.grupo, p);
+                <button type="button" class="shl-pasta-linha" [class.shl-pasta-ativa]="contemAtivo(p.itens)" [attr.aria-expanded]="pAberta" (click)="alternarPasta(grupo.grupo, p.nome)">
+                  <span class="shl-icone"><of-icone nome="pasta" /></span>
+                  <span class="shl-rotulo">{{ p.nome }}</span>
+                  <of-icone class="shl-chev" nome="direita" />
+                </button>
+                <div class="shl-sub" [class.shl-sub-fechado]="!pAberta" [attr.inert]="!pAberta ? '' : null">
+                  <div class="shl-sub-itens shl-pasta-filhos">
+                    @for (item of p.itens; track item.idModulo) {
+                      <ng-container *ngTemplateOutlet="itemMenu; context: { $implicit: item, grupo: grupo.grupo, sub: true }" />
+                    }
+                  </div>
+                </div>
+              }
+            </div>
           </div>
         </div>
       }
@@ -121,6 +124,26 @@
     </main>
   </div>
 </div>
+
+<ng-template #itemMenu let-item let-grupo="grupo" let-sub="sub">
+  @let oculto = ocultos().includes(item.idModulo);
+  @if (editando() && !compacto()) {
+    <div class="shl-item shl-item-edicao" [class.shl-item-sub]="sub" [class.shl-oculto]="oculto" [class.shl-arrastando]="arrastando() === item.idModulo"
+      [class.shl-antes]="soltarAntes() === item.idModulo && arrastando() !== item.idModulo" [style.view-transition-name]="'shl-' + item.idModulo"
+      draggable="true" (dragstart)="iniciarArrasto($event, item.idModulo)" (dragend)="terminarArrasto()"
+      (dragover)="sobreItem($event, grupo, item.idModulo)" (drop)="soltarItem($event, grupo)">
+      <span class="shl-alca" aria-hidden="true"><of-icone nome="arrastar" /></span>
+      @if (!sub) { <span class="shl-icone"><of-icone [nome]="icone(item.icone)" /></span> }<span class="shl-rotulo">{{ item.modulo }}</span>
+      <button type="button" class="shl-olho" [attr.aria-label]="(oculto ? 'Mostrar ' : 'Ocultar ') + item.modulo" (click)="alternarOculto(item.idModulo)">
+        <of-icone [nome]="oculto ? 'olho-fechado' : 'olho'" />
+      </button>
+    </div>
+  } @else if (!oculto) {
+    <a class="shl-item" [class.shl-item-sub]="sub" [routerLink]="item.url" routerLinkActive="shl-ativo" [routerLinkActiveOptions]="ativoOpcoes(item.url)" (click)="fecharMenu()">
+      @if (!sub) { <span class="shl-icone"><of-icone [nome]="icone(item.icone)" /></span> }<span class="shl-rotulo">{{ item.modulo }}</span>
+    </a>
+  }
+</ng-template>
 
 <of-alterar-senha [aberto]="senhaAberta() || !!auth.usuario()?.trocarSenha" [obrigatoria]="!!auth.usuario()?.trocarSenha" (fechado)="senhaAberta.set(false)" />
 <of-foto-perfil [aberto]="fotoAberta()" (fechado)="fotoAberta.set(false)" />

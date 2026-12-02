@@ -15,6 +15,7 @@ export interface Permissao {
   icone: string | null;
   url: string;
   menu?: boolean;
+  pasta?: string | null;
 }
 
 export interface UsuarioLogado {
