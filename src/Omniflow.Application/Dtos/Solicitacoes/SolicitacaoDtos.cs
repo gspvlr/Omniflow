@@ -46,6 +46,8 @@ public class SolicitacaoItemDto
     public string Unidade { get; init; } = "";
     public string? Link { get; init; }
     public string? Imagem { get; init; }
+    public long? IdCategoria { get; init; }
+    public string? Categoria { get; init; }
 }
 
 public class HistoricoDto
@@ -62,7 +64,7 @@ public class SolicitacaoCriadaDto
     public long Numero { get; init; }
 }
 
-public record SolicitacaoItemInput(string Descricao, string? Especificacao, decimal Quantidade, string Unidade, string? Link = null, string? Imagem = null);
+public record SolicitacaoItemInput(string Descricao, string? Especificacao, decimal Quantidade, string Unidade, string? Link = null, string? Imagem = null, long? IdCategoria = null);
 
 public record SolicitacaoDadosInput(
     string Titulo,

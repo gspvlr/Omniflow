@@ -66,10 +66,11 @@ public class SolicitacoesRepository(NpgsqlDataSource dataSource) : ISolicitacoes
             return null;
 
         solicitacao.Itens = (await conexao.QueryAsync<SolicitacaoItemDto>("""
-            SELECT id, sequencia, descricao, especificacao, quantidade, unidade, link, imagem
-              FROM cmp_solicitacao_item
-             WHERE id_solicitacao = @id
-             ORDER BY sequencia
+            SELECT i.id, i.sequencia, i.descricao, i.especificacao, i.quantidade, i.unidade, i.link, i.imagem, i.id_categoria, c.nome AS categoria
+              FROM cmp_solicitacao_item i
+              LEFT JOIN cmp_categoria c ON c.id = i.id_categoria
+             WHERE i.id_solicitacao = @id
+             ORDER BY i.sequencia
             """, new { id })).ToList();
 
         return solicitacao;
@@ -92,7 +93,7 @@ public class SolicitacoesRepository(NpgsqlDataSource dataSource) : ISolicitacoes
                                                 OR ap.id_decidido_por = @idUsuario
                                                 OR ap.id_aprovador IN (SELECT id FROM subordinados))))))
                AND (CAST(@situacao AS text) IS NULL OR s.situacao = CAST(@situacao AS text))
-             ORDER BY s.id DESC
+             ORDER BY s.data_criacao DESC, s.id DESC
              LIMIT 200
             """, new { idUsuario, situacao = situacao?.ToString(), todasQueVe, rascunho = SituacaoSolicitacao.Rascunho.ToString() });
     }
@@ -244,8 +245,8 @@ public class SolicitacoesRepository(NpgsqlDataSource dataSource) : ISolicitacoes
 
     private static Task InserirItensAsync(IDbConnection conexao, IDbTransaction transacao, long idSolicitacao, List<SolicitacaoItemInput> itens) =>
         conexao.ExecuteAsync("""
-            INSERT INTO cmp_solicitacao_item (id_solicitacao, sequencia, descricao, especificacao, quantidade, unidade, link, imagem)
-            VALUES (@idSolicitacao, @sequencia, @descricao, @especificacao, @quantidade, @unidade, @link, @imagem)
+            INSERT INTO cmp_solicitacao_item (id_solicitacao, sequencia, descricao, especificacao, quantidade, unidade, link, imagem, id_categoria)
+            VALUES (@idSolicitacao, @sequencia, @descricao, @especificacao, @quantidade, @unidade, @link, @imagem, @idCategoria)
             """, itens.Select((item, indice) => new
             {
                 idSolicitacao,
@@ -255,6 +256,7 @@ public class SolicitacoesRepository(NpgsqlDataSource dataSource) : ISolicitacoes
                 quantidade = item.Quantidade,
                 unidade = item.Unidade.Trim().ToUpperInvariant(),
                 link = string.IsNullOrWhiteSpace(item.Link) ? null : item.Link.Trim(),
-                imagem = string.IsNullOrEmpty(item.Imagem) ? null : item.Imagem
+                imagem = string.IsNullOrEmpty(item.Imagem) ? null : item.Imagem,
+                idCategoria = item.IdCategoria
             }), transacao);
 }

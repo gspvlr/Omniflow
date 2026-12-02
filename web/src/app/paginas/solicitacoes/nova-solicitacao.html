@@ -83,7 +83,7 @@
               <button type="button" class="btn" (click)="adicionarItem()"><of-icone nome="mais" /> Adicionar item</button>
             </div>
             @if (erro('itens')) { <small class="erro-campo">{{ erro('itens') }}</small> }
-            <div class="asl-itens-cab" aria-hidden="true"><span></span><span>Descrição</span><span>Qtd.</span><span>Un.</span><span></span></div>
+            <div class="asl-itens-cab" aria-hidden="true"><span></span><span>Descrição</span><span>Qtd.</span><span>Un.</span><span>Categoria</span><span></span></div>
             @for (item of itens.controls; track item; let i = $index) {
               @let ref = referencias(item);
               <div class="asl-item" [formGroupName]="i">
@@ -100,6 +100,13 @@
                   <label class="campo">
                     <span class="sr-only">Unidade</span>
                     <input formControlName="unidade" maxlength="10" />
+                  </label>
+                  <label class="campo asl-item-cat" [class.invalido]="(tentouEtapa() && !item.get('idCategoria')?.value) || erro('itens.' + i + '.idCategoria')">
+                    <span class="sr-only">Categoria do item {{ i + 1 }}</span>
+                    <select formControlName="idCategoria">
+                      <option [ngValue]="0" disabled>Escolha</option>
+                      @for (c of categorias(); track c.id) { <option [ngValue]="c.id">{{ c.nome }}</option> }
+                    </select>
                   </label>
                   <button type="button" class="btn btn-icone" [attr.aria-label]="'Remover item ' + (i + 1)" [disabled]="itens.length === 1" (click)="removerItem(i)"><of-icone nome="x" /></button>
                 </div>

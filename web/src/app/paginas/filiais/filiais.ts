@@ -10,12 +10,13 @@ import { Exportacao, Exportar } from '../../shared/exportar';
 import { Icone } from '../../shared/icone';
 import { Aba, Abas, LinhasQueCabem, pagina, Paginacao, tamanhoPagina } from '../../shared/lista';
 import { BarraFiltros, contem, FiltroBusca, FiltroChip, FiltroOpcoes, OpcaoFiltro, resumoOpcoes } from '../../shared/filtros/filtros';
-import { digitos, formatarCnpj, formatarTelefone } from '../../shared/formatos';
+import { CampoMoeda } from '../../shared/campo-moeda';
+import { digitos, formatarCnpj, formatarDecimal, formatarTelefone, lerDecimal } from '../../shared/formatos';
 import { FiliaisService } from './filiais.service';
 
 @Component({
   selector: 'of-filiais',
-  imports: [ReactiveFormsModule, DatePipe, Dialogo, FiltroBusca, FiltroChip, FiltroOpcoes, BarraFiltros, Cabecalho, Exportar, Icone, LinhasQueCabem, Paginacao, Abas, CamposEndereco],
+  imports: [ReactiveFormsModule, DatePipe, Dialogo, FiltroBusca, FiltroChip, FiltroOpcoes, BarraFiltros, Cabecalho, Exportar, Icone, LinhasQueCabem, Paginacao, Abas, CamposEndereco, CampoMoeda],
   templateUrl: './filiais.html',
   styleUrl: './filiais.css',
 })
@@ -86,6 +87,7 @@ export class Filiais implements OnInit {
     telefone: [''],
     emailNf: ['', [Validators.email, Validators.maxLength(150)]],
     instrucoesEntrega: ['', Validators.maxLength(250)],
+    orcamento: [''],
     endereco: this.endereco,
   });
 
@@ -129,6 +131,7 @@ export class Filiais implements OnInit {
       telefone: formatarTelefone(f.telefone),
       emailNf: f.emailNf ?? '',
       instrucoesEntrega: f.instrucoesEntrega ?? '',
+      orcamento: formatarDecimal(f.orcamentoMensal ?? null),
     });
     preencherGrupo(this.endereco, f);
     this.dialogoAberto.set(true);
@@ -210,6 +213,7 @@ export class Filiais implements OnInit {
       emailNf: v.emailNf.trim() || null,
       endereco: endereco.logradouro ? null : this.editando()?.endereco ?? null,
       instrucoesEntrega: v.instrucoesEntrega.trim() || null,
+      orcamentoMensal: lerDecimal(v.orcamento),
       ...endereco,
     };
   }

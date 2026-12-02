@@ -1,3 +1,4 @@
+import { Bloco, montar } from '../../shared/grade-blocos';
 import { NomeIcone } from '../../shared/icone';
 
 export type GrupoWidget = 'Números' | 'Listas' | 'Gráficos';
@@ -10,18 +11,6 @@ export interface Widget {
   grupo: GrupoWidget;
   largura: number;
   altura: number;
-}
-
-export interface Bloco {
-  chave: string;
-  largura: number;
-  altura: number;
-  x: number;
-  y: number;
-}
-
-export function limitar(largura: number, altura: number): { largura: number; altura: number } {
-  return { largura: Math.min(12, Math.max(2, Math.round(largura) || 2)), altura: Math.min(6, Math.max(1, Math.round(altura) || 1)) };
 }
 
 export const WIDGETS: Widget[] = [
@@ -47,46 +36,4 @@ export const WIDGETS: Widget[] = [
 
 export const PORCHAVE = new Map(WIDGETS.map(w => [w.chave, w]));
 
-const colide = (a: Bloco, b: Bloco) => a.x < b.x + b.largura && b.x < a.x + a.largura && a.y < b.y + b.altura && b.y < a.y + a.altura;
-const ordenar = (blocos: Bloco[]) => [...blocos].sort((a, b) => a.y - b.y || a.x - b.x);
-
-export function encaixar(blocos: Bloco[], novo: Omit<Bloco, 'x' | 'y'>): Bloco {
-  for (let y = 0; ; y++) {
-    for (let x = 0; x <= 12 - novo.largura; x++) {
-      const candidato = { ...novo, x, y };
-      if (!blocos.some(b => colide(b, candidato))) return candidato;
-    }
-  }
-}
-
-export function resolver(blocos: Bloco[], fixo?: Bloco): Bloco[] {
-  const postos: Bloco[] = fixo ? [fixo] : [];
-  for (const b of ordenar(blocos.filter(x => x.chave !== fixo?.chave))) {
-    let y = b.y;
-    while (postos.some(p => colide(p, { ...b, y }))) y++;
-    postos.push({ ...b, y });
-  }
-  const assentados: Bloco[] = [];
-  for (const b of ordenar(postos)) {
-    let y = b.y;
-    while (y > 0 && !assentados.some(p => colide(p, { ...b, y: y - 1 }))) y--;
-    assentados.push({ ...b, y });
-  }
-  return assentados;
-}
-
-export const PADRAO: Bloco[] = ['abertas', 'comprado', 'ticket', 'economia', 'tarefas', 'calendario', 'paradas', 'etapas', 'gastodia', 'departamentos']
-  .reduce<Bloco[]>((lista, chave) => [...lista, encaixar(lista, { chave, largura: PORCHAVE.get(chave)!.largura, altura: PORCHAVE.get(chave)!.altura })], []);
-
-export function validar(salvo: unknown): Bloco[] | null {
-  if (!Array.isArray(salvo)) return null;
-  const vistos = new Set<string>();
-  const validos = salvo.filter((b): b is Bloco => !!b && typeof b.chave === 'string' && PORCHAVE.has(b.chave) && !vistos.has(b.chave) && !!vistos.add(b.chave));
-  const blocos = validos.map(b => ({ chave: b.chave, ...limitar(Number(b.largura) || PORCHAVE.get(b.chave)!.largura, Number(b.altura) || PORCHAVE.get(b.chave)!.altura), x: b.x, y: b.y }));
-  const comPosicao = blocos.every(b => Number.isInteger(b.x) && Number.isInteger(b.y) && b.x >= 0 && b.y >= 0 && b.x + b.largura <= 12);
-  return resolver(comPosicao ? blocos : blocos.reduce<Bloco[]>((lista, b) => [...lista, encaixar(lista, b)], []));
-}
-
-export function linhasDe(blocos: Bloco[]): number {
-  return Math.max(0, ...blocos.map(b => b.y + b.altura));
-}
+export const PADRAO: Bloco[] = montar(['abertas', 'comprado', 'ticket', 'economia', 'tarefas', 'calendario', 'paradas', 'etapas', 'gastodia', 'departamentos'], c => PORCHAVE.get(c)!);

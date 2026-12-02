@@ -131,6 +131,11 @@
             <textarea formControlName="instrucoesEntrega" rows="2" maxlength="250" placeholder="Horário de recebimento, doca, portaria, quem recebe…"></textarea>
             @if (erro('instrucoesEntrega')) { <small class="erro-campo">{{ erro('instrucoesEntrega') }}</small> }
           </label>
+          <label class="campo" [class.invalido]="!!erro('orcamentoMensal')">
+            <span>Orçamento mensal</span>
+            <span class="campo-prefixo"><b>R$</b><input ofMoeda type="text" class="num" placeholder="0,00" [value]="form.controls.orcamento.value" (moeda)="form.controls.orcamento.setValue($event)" /></span>
+            @if (erro('orcamentoMensal')) { <small class="erro-campo">{{ erro('orcamentoMensal') }}</small> }
+          </label>
         </div>
       </section>
       @let p = previa();

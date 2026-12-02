@@ -1,0 +1,460 @@
+<section class="pnl surgir" [class.pnl-editando]="editando()">
+  <of-cabecalho eyebrow="Compras" titulo="Painel de compras" [modulo]="17">
+    <div class="escopo" role="tablist" aria-label="Partes do painel">
+      <button type="button" role="tab" [attr.aria-checked]="aba() === 'painel'" [attr.aria-selected]="aba() === 'painel'" (click)="aba.set('painel')"><of-icone nome="grade" /> Painel</button>
+      <button type="button" role="tab" [attr.aria-checked]="aba() === 'analise'" [attr.aria-selected]="aba() === 'analise'" (click)="verNaAnalise()"><of-icone nome="lista" /> Análise</button>
+    </div>
+    <span class="pnl-ancora">
+      <button type="button" class="btn pnl-visao-bt" [attr.aria-expanded]="menuVisao()" (click)="menuVisao.set(!menuVisao())">
+        <of-icone nome="camadas" /> <span>Visão: <b>{{ visaoAtual().nome }}</b></span> <of-icone class="pnl-seta" nome="direita" />
+      </button>
+      @if (menuVisao()) {
+        <span class="pnl-fora" (click)="menuVisao.set(false)" aria-hidden="true"></span>
+        <div class="pnl-pop pnl-pop-visao pop-entrar" role="menu" (keydown.escape)="menuVisao.set(false)">
+          <span class="pnl-pop-rotulo">Modelos</span>
+          @for (m of modelos(); track m.id) {
+            <button type="button" role="menuitemradio" [attr.aria-checked]="atual() === m.id" (click)="escolherVisao(m.id)">
+              <of-icone [nome]="m.diretoria ? 'predio' : 'grafico'" /> {{ m.nome }} @if (atual() === m.id) { <of-icone class="pnl-marcado" nome="check" /> }
+            </button>
+          }
+          @if (visoes().length) {
+            <span class="pnl-pop-rotulo">Minhas visões</span>
+            @for (v of visoes(); track v.id) {
+              <button type="button" role="menuitemradio" [attr.aria-checked]="atual() === v.id" (click)="escolherVisao(v.id)">
+                <of-icone nome="estrela" /> {{ v.nome }} @if (atual() === v.id) { <of-icone class="pnl-marcado" nome="check" /> }
+              </button>
+            }
+          }
+          @if (!ehModelo()) {
+            <span class="pnl-pop-linha"></span>
+            <button type="button" role="menuitem" (click)="renomear()"><of-icone nome="editar" /> Renomear esta visão</button>
+            <button type="button" role="menuitem" class="pnl-perigo" (click)="excluirVisao()"><of-icone nome="lixo" /> Excluir esta visão</button>
+          }
+        </div>
+      }
+    </span>
+    <label class="campo pnl-periodo">
+      <span class="sr-only">Período</span>
+      <select (change)="escolherPeriodo($any($event.target).value)">
+        @for (p of periodos; track p.id) { <option [value]="p.id" [selected]="p.id === periodo()">{{ p.rotulo }}</option> }
+      </select>
+    </label>
+    @if (aba() === 'painel') {
+      @if (editando()) {
+        <button type="button" class="btn" (click)="catalogoAberto.set(true)"><of-icone nome="mais" /> Adicionar elemento</button>
+        <button type="button" class="btn btn-icone" aria-label="Desfazer última mudança" data-dica="Desfazer" [disabled]="!grade.podeDesfazer()" (click)="grade.desfazer()"><of-icone nome="desfazer" /></button>
+        <button type="button" class="btn btn-icone" aria-label="Voltar ao modelo" data-dica="Voltar ao modelo" (click)="restaurar()"><of-icone nome="restaurar" /></button>
+        <button type="button" class="btn btn-primario" (click)="concluir()"><of-icone nome="check" /> Concluir</button>
+      } @else {
+        <button type="button" class="btn" (click)="personalizar()"><of-icone nome="ajustes" /> Personalizar</button>
+      }
+    } @else {
+      <of-exportar [dados]="exportacao" [desabilitado]="!analiseLinhas().length" />
+    }
+  </of-cabecalho>
+
+  @if (filtros().length && aba() === 'painel') {
+    <div class="pnl-filtros" aria-label="Filtros do painel">
+      <of-icone nome="funil" />
+      @for (f of filtros(); track f.dim) {
+        <span class="pnl-chip">{{ rotuloDim(f.dim) }}: <b>{{ f.valor }}</b>
+          <button type="button" [attr.aria-label]="'Tirar o filtro ' + rotuloDim(f.dim)" (click)="tirarFiltro(f.dim)"><of-icone nome="x" /></button></span>
+      }
+      <button type="button" class="pnl-link" (click)="filtros.set([])">Limpar</button>
+      <button type="button" class="pnl-link" (click)="verNaAnalise()"><of-icone nome="lista" /> Ver os registros</button>
+    </div>
+  }
+  @if (editando()) {
+    <p class="pnl-aviso-edicao"><of-icone nome="info" /> Arraste pelo título para mudar de lugar e puxe as bordas para mudar o tamanho. As mudanças ficam salvas em “{{ visaoAtual().nome }}”.</p>
+  }
+
+  @if (aba() === 'painel') {
+    <div class="pnl-area">
+      <div class="pnl-grade" [style.--linhas]="linhasGrade()" [class.pnl-arrastando]="!!grade.arrastando()" [class.pnl-ajustando]="!!grade.redimensionando()">
+        @for (b of grade.layout(); track b.chave; let i = $index) {
+          @let w = info(b.chave);
+          <article class="pnl-bloco" [attr.data-bloco]="b.chave" [class.pnl-bloco-numero]="w.grupo === 'Indicadores'" [class.pnl-movendo]="grade.arrastando() === b.chave"
+            [class.pnl-redimensionando]="grade.redimensionando() === b.chave" [class.pnl-com-menu]="menuBloco() === b.chave"
+            [style.grid-column]="b.x + 1 + ' / span ' + b.largura" [style.grid-row]="b.y + 1 + ' / span ' + b.altura" [style.--i]="i"
+            (contextmenu)="abrirContexto($event)">
+            <header class="pnl-bloco-topo" [attr.data-dica]="editando() ? null : w.dica" (pointerdown)="editando() && grade.iniciarArrasto($event, b)">
+              @if (editando()) {
+                <button type="button" class="pnl-alca" [attr.aria-label]="'Mover ' + w.titulo + '. Arraste o cabeçalho ou use as setas.'" (keydown)="grade.moverTeclado($event, b)"><of-icone nome="arrastar" /></button>
+              }
+              <span class="pnl-bloco-icone"><of-icone [nome]="w.icone" /></span>
+              <h2>{{ w.titulo }}</h2>
+              @if (b.chave === 'cascata' && !editando()) {
+                <div class="pnl-mini-seg" role="radiogroup" aria-label="Medir por">
+                  <button type="button" role="radio" [attr.aria-checked]="modoCascata() === 'quantidade'" (click)="modoCascata.set('quantidade')">Qtd.</button>
+                  <button type="button" role="radio" [attr.aria-checked]="modoCascata() === 'valor'" (click)="modoCascata.set('valor')">R$</button>
+                </div>
+              }
+              <span class="pnl-ancora pnl-bloco-menu">
+                <button type="button" class="pnl-mais" [attr.aria-label]="'Opções de ' + w.titulo" [attr.aria-expanded]="menuBloco() === b.chave"
+                  (click)="menuBloco.set(menuBloco() === b.chave ? null : b.chave)"><of-icone nome="reticencias" /></button>
+                @if (menuBloco() === b.chave) {
+                  <span class="pnl-fora" (click)="menuBloco.set(null)" aria-hidden="true"></span>
+                  <div class="pnl-pop pop-entrar" role="menu" (keydown.escape)="menuBloco.set(null)">
+                    <button type="button" role="menuitem" (click)="menuBloco.set(null); verNaAnalise()"><of-icone nome="lista" /> Ver os registros na Análise</button>
+                    @if (editando()) {
+                      <span class="pnl-pop-rotulo">Tamanho</span>
+                      <div class="pnl-tamanhos">
+                        <button type="button" (click)="redimensionar(b, 3, w.grupo === 'Indicadores' ? 1 : 2)">P</button>
+                        <button type="button" (click)="redimensionar(b, 4, 2)">M</button>
+                        <button type="button" (click)="redimensionar(b, 6, 2)">G</button>
+                        <button type="button" (click)="redimensionar(b, 8, 3)">Largo</button>
+                        <button type="button" (click)="redimensionar(b, 12, 2)">Faixa</button>
+                      </div>
+                      <button type="button" role="menuitem" class="pnl-perigo" (click)="remover(b.chave)"><of-icone nome="lixo" /> Remover do painel</button>
+                    }
+                  </div>
+                }
+              </span>
+            </header>
+
+            <div class="pnl-bloco-corpo">
+              @if (carregando()) {
+                <span class="pnl-carregando" aria-label="Carregando"></span>
+              } @else {
+                @switch (b.chave) {
+                  @case ('gasto') {
+                    <button type="button" class="pnl-kpi" (click)="verNaAnalise()">
+                      <b class="num">{{ compacto(kpiGasto().total) }}</b>
+                      <span>{{ kpiGasto().n }} {{ kpiGasto().n === 1 ? 'OC' : 'OCs' }} · {{ rotuloPeriodo().toLowerCase() }}
+                        @if (kpiGasto().variacao !== null) { <em class="num" [class.pnl-sobe]="kpiGasto().variacao! > 0" [class.pnl-desce]="kpiGasto().variacao! < 0">{{ kpiGasto().variacao! > 0 ? '+' : '' }}{{ pct(kpiGasto().variacao) }}</em> }
+                      </span>
+                    </button>
+                  }
+                  @case ('orcamento') {
+                    <div class="pnl-kpi">
+                      <b class="num">{{ pct(kpiOrcamento().uso) }}</b>
+                      <span>{{ kpiOrcamento().teto ? (kpiOrcamento().saldo >= 0 ? 'Sobram ' + compacto(kpiOrcamento().saldo) : 'Passou ' + compacto(-kpiOrcamento().saldo)) : 'Sem orçamento cadastrado' }}</span>
+                      @if (kpiOrcamento().uso !== null) {
+                        <span class="pnl-trilho" aria-hidden="true"><span [style.width.%]="kpiOrcamento().uso! > 100 ? 100 : kpiOrcamento().uso" [class.pnl-estouro]="kpiOrcamento().uso! > 100"></span></span>
+                      }
+                    </div>
+                  }
+                  @case ('economia') {
+                    <div class="pnl-kpi">
+                      <b class="num">{{ compacto(kpiEconomia().valor) }}</b>
+                      <span>{{ pct(kpiEconomia().percentual) }} abaixo da média em {{ kpiEconomia().n }} {{ kpiEconomia().n === 1 ? 'compra' : 'compras' }}</span>
+                    </div>
+                  }
+                  @case ('ticket') {
+                    <div class="pnl-kpi"><b class="num">{{ compacto(kpiTicket()) }}</b><span>por OC · {{ kpiGasto().n }} no período</span></div>
+                  }
+                  @case ('leadtime') {
+                    <div class="pnl-kpi">
+                      <b class="num">{{ dias(kpiLeadtime().horas) }}</b>
+                      <span>do envio à OC @if (kpiLeadtime().antes !== null) { · antes {{ dias(kpiLeadtime().antes) }} }</span>
+                    </div>
+                  }
+                  @case ('aprovacao') {
+                    <div class="pnl-kpi"><b class="num">{{ duracao(kpiAprovacao()) }}</b><span>do envio à decisão do aprovador</span></div>
+                  }
+                  @case ('reprovacao') {
+                    <div class="pnl-kpi"><b class="num">{{ pct(kpiReprovacao().taxa) }}</b><span>{{ kpiReprovacao().reprovadas }} de {{ kpiReprovacao().total }} decisões</span></div>
+                  }
+                  @case ('abertas') {
+                    <div class="pnl-kpi"><b class="num">{{ kpiAbertas().n }}</b><span>{{ kpiAbertas().valor ? compacto(kpiAbertas().valor) + ' já cotados' : 'solicitações em andamento' }}</span></div>
+                  }
+                  @case ('areceber') {
+                    <div class="pnl-kpi"><b class="num">{{ compacto(kpiReceber().valor) }}</b><span>{{ kpiReceber().n }} {{ kpiReceber().n === 1 ? 'ordem a caminho' : 'ordens a caminho' }}</span></div>
+                  }
+                  @case ('departamentos') {
+                    <ng-container *ngTemplateOutlet="barras; context: { $implicit: porDepartamento(), dim: 'departamento', vazio: 'Nenhuma OC no período.' }" />
+                  }
+                  @case ('categorias') {
+                    <ng-container *ngTemplateOutlet="barras; context: { $implicit: porCategoria(), dim: 'categoria', vazio: 'Nenhuma OC no período.', percentual: true }" />
+                  }
+                  @case ('fornecedores') {
+                    <ng-container *ngTemplateOutlet="barras; context: { $implicit: porFornecedor(), dim: 'fornecedor', vazio: 'Nenhuma OC no período.' }" />
+                  }
+                  @case ('funil') {
+                    <ng-container *ngTemplateOutlet="barras; context: { $implicit: funil(), dim: 'etapa', vazio: 'Nada em andamento.', contagem: true }" />
+                  }
+                  @case ('filiais') {
+                    <div class="pnl-tabela-rolagem">
+                      <table class="pnl-tabela">
+                        <thead><tr><th>Filial</th><th class="num">Gasto</th><th class="num">Ano passado</th><th class="num">Orçamento</th><th class="num">Uso</th></tr></thead>
+                        <tbody>
+                          @for (f of porFilial(); track f.nome) {
+                            <tr [class.pnl-ativa]="ativo('filial', f.nome)" (click)="filtrar('filial', f.nome)" (contextmenu)="abrirContexto($event, 'filial', f.nome)">
+                              <td>{{ f.nome }} <small>{{ f.ocs }} OCs</small></td>
+                              <td class="num">{{ compacto(f.gasto) }}</td>
+                              <td class="num">{{ compacto(f.passado) }} @if (f.variacao !== null) { <em [class.pnl-sobe]="f.variacao > 0" [class.pnl-desce]="f.variacao < 0">{{ f.variacao > 0 ? '+' : '' }}{{ pct(f.variacao) }}</em> }</td>
+                              <td class="num">{{ f.teto ? compacto(f.teto) : '—' }}</td>
+                              <td class="num"><span class="selo" [class.selo-erro]="(f.uso ?? 0) > 100" [class.selo-atencao]="(f.uso ?? 0) > 90 && (f.uso ?? 0) <= 100" [class.selo-sucesso]="f.uso !== null && f.uso <= 90">{{ pct(f.uso) }}</span></td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
+                  @case ('compradores') {
+                    <div class="pnl-tabela-rolagem">
+                      <table class="pnl-tabela">
+                        <thead><tr><th>Comprador</th><th class="num">OCs</th><th class="num">Valor</th><th class="num">Economia</th><th class="num">Assumir → OC</th></tr></thead>
+                        <tbody>
+                          @for (c of porComprador(); track c.nome; let i = $index) {
+                            <tr [class.pnl-ativa]="ativo('comprador', c.nome)" (click)="filtrar('comprador', c.nome)" (contextmenu)="abrirContexto($event, 'comprador', c.nome)">
+                              <td><span class="pnl-pos num">{{ i + 1 }}</span> {{ c.nome }}</td>
+                              <td class="num">{{ c.ocs }}</td>
+                              <td class="num">{{ compacto(c.valor) }}</td>
+                              <td class="num">{{ compacto(c.economia) }}</td>
+                              <td class="num">{{ dias(c.dias) }}</td>
+                            </tr>
+                          } @empty {
+                            <tr><td colspan="5" class="pnl-vazio-linha">Nenhuma OC no período.</td></tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
+                  @case ('tendencia') {
+                    @let t = tendencia();
+                    <div class="pnl-tend">
+                      <div class="pnl-legenda"><span class="pnl-leg-atual">Últimos 12 meses <b class="num">{{ compacto(t.total) }}</b></span><span class="pnl-leg-passado">Ano anterior <b class="num">{{ compacto(t.totalPassado) }}</b></span></div>
+                      <div class="pnl-colunas">
+                        @for (c of t.colunas; track c.mes) {
+                          <button type="button" class="pnl-coluna" [class.pnl-ativa]="ativo('mes', c.rotulo)" [attr.data-dica]="c.rotulo + '\n' + moeda(c.atual) + ' · ano anterior ' + moeda(c.passado)"
+                            (click)="filtrar('mes', c.rotulo)" (contextmenu)="abrirContexto($event, 'mes', c.rotulo)">
+                            <span class="pnl-pares"><span class="pnl-par-passado" [style.height.%]="c.alturaPassado"></span><span class="pnl-par-atual" [style.height.%]="c.alturaAtual"></span></span>
+                            <small>{{ c.rotulo.slice(0, 3) }}</small>
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  }
+                  @case ('etapas') {
+                    <div class="pnl-barras">
+                      @for (e of tempos().lista; track e.rotulo) {
+                        <div class="pnl-barra pnl-barra-fixa" [class.pnl-gargalo]="e.gargalo">
+                          <span class="pnl-barra-nome">{{ e.rotulo }}</span>
+                          <span class="pnl-barra-trilho"><span [style.width.%]="e.largura"></span></span>
+                          <b class="num">{{ duracao(e.horas) }}</b>
+                        </div>
+                      }
+                      <p class="pnl-rodape-bloco">Total médio <b class="num">{{ duracao(tempos().total) }}</b> · o gargalo aparece destacado</p>
+                    </div>
+                  }
+                  @case ('cascata') {
+                    <div class="pnl-cascata">
+                      @for (p of cascata(); track p.rotulo) {
+                        <div class="pnl-degrau" [attr.data-dica]="p.rotulo + '\n' + (modoCascata() === 'valor' ? moeda(p.valor < 0 ? -p.valor : p.valor) : (p.valor < 0 ? -p.valor : p.valor) + ' solicitações') + ' · ' + p.pct + '%'">
+                          <span class="pnl-degrau-valor num">{{ modoCascata() === 'valor' ? compacto(p.valor < 0 ? -p.valor : p.valor) : (p.valor < 0 ? -p.valor : p.valor) }}</span>
+                          <span class="pnl-degrau-trilho"><span class="pnl-degrau-barra pnl-{{ p.tipo }}" [style.bottom.%]="p.base" [style.height.%]="p.altura"></span></span>
+                          <small>{{ p.rotulo }}</small>
+                        </div>
+                      }
+                    </div>
+                  }
+                  @case ('paradas') {
+                    <ul class="pnl-lista">
+                      @for (x of paradas(); track x.l.id) {
+                        <li><button type="button" (click)="rastro.set(x.l)">
+                          <span class="codigo">{{ numeroSc(x.l.numero) }}</span>
+                          <span class="pnl-lista-txt"><b>{{ x.l.titulo }}</b><small>{{ etapa(x.l) }} · {{ x.l.departamento }}</small></span>
+                          <span class="selo num" [class.selo-erro]="x.dias > 7" [class.selo-atencao]="x.dias > 2 && x.dias <= 7" [class.selo-neutro]="x.dias <= 2">{{ x.dias }} d</span>
+                        </button></li>
+                      } @empty { <li class="pnl-vazio-linha">Nada parado.</li> }
+                    </ul>
+                  }
+                  @case ('maiores') {
+                    <ul class="pnl-lista">
+                      @for (l of maiores(); track l.id) {
+                        <li><button type="button" (click)="rastro.set(l)">
+                          <span class="codigo">{{ numeroOc(l.numeroOrdem!) }}</span>
+                          <span class="pnl-lista-txt"><b>{{ l.titulo }}</b><small>{{ l.fornecedor }} · {{ l.filial }}</small></span>
+                          <b class="num">{{ moeda(l.valorOrdem) }}</b>
+                        </button></li>
+                      } @empty { <li class="pnl-vazio-linha">Nenhuma OC no período.</li> }
+                    </ul>
+                  }
+                }
+              }
+            </div>
+            @if (editando()) {
+              <span class="pnl-redim-x" aria-hidden="true" (pointerdown)="grade.iniciarRedim($event, b, 'x')"></span>
+              <span class="pnl-redim-y" aria-hidden="true" (pointerdown)="grade.iniciarRedim($event, b, 'y')"></span>
+              <button type="button" class="pnl-redim" [attr.aria-label]="'Redimensionar ' + w.titulo + '. Arraste ou use as setas.'"
+                (pointerdown)="grade.iniciarRedim($event, b, 'xy')" (keydown)="grade.redimTeclado($event, b)"></button>
+              @if (grade.redimensionando() === b.chave) { <span class="pnl-medida num" aria-hidden="true">{{ b.largura }} × {{ b.altura }}</span> }
+            }
+          </article>
+        } @empty {
+          <div class="pnl-vazio">
+            <of-icone nome="grade" />
+            <strong>Esta visão está vazia</strong>
+            <div>
+              <button type="button" class="btn btn-primario" (click)="editando.set(true); catalogoAberto.set(true)"><of-icone nome="mais" /> Adicionar elemento</button>
+              <button type="button" class="btn" (click)="restaurar()"><of-icone nome="restaurar" /> Voltar ao modelo</button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  } @else {
+    @let v = analiseVisao();
+    <div class="pnl-analise">
+      <header class="pnl-an-topo">
+        <button type="button" class="btn btn-icone" aria-label="Voltar" (click)="voltarAnalise()"><of-icone nome="voltar" /></button>
+        <nav class="pnl-trilha" aria-label="Caminho da análise">
+          <button type="button" (click)="voltarPara(0)">Tudo · {{ rotuloPeriodo().toLowerCase() }}</button>
+          @for (f of analise().filtros; track f.dim; let i = $index) {
+            <of-icone nome="direita" />
+            <button type="button" [attr.aria-current]="i === analise().filtros.length - 1 ? 'page' : null" (click)="voltarPara(i + 1)"><small>{{ rotuloDim(f.dim) }}</small> {{ f.valor }}</button>
+          }
+        </nav>
+        <span class="pnl-an-total"><b class="num">{{ v.linhas.length }}</b> solicitações · <b class="num">{{ moeda(v.total) }}</b></span>
+        @if (v.proxima) {
+          <div class="escopo" role="radiogroup" aria-label="Ver como">
+            <button type="button" role="radio" [attr.aria-checked]="!analise().lista" (click)="analise().lista && alternarLista()">Agrupado</button>
+            <button type="button" role="radio" [attr.aria-checked]="analise().lista" (click)="!analise().lista && alternarLista()">Lista</button>
+          </div>
+        }
+        <button type="button" class="btn" (click)="aba.set('painel')"><of-icone nome="grade" /> Voltar ao painel</button>
+      </header>
+
+      @if (v.grupos.length) {
+        <p class="pnl-an-dica">Por <b>{{ rotuloDim(v.proxima!).toLowerCase() }}</b> · clique para descer um nível</p>
+        <div class="pnl-an-grupos">
+          @for (g of v.grupos; track g.nome) {
+            <button type="button" class="pnl-an-grupo" (click)="mergulhar(g.nome)">
+              <span class="pnl-an-nome">{{ g.nome }}</span>
+              <span class="pnl-barra-trilho"><span [style.width.%]="g.largura"></span></span>
+              <span class="num pnl-an-n">{{ g.n }}</span>
+              <b class="num">{{ moeda(g.valor) }}</b>
+              <of-icone nome="direita" />
+            </button>
+          }
+        </div>
+      } @else {
+        <div class="pnl-tabela-rolagem pnl-an-lista">
+          <table class="pnl-tabela">
+            <thead><tr><th>SC</th><th>Título</th><th>Filial</th><th>Departamento</th><th>Solicitante</th><th>Etapa</th><th>OC</th><th>Fornecedor</th><th class="num">Valor</th></tr></thead>
+            <tbody>
+              @for (l of v.linhas; track l.id) {
+                <tr (click)="rastro.set(l)">
+                  <td class="codigo">{{ numeroSc(l.numero) }}</td>
+                  <td class="pnl-col-titulo">{{ l.titulo }}</td>
+                  <td>{{ l.filial }}</td>
+                  <td>{{ l.departamento }}</td>
+                  <td>{{ l.solicitante }}</td>
+                  <td>{{ etapa(l) }}</td>
+                  <td class="codigo">{{ l.numeroOrdem ? numeroOc(l.numeroOrdem) : '—' }}</td>
+                  <td>{{ l.fornecedor ?? '—' }}</td>
+                  <td class="num">{{ moeda(l.valorOrdem ?? l.valorEscolhido) }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="9" class="pnl-vazio-linha">Nenhuma solicitação com esses filtros.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+</section>
+
+<ng-template #barras let-lista let-dim="dim" let-vazio="vazio" let-percentual="percentual" let-contagem="contagem">
+  <div class="pnl-barras">
+    @for (g of lista; track g.nome) {
+      <button type="button" class="pnl-barra" [class.pnl-ativa]="ativo(dim, g.nome)" [class.pnl-estourou]="g.estourou"
+        [attr.data-dica]="g.nome + '\n' + (contagem ? g.n + ' solicitações' : moeda(g.valor) + (g.meta && !percentual ? ' de ' + moeda(g.meta) : ''))"
+        (click)="filtrar(dim, g.nome)" (contextmenu)="abrirContexto($event, dim, g.nome)">
+        <span class="pnl-barra-nome">{{ g.nome }}</span>
+        <span class="pnl-barra-trilho"><span [style.width.%]="g.largura"></span>@if (g.marca) { <i class="pnl-marca" [style.left.%]="g.marca"></i> }</span>
+        <b class="num">{{ contagem ? g.n : percentual ? pct(g.meta) : compacto(g.valor) }}</b>
+      </button>
+    } @empty {
+      <p class="pnl-vazio-linha">{{ vazio }}</p>
+    }
+  </div>
+</ng-template>
+
+@if (contexto(); as c) {
+  <span class="pnl-fora" (click)="contexto.set(null)" (contextmenu)="$event.preventDefault(); contexto.set(null)" aria-hidden="true"></span>
+  <div class="pnl-pop pnl-contexto pop-entrar" role="menu" [style.left.px]="c.x" [style.top.px]="c.y" (keydown.escape)="contexto.set(null)">
+    <button type="button" role="menuitem" (click)="verNaAnalise(c.filtro)"><of-icone nome="lista" /> Ver os registros na Análise</button>
+    @if (c.filtro) {
+      <button type="button" role="menuitem" (click)="contexto.set(null); filtrar(c.filtro.dim, c.filtro.valor)"><of-icone nome="funil" /> Filtrar o painel por {{ c.filtro.valor }}</button>
+    }
+  </div>
+}
+
+<of-painel rotulo="Adicionar elemento" [aberto]="catalogoAberto()" [estreito]="true" (fechado)="catalogoAberto.set(false)">
+  @if (catalogoAberto()) {
+    <header class="pnl-cat-topo">
+      <h2>Adicionar elemento</h2>
+      <p>Escolha o que acompanhar nesta visão. Depois arraste pelo título e puxe as bordas para mudar o tamanho.</p>
+    </header>
+    <div class="pnl-cat">
+      @for (g of grupos; track g) {
+        <h3>{{ g }}</h3>
+        @for (e of catalogo(); track e.chave) {
+          @if (e.grupo === g) {
+            @let tem = noPainel().has(e.chave);
+            <button type="button" class="pnl-cat-item" [disabled]="tem" (click)="adicionar(e)">
+              <span class="pnl-cat-icone"><of-icone [nome]="e.icone" /></span>
+              <span class="pnl-cat-texto"><strong>{{ e.titulo }} @if (e.diretoria) { <span class="selo selo-lavanda">Diretoria</span> }</strong><small>{{ e.dica }}</small></span>
+              <span class="pnl-cat-estado">@if (tem) { <of-icone nome="check" /> No painel } @else { <of-icone nome="mais" /> Adicionar }</span>
+            </button>
+          }
+        }
+      }
+    </div>
+  }
+</of-painel>
+
+<of-painel rotulo="Rastreabilidade" [aberto]="!!rastro()" [estreito]="true" (fechado)="rastro.set(null)">
+  @if (rastro(); as l) {
+    <header class="pnl-rs-topo">
+      <span class="codigo">{{ numeroSc(l.numero) }}</span>
+      <h2>{{ l.titulo }}</h2>
+      <p>{{ l.filial }} · {{ l.departamento }} · {{ l.solicitante }}</p>
+      <div class="pnl-rs-acoes">
+        <button type="button" class="btn" (click)="abrirSolicitacao(l.id)"><of-icone nome="caixa" /> Abrir solicitação</button>
+        @if (l.idOrdem) { <button type="button" class="btn" (click)="abrirOrdem(l.idOrdem)"><of-icone nome="arquivo" /> Abrir {{ numeroOc(l.numeroOrdem!) }}</button> }
+      </div>
+    </header>
+    <dl class="pnl-rs-dados">
+      <div><dt>Etapa</dt><dd>{{ etapa(l) }}</dd></div>
+      <div><dt>Valor</dt><dd class="num">{{ moeda(l.valorOrdem ?? l.valorEscolhido) }}</dd></div>
+      <div><dt>Fornecedor</dt><dd>{{ l.fornecedor ?? '—' }}</dd></div>
+      <div><dt>Comprador</dt><dd>{{ l.comprador ?? '—' }}</dd></div>
+      @if (l.situacaoOrdem) { <div><dt>Situação da OC</dt><dd>{{ situacaoOc(l) }}</dd></div> }
+      @if (l.mediaPropostas && l.valorEscolhido && l.quantidadePropostas > 1) { <div><dt>Economia</dt><dd class="num">{{ moeda(l.mediaPropostas - l.valorEscolhido) }}</dd></div> }
+    </dl>
+    <ol class="pnl-rs-linha">
+      @for (p of passosRastro(); track p.rotulo) {
+        <li [class.pnl-rs-feito]="!!p.quando">
+          <span class="pnl-rs-ponto" aria-hidden="true">@if (p.quando) { <of-icone nome="check" /> }</span>
+          <div>
+            <b>{{ p.rotulo }}</b>
+            @if (p.quando) {
+              <small>{{ data(p.quando) }}@if (p.quem) { · {{ p.quem }} }</small>
+              @if (p.desde !== null) { <em class="num">+{{ duracao(p.desde) }}</em> }
+            } @else {
+              <small>Ainda não aconteceu</small>
+            }
+          </div>
+        </li>
+      }
+    </ol>
+  }
+</of-painel>
+
+@if (nomeando(); as n) {
+  <of-dialogo [titulo]="n.modo === 'nova' ? 'Salvar como nova visão' : 'Renomear visão'" [aberto]="true" (fechado)="nomeando.set(null)">
+    <p class="pnl-dlg-texto">@if (n.modo === 'nova') { Os modelos não mudam. Sua versão fica salva só para você e aparece em “Minhas visões”. }</p>
+    <label class="campo">
+      <span>Nome da visão</span>
+      <input #nomeVisao maxlength="40" [value]="n.nome" (input)="nomeando.set({ modo: n.modo, nome: nomeVisao.value })" (keydown.enter)="confirmarNome()" />
+    </label>
+    <div rodape class="pnl-dlg-rodape">
+      <button type="button" class="btn" (click)="nomeando.set(null)">Cancelar</button>
+      <button type="button" class="btn btn-primario" [disabled]="!n.nome.trim()" (click)="confirmarNome()"><of-icone nome="check" /> {{ n.modo === 'nova' ? 'Criar e personalizar' : 'Salvar nome' }}</button>
+    </div>
+  </of-dialogo>
+}

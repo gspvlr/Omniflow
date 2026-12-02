@@ -18,6 +18,7 @@ public class FilialDto
     public string? Cidade { get; init; }
     public string? Uf { get; init; }
     public string? InstrucoesEntrega { get; init; }
+    public decimal? OrcamentoMensal { get; init; }
     public bool Ativo { get; init; }
     public DateTime DataCriacao { get; init; }
 }
@@ -37,4 +38,5 @@ public record FilialDadosInput(
     string? Bairro,
     string? Cidade,
     string? Uf,
-    string? InstrucoesEntrega);
+    string? InstrucoesEntrega,
+    decimal? OrcamentoMensal = null);

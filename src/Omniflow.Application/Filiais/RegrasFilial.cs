@@ -60,5 +60,6 @@ public class FilialDadosValidator : AbstractValidator<FilialDadosInput>
         RuleFor(x => x.Cidade).MaximumLength(80);
         RuleFor(x => x.Uf).Must(Enderecos.UfValida).WithMessage("UF inválida.");
         RuleFor(x => x.InstrucoesEntrega).MaximumLength(250);
+        RuleFor(x => x.OrcamentoMensal).GreaterThanOrEqualTo(0).WithMessage("O orçamento mensal não pode ser negativo.");
     }
 }

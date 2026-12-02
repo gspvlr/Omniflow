@@ -12,7 +12,7 @@ public class FiliaisRepository(NpgsqlDataSource dataSource) : IFiliaisRepository
 
     private const string SqlSelect = """
         SELECT id, nome, razao_social, cnpj, email_nf, endereco, inscricao_estadual, telefone, cep, logradouro, numero,
-               complemento, bairro, cidade, uf, instrucoes_entrega, ativo, data_criacao
+               complemento, bairro, cidade, uf, instrucoes_entrega, orcamento_mensal, ativo, data_criacao
           FROM ger_filial
         """;
 
@@ -42,9 +42,9 @@ public class FiliaisRepository(NpgsqlDataSource dataSource) : IFiliaisRepository
 
         var id = await conexao.ExecuteScalarAsync<long>("""
             INSERT INTO ger_filial (nome, razao_social, cnpj, email_nf, endereco, inscricao_estadual, telefone, cep, logradouro,
-                                    numero, complemento, bairro, cidade, uf, instrucoes_entrega)
+                                    numero, complemento, bairro, cidade, uf, instrucoes_entrega, orcamento_mensal)
             VALUES (@Nome, @RazaoSocial, @Cnpj, @EmailNf, @Endereco, @InscricaoEstadual, @Telefone, @Cep, @Logradouro,
-                    @Numero, @Complemento, @Bairro, @Cidade, @Uf, @InstrucoesEntrega)
+                    @Numero, @Complemento, @Bairro, @Cidade, @Uf, @InstrucoesEntrega, @OrcamentoMensal)
             RETURNING id
             """, dados, transacao);
 
@@ -66,7 +66,7 @@ public class FiliaisRepository(NpgsqlDataSource dataSource) : IFiliaisRepository
                SET nome = @Nome, razao_social = @RazaoSocial, cnpj = @Cnpj, email_nf = @EmailNf, endereco = @Endereco,
                    inscricao_estadual = @InscricaoEstadual, telefone = @Telefone, cep = @Cep, logradouro = @Logradouro,
                    numero = @Numero, complemento = @Complemento, bairro = @Bairro, cidade = @Cidade, uf = @Uf,
-                   instrucoes_entrega = @InstrucoesEntrega
+                   instrucoes_entrega = @InstrucoesEntrega, orcamento_mensal = @OrcamentoMensal
              WHERE id = @id
             """, parametros, transacao);
 

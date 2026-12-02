@@ -27,6 +27,7 @@ public class SolicitacaoDadosValidator : AbstractValidator<SolicitacaoDadosInput
             item.RuleFor(i => i.Especificacao).MaximumLength(2000);
             item.RuleFor(i => i.Quantidade).GreaterThan(0);
             item.RuleFor(i => i.Unidade).NotEmpty().MaximumLength(10);
+            item.RuleFor(i => i.IdCategoria).InclusiveBetween(1, 99).When(i => i.IdCategoria is not null).WithMessage("Categoria inválida.");
             item.RuleFor(i => i.Link).MaximumLength(500)
                 .Must(l => string.IsNullOrWhiteSpace(l) || (Uri.TryCreate(l.Trim(), UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps)))
                 .WithMessage("O link precisa começar com http:// ou https://.");

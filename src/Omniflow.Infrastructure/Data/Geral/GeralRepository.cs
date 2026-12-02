@@ -54,6 +54,12 @@ public class GeralRepository(NpgsqlDataSource dataSource) : IGeralRepository
         return await conexao.QueryAsync<DepartamentoOpcaoDto>("SELECT id, nome, centro_custo FROM ger_departamento WHERE ativo ORDER BY nome");
     }
 
+    public async Task<IEnumerable<OpcaoDto>> ListarCategoriasAsync()
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        return await conexao.QueryAsync<OpcaoDto>("SELECT id, nome FROM cmp_categoria WHERE ativo ORDER BY ordem, nome");
+    }
+
     public async Task<IEnumerable<UsuarioOpcaoDto>> ListarUsuariosAsync()
     {
         await using var conexao = await dataSource.OpenConnectionAsync();

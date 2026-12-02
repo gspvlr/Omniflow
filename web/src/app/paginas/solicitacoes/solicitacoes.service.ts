@@ -95,4 +95,8 @@ export class SolicitacoesService {
   departamentos(): Promise<Opcao[]> {
     return firstValueFrom(this.http.get<Opcao[]>(`${API}/geral/departamentos`));
   }
+
+  categorias(): Promise<Opcao[]> {
+    return firstValueFrom(this.http.get<Opcao[]>(`${API}/geral/categorias`));
+  }
 }

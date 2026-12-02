@@ -14,7 +14,8 @@ import { Icone, iconeModulo, NomeIcone } from '../../shared/icone';
 import { Painel } from '../../shared/painel';
 import { numeroOc, numeroSc, SeloSituacao, situacoesOrdem, situacoesSolicitacao } from '../../shared/situacoes';
 import { prazoDe } from '../solicitacoes/apresentacao';
-import { Bloco, encaixar, limitar, linhasDe, PADRAO, PORCHAVE, resolver, validar, Widget, WIDGETS } from './catalogo';
+import { Bloco, encaixar, GradeBlocos, linhasDe, resolver, validar } from '../../shared/grade-blocos';
+import { PADRAO, PORCHAVE, Widget, WIDGETS } from './catalogo';
 import { TarefaDialogo } from './tarefa-dialogo';
 import { Tarefas } from './tarefas';
 import { atrasada, diaDe, diaDoPrazo, Tarefa, TarefasService, TIPO } from './tarefas.service';
@@ -69,8 +70,6 @@ const CHAVE = 'inicio.v1';
 const ABERTAS = ['C', 'Q', 'S', 'E', 'A'];
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const DIA = 86400000;
-const CURVA = 'cubic-bezier(.32, .32, .2, 1)';
-const limite = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 function iso(data: Date): string {
   return data.toLocaleDateString('sv-SE');
@@ -108,18 +107,17 @@ export class Inicio implements OnInit {
   protected readonly info = (chave: string) => PORCHAVE.get(chave)!;
   private readonly iconesPorModulo = computed(() => new Map(this.auth.menu().flatMap(g => g.itens).map(i => [i.idModulo, i.icone])));
 
-  protected readonly layout = signal<Bloco[]>(PADRAO);
+  protected readonly grade = new GradeBlocos(this.app, { grade: '.ini-grade', bloco: '.ini-bloco', ignorar: '.ini-bloco-menu' }, b => this.preferencias.gravar(CHAVE, b), PADRAO);
+  protected readonly layout = this.grade.layout;
   protected readonly linhas = computed(() => Math.max(3, linhasDe(this.layout())));
-  private historico: Bloco[][] = [];
-  protected readonly podeDesfazer = signal(false);
+  protected readonly podeDesfazer = this.grade.podeDesfazer;
   protected readonly escopo = signal<'minhas' | 'todas'>('todas');
   protected readonly catalogoAberto = signal(false);
   protected readonly atalhosAbertos = signal(false);
   protected readonly menuAberto = signal(false);
   protected readonly menuBloco = signal<string | null>(null);
-  protected readonly arrastando = signal<string | null>(null);
-  protected readonly redimensionando = signal<string | null>(null);
-  private ocupado = false;
+  protected readonly arrastando = this.grade.arrastando;
+  protected readonly redimensionando = this.grade.redimensionando;
   protected readonly aba = signal<'hoje' | 'tarefas'>(this.rota.snapshot.queryParamMap.get('aba') === 'tarefas' ? 'tarefas' : 'hoje');
   private readonly abaTarefas = viewChild(Tarefas);
   protected readonly analise = signal<Analise | null>(null);
@@ -312,7 +310,7 @@ export class Inicio implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.preferencias.lerJson<Bloco[]>(CHAVE).then(salvo => {
-      const layout = validar(salvo);
+      const layout = validar(salvo, c => PORCHAVE.get(c));
       if (layout) this.layout.set(layout);
     });
     this.favoritos.carregar().catch(() => {});
@@ -454,76 +452,12 @@ export class Inicio implements OnInit {
     this.avisos.info(`“${this.info(chave).titulo}” saiu do painel`, { rotulo: 'Desfazer', executar: () => this.desfazer() });
   }
 
-  private medir(el: HTMLElement, b: Bloco) {
-    const grade = el.parentElement!;
-    const vao = parseFloat(getComputedStyle(grade).columnGap) || 0;
-    const caixa = el.getBoundingClientRect();
-    return { grade, vao, caixa, linha: (caixa.height - (b.altura - 1) * vao) / b.altura, coluna: (caixa.width - (b.largura - 1) * vao) / b.largura };
-  }
-
-  private acompanhar(mover: (e: PointerEvent) => void, fim: () => void): void {
-    this.ocupado = true;
-    const encerrar = () => {
-      removeEventListener('pointermove', mover);
-      removeEventListener('pointerup', encerrar);
-      removeEventListener('pointercancel', encerrar);
-      this.ocupado = false;
-      fim();
-    };
-    addEventListener('pointermove', mover);
-    addEventListener('pointerup', encerrar);
-    addEventListener('pointercancel', encerrar);
-  }
-
   protected iniciarRedim(evento: PointerEvent, b: Bloco, modo: 'x' | 'y' | 'xy'): void {
-    if (evento.button !== 0 || this.ocupado) return;
-    evento.preventDefault();
-    const el = (evento.currentTarget as HTMLElement).closest<HTMLElement>('.ini-bloco')!;
-    const { grade, vao, caixa, linha, coluna } = this.medir(el, b);
-    const passoX = coluna + vao;
-    const passoY = linha + vao;
-    const maximo = 12 - b.x;
-    const base = this.layout();
-    const x0 = evento.clientX;
-    const y0 = evento.clientY;
-    grade.style.setProperty('--linha', `${linha}px`);
-    this.historico.push(this.layout());
-    this.podeDesfazer.set(true);
-    this.redimensionando.set(b.chave);
-    const previa = (largura: number, altura: number) => {
-      el.style.setProperty('--gw', `${largura * passoX - vao}px`);
-      el.style.setProperty('--gh', `${altura * passoY - vao}px`);
-    };
-    previa(b.largura, b.altura);
-    this.acompanhar(e => {
-      const w = modo === 'y' ? caixa.width : limite(caixa.width + e.clientX - x0, 2 * passoX - vao, maximo * passoX - vao);
-      const h = modo === 'x' ? caixa.height : limite(caixa.height + e.clientY - y0, linha, 6 * passoY - vao);
-      el.style.width = `${w}px`;
-      el.style.height = `${h}px`;
-      const novo = limitar((w + vao) / passoX, (h + vao) / passoY);
-      const atual = this.layout().find(x => x.chave === b.chave)!;
-      if (atual.largura === novo.largura && atual.altura === novo.altura) return;
-      previa(novo.largura, novo.altura);
-      this.animar(() => this.layout.set(resolver(base, { ...b, ...novo })), b.chave);
-    }, () => {
-      this.animar(() => {
-        el.style.width = el.style.height = '';
-        el.style.removeProperty('--gw');
-        el.style.removeProperty('--gh');
-        grade.style.removeProperty('--linha');
-        this.redimensionando.set(null);
-      });
-      this.preferencias.gravar(CHAVE, this.layout());
-    });
+    this.grade.iniciarRedim(evento, b, modo);
   }
+
   protected redimTeclado(evento: KeyboardEvent, b: Bloco): void {
-    const dx = evento.key === 'ArrowRight' ? 1 : evento.key === 'ArrowLeft' ? -1 : 0;
-    const dy = evento.key === 'ArrowDown' ? 1 : evento.key === 'ArrowUp' ? -1 : 0;
-    if (!dx && !dy) return;
-    evento.preventDefault();
-    const novo = limitar(Math.min(12 - b.x, b.largura + dx), b.altura + dy);
-    if (novo.largura === b.largura && novo.altura === b.altura) return;
-    this.mudar(resolver(this.layout(), { ...b, ...novo }));
+    this.grade.redimTeclado(evento, b);
   }
 
   protected restaurar(): void {
@@ -534,102 +468,18 @@ export class Inicio implements OnInit {
 
   protected desfazer(): void {
     this.menuAberto.set(false);
-    const anterior = this.historico.pop();
-    this.podeDesfazer.set(this.historico.length > 0);
-    if (!anterior) return;
-    this.animar(() => this.layout.set(anterior));
-    this.preferencias.gravar(CHAVE, anterior);
+    this.grade.desfazer();
   }
 
   protected iniciarArrasto(evento: PointerEvent, b: Bloco): void {
-    if (evento.button !== 0 || this.ocupado || (evento.target as HTMLElement).closest('.ini-bloco-menu')) return;
-    const chave = b.chave;
-    const el = (evento.currentTarget as HTMLElement).closest<HTMLElement>('.ini-bloco')!;
-    const x0 = evento.clientX;
-    const y0 = evento.clientY;
-    let ativo = false;
-    let offX = 0;
-    let offY = 0;
-    let dx = 0;
-    let dy = 0;
-    let passoX = 0;
-    let passoY = 0;
-    let grade = el.parentElement!;
-    const base = this.layout();
-    const seguir = (e: PointerEvent) => {
-      const c = el.getBoundingClientRect();
-      dx = e.clientX - offX - (c.left - dx);
-      dy = e.clientY - offY - (c.top - dy);
-      el.style.setProperty('--dx', `${dx}px`);
-      el.style.setProperty('--dy', `${dy}px`);
-    };
-    this.acompanhar(e => {
-      if (!ativo) {
-        if (Math.hypot(e.clientX - x0, e.clientY - y0) < 5) return;
-        ativo = true;
-        const { vao, caixa, linha, coluna } = this.medir(el, b);
-        passoX = coluna + vao;
-        passoY = linha + vao;
-        offX = x0 - caixa.left;
-        offY = y0 - caixa.top;
-        grade.style.setProperty('--linha', `${linha}px`);
-        this.historico.push(this.layout());
-        this.podeDesfazer.set(true);
-        this.arrastando.set(chave);
-        this.app.tick();
-      }
-      seguir(e);
-      const area = grade.getBoundingClientRect();
-      const x = limite(Math.round((e.clientX - offX - area.left) / passoX), 0, 12 - b.largura);
-      const y = Math.max(0, Math.round((e.clientY - offY - area.top + grade.scrollTop) / passoY));
-      const novo = resolver(base, { ...b, x, y });
-      if (JSON.stringify(novo) === JSON.stringify(this.layout())) return;
-      this.animar(() => this.layout.set(novo), chave);
-      seguir(e);
-    }, () => {
-      if (!ativo) return;
-      this.animar(() => {
-        el.style.removeProperty('--dx');
-        el.style.removeProperty('--dy');
-        grade.style.removeProperty('--linha');
-        this.arrastando.set(null);
-      });
-      this.preferencias.gravar(CHAVE, this.layout());
-    });
+    this.grade.iniciarArrasto(evento, b);
   }
+
   protected moverTeclado(evento: KeyboardEvent, b: Bloco): void {
-    const dx = evento.key === 'ArrowRight' ? 1 : evento.key === 'ArrowLeft' ? -1 : 0;
-    const dy = evento.key === 'ArrowDown' ? 1 : evento.key === 'ArrowUp' ? -1 : 0;
-    if (!dx && !dy) return;
-    evento.preventDefault();
-    this.mudar(resolver(this.layout(), { ...b, x: limite(b.x + dx, 0, 12 - b.largura), y: Math.max(0, b.y + dy) }));
+    this.grade.moverTeclado(evento, b);
   }
 
   private mudar(novo: Bloco[]): void {
-    this.historico.push(this.layout());
-    if (this.historico.length > 30) this.historico.shift();
-    this.podeDesfazer.set(true);
-    this.animar(() => this.layout.set(novo));
-    this.preferencias.gravar(CHAVE, novo);
-  }
-
-  private animar(aplicar: () => void, fora?: string): void {
-    const blocos = () => [...document.querySelectorAll<HTMLElement>('.ini-grade > [data-bloco]')].filter(e => e.dataset['bloco'] !== fora);
-    const parado = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('sem-animacao');
-    const antes = new Map(parado ? [] : blocos().map(e => [e.dataset['bloco']!, e.getBoundingClientRect()]));
-    aplicar();
-    this.app.tick();
-    if (parado) return;
-    for (const e of blocos()) {
-      const a = antes.get(e.dataset['bloco']!);
-      if (!a) continue;
-      e.getAnimations().forEach(x => x.cancel());
-      const d = e.getBoundingClientRect();
-      if (Math.abs(a.left - d.left) < 1 && Math.abs(a.top - d.top) < 1 && Math.abs(a.width - d.width) < 1 && Math.abs(a.height - d.height) < 1) continue;
-      e.animate([
-        { translate: `${a.left - d.left}px ${a.top - d.top}px`, width: `${a.width}px`, height: `${a.height}px` },
-        { translate: '0 0', width: `${d.width}px`, height: `${d.height}px` },
-      ], { duration: 340, easing: CURVA });
-    }
+    this.grade.mudar(novo);
   }
 }

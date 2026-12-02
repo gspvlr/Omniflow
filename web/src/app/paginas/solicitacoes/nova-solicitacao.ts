@@ -30,6 +30,7 @@ export class NovaSolicitacao implements OnInit {
 
   protected readonly prioridades = prioridades;
   protected readonly departamentos = signal<(Opcao & { centroCusto?: string | null })[]>([]);
+  protected readonly categorias = signal<Opcao[]>([]);
   protected readonly centros = computed(() => [...new Set(this.departamentos().map(d => d.centroCusto).filter((c): c is string => !!c))].sort());
   protected readonly filiais = computed(() => this.auth.filiaisDoModulo(MODULO_SOLICITACOES));
   protected readonly salvando = signal(false);
@@ -67,6 +68,7 @@ export class NovaSolicitacao implements OnInit {
   async ngOnInit(): Promise<void> {
     const usuario = this.auth.usuario();
     const filial = this.filiais().find(f => f.id === usuario?.idFilial) ?? this.filiais()[0];
+    this.servico.categorias().then(c => this.categorias.set(c)).catch(() => {});
     this.departamentos.set(await this.servico.departamentos().catch(() => []));
     this.form.controls.idDepartamento.valueChanges.subscribe(id => this.sugerirCentro(id));
     this.form.patchValue({ idDepartamento: usuario?.idDepartamento ?? 0, idFilial: filial?.id ?? 0 });
@@ -190,6 +192,7 @@ export class NovaSolicitacao implements OnInit {
       return this.itens.controls.flatMap((item, i) => [
         !String(item.get('descricao')?.value ?? '').trim() ? `Descrição do item ${i + 1}` : '',
         !(Number(item.get('quantidade')?.value) > 0) ? `Quantidade do item ${i + 1}` : '',
+        !Number(item.get('idCategoria')?.value) ? `Categoria do item ${i + 1}` : '',
       ]).filter(Boolean);
     }
     return [];
@@ -213,6 +216,7 @@ export class NovaSolicitacao implements OnInit {
       imagem: [''],
       quantidade: [1, [Validators.required, Validators.min(0.0001)]],
       unidade: ['UN', [Validators.required, Validators.maxLength(10)]],
+      idCategoria: [0, [Validators.min(1)]],
     });
   }
 

@@ -31,9 +31,9 @@
 .asl-lado .asl-secao .campo:has(textarea) { flex: 1; }
 .asl-lado .asl-secao textarea { flex: 1; }
 
-.asl-itens-cab { display: grid; grid-template-columns: 28px minmax(0, 1fr) 96px 80px 36px; gap: 10px; padding: 0 12px; font-size: 12px; font-weight: 500; color: var(--tinta-2); }
+.asl-itens-cab { display: grid; grid-template-columns: 28px minmax(0, 1fr) 88px 72px 190px 36px; gap: 10px; padding: 0 12px; font-size: 12px; font-weight: 500; color: var(--tinta-2); }
 .asl-item { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 12px; background: var(--neutro-fundo); }
-.asl-item-linha { display: grid; grid-template-columns: 28px minmax(0, 1fr) 96px 80px 36px; gap: 10px; align-items: center; }
+.asl-item-linha { display: grid; grid-template-columns: 28px minmax(0, 1fr) 88px 72px 190px 36px; gap: 10px; align-items: center; }
 .asl-item-n { align-self: center; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; background: var(--superficie-solida); font-size: 12.5px; color: var(--tinta-2); }
 .asl-item-extras { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-left: 38px; }
 .asl-extra { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px dashed var(--borda-forte); border-radius: 999px; background: transparent; color: var(--tinta-2); font: inherit; font-size: 12.5px; cursor: pointer; transition: border-color var(--t-2) var(--curva), color var(--t-2) var(--curva); }
@@ -70,6 +70,7 @@
   .asl-txt { display: none; }
   .asl-itens-cab { display: none; }
   .asl-item-linha { grid-template-columns: 26px minmax(0, 1fr) 72px 60px 36px; gap: 6px; }
+  .asl-item-cat { grid-column: 2 / 5; grid-row: 2; }
   .asl-item-extras, .asl-item-campo { padding-left: 0; }
   .asl-passo { width: 100%; }
 }

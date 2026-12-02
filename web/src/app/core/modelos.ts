@@ -104,6 +104,8 @@ export interface SolicitacaoItem {
   unidade: string;
   link?: string | null;
   imagem?: string | null;
+  idCategoria?: number | null;
+  categoria?: string | null;
 }
 
 export interface Solicitacao extends SolicitacaoResumo {
@@ -295,6 +297,7 @@ export interface FilialDados extends Endereco {
   emailNf: string | null;
   endereco: string | null;
   instrucoesEntrega: string | null;
+  orcamentoMensal?: number | null;
 }
 
 export interface Filial extends FilialDados {
