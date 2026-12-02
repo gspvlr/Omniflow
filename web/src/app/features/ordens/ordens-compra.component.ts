@@ -11,7 +11,8 @@ import { Location } from '@angular/common';
 import { AvisosService } from '../../core/avisos';
 import { Cabecalho } from '../../shared/cabecalho';
 import { Exportacao, Exportar } from '../../shared/exportar';
-import { contem, FiltroBusca } from '../../shared/filtros/filtros';
+import { FiltroColuna, Ordem } from '../../shared/filtros/filtro-coluna';
+import { contem, FiltroBusca, OpcaoFiltro } from '../../shared/filtros/filtros';
 import { formatarMoeda } from '../../shared/formatos';
 import { Icone } from '../../shared/icone';
 import { Aba, Abas, LinhasQueCabem, pagina, Paginacao, tamanhoPagina } from '../../shared/lista';
@@ -44,7 +45,7 @@ const selos: Record<TomSituacaoOrdem, string> = {
 @Component({
   selector: 'of-ordens-compra',
   standalone: true,
-  imports: [Cabecalho, Abas, Paginacao, LinhasQueCabem, FiltroBusca, ComprovanteOrdem, Icone, Exportar],
+  imports: [Cabecalho, Abas, Paginacao, LinhasQueCabem, FiltroBusca, ComprovanteOrdem, Icone, Exportar, FiltroColuna],
   templateUrl: './ordens-compra.component.html',
   styleUrl: './ordens-compra.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,12 +68,42 @@ export class OrdensCompraComponent implements OnInit {
   protected readonly idSelecionado = signal<number>(0);
 
 
+  protected readonly porFornecedor = signal<string[]>([]);
+  protected readonly porFilial = signal<string[]>([]);
+  protected readonly porSituacao = signal<string[]>([]);
+  protected readonly ordem = signal<Ordem>(null);
+  private readonly opcoesDe = (valor: (o: OrdemCompraDetalhe) => string) =>
+    computed<OpcaoFiltro[]>(() => [...new Set(this.ordens().map(valor))].sort((a, b) => a.localeCompare(b, 'pt-BR')).map(v => ({ id: v, texto: v })));
+  protected readonly opcoesFornecedor = this.opcoesDe(o => o.fornecedor);
+  protected readonly opcoesFilial = this.opcoesDe(o => o.filial);
+  protected readonly opcoesSituacao = this.opcoesDe(o => o.statusRotulo);
+  protected readonly temFiltroColuna = computed(() => this.porFornecedor().length + this.porFilial().length + this.porSituacao().length > 0);
+
   private readonly base = computed(() => {
     const termo = this.busca().trim();
-    if (!termo) return this.ordens();
-    return this.ordens().filter(o =>
-      contem(o.codigo, termo) || contem(o.fornecedor, termo) || contem(o.codigoSolicitacao, termo) || contem(o.filial, termo));
+    const [f, fi, s] = [this.porFornecedor(), this.porFilial(), this.porSituacao()];
+    const lista = this.ordens().filter(o =>
+      (!termo || contem(o.codigo, termo) || contem(o.fornecedor, termo) || contem(o.codigoSolicitacao, termo) || contem(o.filial, termo)) &&
+      (!f.length || f.includes(o.fornecedor)) && (!fi.length || fi.includes(o.filial)) && (!s.length || s.includes(o.statusRotulo)));
+    const ordem = this.ordem();
+    if (!ordem) return lista;
+    const chave: Record<string, (o: OrdemCompraDetalhe) => string | number> = {
+      numero: o => o.id, fornecedor: o => o.fornecedor, filial: o => o.filial, total: o => this.totalDe(o), situacao: o => o.statusRotulo,
+    };
+    const valor = chave[ordem.coluna];
+    const sinal = ordem.direcao === 'asc' ? 1 : -1;
+    return [...lista].sort((a, b) => {
+      const [x, y] = [valor(a), valor(b)];
+      return sinal * (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'pt-BR'));
+    });
   });
+
+  protected limparColunas(): void {
+    this.porFornecedor.set([]);
+    this.porFilial.set([]);
+    this.porSituacao.set([]);
+    this.ordem.set(null);
+  }
 
   protected readonly abas = computed<Aba[]>(() =>
     visoes.map(v => ({ id: v.id, rotulo: v.rotulo, destaque: v.destaque, quantidade: this.base().filter(v.filtro).length })));

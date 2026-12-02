@@ -102,6 +102,10 @@ export interface OrdemCompleta extends OrdemDetalheApi {
   filialRazaoSocial: string | null;
   filialCnpj: string | null;
   filialEndereco: string | null;
+  filialIe: string | null;
+  filialCidade: string | null;
+  filialUf: string | null;
+  centroCusto: string | null;
   solicitante: string | null;
   aprovadoPor: string | null;
   dataAprovacao: string | null;

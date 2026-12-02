@@ -16,11 +16,11 @@ export interface Exportacao {
 
 type Formato = 'csv' | 'xlsx' | 'pdf';
 
-const ACAO: [number, number, number] = [43, 107, 120];
-const TINTA: [number, number, number] = [42, 47, 51];
-const TINTA_2: [number, number, number] = [93, 102, 110];
-const BORDA: [number, number, number] = [236, 236, 237];
-const CIANO = '#55D8F2';
+export const ACAO: [number, number, number] = [43, 107, 120];
+export const TINTA: [number, number, number] = [42, 47, 51];
+export const TINTA_2: [number, number, number] = [93, 102, 110];
+export const BORDA: [number, number, number] = [236, 236, 237];
+export const CIANO = '#55D8F2';
 
 function nomeArquivo(nome: string, extensao: string): string {
   return `${nome}-${new Date().toLocaleDateString('sv-SE')}.${extensao}`;
@@ -38,7 +38,7 @@ function rodapeTexto(dados: Exportacao, usuario: string): string {
   return `Gerado em ${geradoEm()}${usuario ? ' por ' + usuario : ''} · ${dados.linhas.length} ${dados.linhas.length === 1 ? 'registro' : 'registros'}`;
 }
 
-async function carregarSimbolo(): Promise<string | null> {
+export async function carregarSimbolo(): Promise<string | null> {
   try {
     const blob = await (await fetch('simbolo.png')).blob();
     return await new Promise(resolve => {

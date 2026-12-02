@@ -10,6 +10,7 @@
 
     <div class="ocp-filtros">
       <of-filtro-busca placeholder="Buscar número, fornecedor, solicitação ou filial" [valor]="busca()" (valorChange)="busca.set($event); pagina.set(1)" />
+      @if (temFiltroColuna() || ordem()) { <button type="button" class="btn btn-fantasma" (click)="limparColunas()">Limpar filtros das colunas</button> }
     </div>
 
     <div class="ocp-lista" (ofLinhasQueCabem)="linhasAuto.set($event)">
@@ -25,17 +26,18 @@
         <div class="ocp-vazio">
           <span class="ocp-vazio-icone"><of-icone nome="caixa" /></span>
           <strong>Nenhuma ordem nesta visão</strong>
-          <span>Troque a aba ou ajuste a busca.</span>
+          <span>Troque a aba, ajuste a busca ou os filtros das colunas.</span>
+          @if (temFiltroColuna()) { <button type="button" class="btn" (click)="limparColunas()">Limpar filtros das colunas</button> }
         </div>
       } @else {
         <table class="ocp-tabela">
           <thead>
             <tr>
-              <th class="ocp-c-numero">Número</th>
-              <th>Fornecedor</th>
-              <th class="ocp-opcional">Filial</th>
-              <th class="ocp-c-total">Total</th>
-              <th class="ocp-c-situacao">Situação</th>
+              <th class="ocp-c-numero"><of-filtro-coluna coluna="numero" rotulo="Número" [numerico]="true" [(ordem)]="ordem" /></th>
+              <th><of-filtro-coluna coluna="fornecedor" rotulo="Fornecedor" [opcoes]="opcoesFornecedor()" [(marcados)]="porFornecedor" [(ordem)]="ordem" /></th>
+              <th class="ocp-opcional"><of-filtro-coluna coluna="filial" rotulo="Filial" [opcoes]="opcoesFilial()" [(marcados)]="porFilial" [(ordem)]="ordem" /></th>
+              <th class="ocp-c-total"><of-filtro-coluna coluna="total" rotulo="Total" [numerico]="true" [(ordem)]="ordem" /></th>
+              <th class="ocp-c-situacao"><of-filtro-coluna coluna="situacao" rotulo="Situação" [opcoes]="opcoesSituacao()" [(marcados)]="porSituacao" [(ordem)]="ordem" /></th>
             </tr>
           </thead>
           <tbody>

@@ -22,6 +22,7 @@ public class OrdensRepository(NpgsqlDataSource dataSource) : IOrdensRepository
                o.motivo_cancelamento, o.data_recebimento, ur.nome AS recebido_por,
                fo.razao_social AS razao_social_fornecedor, fo.documento AS documento_fornecedor, fo.telefone AS telefone_fornecedor,
                f.razao_social AS filial_razao_social, f.cnpj AS filial_cnpj, f.endereco AS filial_endereco,
+               f.inscricao_estadual AS filial_ie, f.cidade AS filial_cidade, f.uf AS filial_uf, s.centro_custo,
                us.nome AS solicitante,
                CASE WHEN rv.situacao = 'A' THEN rv.decidido_por ELSE ap.nome END AS aprovado_por,
                CASE WHEN rv.situacao = 'A' THEN rv.data_decisao ELSE ap.data_decisao END AS data_aprovacao,

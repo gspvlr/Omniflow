@@ -33,6 +33,10 @@ public class OrdemDto : OrdemResumoDto
     public string? FilialRazaoSocial { get; init; }
     public string? FilialCnpj { get; init; }
     public string? FilialEndereco { get; init; }
+    public string? FilialIe { get; init; }
+    public string? FilialCidade { get; init; }
+    public string? FilialUf { get; init; }
+    public string? CentroCusto { get; init; }
     public string? Solicitante { get; init; }
     public string? AprovadoPor { get; init; }
     public DateTime? DataAprovacao { get; init; }

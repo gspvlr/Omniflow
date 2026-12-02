@@ -5,10 +5,11 @@ import { AvisosService } from '../../core/avisos';
 import { CampoData } from '../../shared/campo-data';
 import { Carregando } from '../../shared/carregando';
 import { Dialogo } from '../../shared/dialogo';
-import { digitos, formatarCnpj, formatarDocumento, formatarMoeda, formatarTelefone, lerDecimal } from '../../shared/formatos';
+import { digitos, formatarCnpj, formatarDecimal, formatarDocumento, formatarMoeda, formatarTelefone, lerDecimal } from '../../shared/formatos';
 import { Icone, NomeIcone } from '../../shared/icone';
 import { numeroOc, numeroSc } from '../../shared/situacoes';
-import { imprimirOrdem } from './impressao-ordem';
+import { baixarOrdemPdf } from './impressao-ordem';
+import { CampoMoeda } from '../../shared/campo-moeda';
 import { EventoTempo, LinhaTempo } from '../../shared/linha-tempo';
 import { AprovadorElegivel, HistoricoOrdem, OrdemCompleta, OrdensService } from './ordens.service';
 
@@ -41,7 +42,7 @@ const acoesHistorico: Record<string, string> = {
 
 @Component({
   selector: 'of-comprovante-ordem',
-  imports: [Dialogo, Icone, Carregando, DatePipe, FormsModule, CampoData, LinhaTempo],
+  imports: [Dialogo, Icone, Carregando, DatePipe, FormsModule, CampoData, LinhaTempo, CampoMoeda],
   templateUrl: './comprovante-ordem.html',
   styleUrl: './comprovante-ordem.css',
 })
@@ -81,6 +82,32 @@ export class ComprovanteOrdem {
   protected readonly aberto = computed(() => this.ordemId() > 0);
   protected readonly codigo = computed(() => (this.ordem() ? numeroOc(this.ordem()!.numero) : ''));
   protected readonly faixa = computed(() => faixas[this.ordem()?.situacao ?? 'E'] ?? faixas['E']);
+  protected readonly dadosAbertos = signal(false);
+  protected readonly historicoAberto = signal(false);
+  protected readonly baixando = signal(false);
+  protected readonly baixadoEm = signal<Date | null>(null);
+  protected readonly formatarDecimal = formatarDecimal;
+  protected readonly acao = computed<{ tom: 'erro' | 'atencao'; titulo: string; texto: string; motivo?: string | null; rotuloMotivo?: string; quem?: string | null; rotuloQuem?: string; quando?: string | null } | null>(() => {
+    const o = this.ordem();
+    if (!o) return null;
+    if (o.situacao === 'N') return { tom: 'erro', titulo: 'Ação necessária: o fornecedor recusou', texto: 'Cancele esta OC e libere a solicitação para emitir com outro fornecedor.', motivo: o.respostaFornecedor, rotuloMotivo: 'Motivo informado pelo fornecedor', quem: o.fornecedor, rotuloQuem: 'Recusado por', quando: o.dataResposta };
+    if (o.situacao === 'D') return { tom: 'atencao', titulo: 'Ação necessária: confira a divergência', texto: 'O fornecedor mudou quantidade ou prazo de algum item. Confira na tabela e use "Aceitar divergência" para seguir.', quem: o.fornecedor, rotuloQuem: 'Respondido por', quando: o.dataResposta };
+    if (o.situacao === 'E' && o.revisaoSituacao === 'R') return { tom: 'erro', titulo: 'Revisão reprovada', texto: 'As condições anteriores foram mantidas. Use "Revisar" para ajustar e mandar de novo.', motivo: o.revisaoJustificativa, rotuloMotivo: 'Motivo informado pelo aprovador', quem: o.revisaoAprovador, rotuloQuem: 'Reprovado por' };
+    if (o.situacao === 'A' && o.revisaoMotivo) return { tom: 'atencao', titulo: 'Revisão em aprovação', texto: 'O envio ao fornecedor fica bloqueado até a decisão.', motivo: o.revisaoMotivo, rotuloMotivo: 'Motivo da revisão', quem: o.revisaoAprovador, rotuloQuem: 'Aguardando', quando: o.revisaoDataEnvio };
+    return null;
+  });
+  protected readonly textoFaixa = computed(() => {
+    const o = this.ordem();
+    if (!o) return '';
+    if (this.revisando()) return this.acimaDoAprovado() ? 'O novo total passa do aprovado. Ao enviar, a OC volta para aprovação.' : 'Até o valor aprovado, as alterações salvam direto.';
+    if (o.situacao === 'A' && o.revisaoAprovador) return `Aguardando a decisão de ${o.revisaoAprovador}. O envio ao fornecedor fica bloqueado até lá.`;
+    const quando = (iso: string | null) => (iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).replace(',', ' às') : '');
+    if (o.situacao === 'F' && o.dataEnvioFornecedor) return `Enviada ao fornecedor em ${quando(o.dataEnvioFornecedor)}. Aguardando a confirmação pelo link.`;
+    if (o.situacao === 'C' && o.dataResposta) return `Confirmada pelo fornecedor em ${quando(o.dataResposta)}. Falta registrar o recebimento.`;
+    if (o.situacao === 'R' && o.dataRecebimento) return `Entrega recebida em ${quando(o.dataRecebimento)}${o.recebidoPor ? ' por ' + o.recebidoPor : ''}. Compra concluída.`;
+    if (o.situacao === 'X' && o.motivoCancelamento) return `Motivo do cancelamento: ${o.motivoCancelamento}`;
+    return this.faixa().texto;
+  });
   protected readonly podeEnviar = computed(() => !this.revisando() && ['E', 'F'].includes(this.ordem()?.situacao ?? ''));
   protected readonly mostraResposta = computed(() => (this.ordem()?.itens ?? []).some(i => i.quantidadeConfirmada !== null));
   protected readonly totalEdicao = computed(() => {
@@ -105,6 +132,9 @@ export class ComprovanteOrdem {
         this.link.set(null);
         this.impresso.set(false);
         this.revisando.set(false);
+        this.dadosAbertos.set(false);
+        this.historicoAberto.set(false);
+        this.baixadoEm.set(null);
         if (id > 0) this.carregar(id);
         else this.ordem.set(null);
       });
@@ -127,6 +157,14 @@ export class ComprovanteOrdem {
     } catch (erro) {
       this.avisos.erro(erro);
     }
+  }
+
+  protected pagamento(o: OrdemCompleta): string {
+    return [o.formaPagamento, o.condicaoPagamento].filter(Boolean).join(' · ') || '—';
+  }
+
+  protected contato(o: OrdemCompleta): string {
+    return [o.contatoFornecedor, o.emailFornecedor, o.telefoneFornecedor ? formatarTelefone(o.telefoneFornecedor) : null].filter(Boolean).join(' · ') || '—';
   }
 
   protected acaoHistorico(acao: string): string {
@@ -153,11 +191,19 @@ export class ComprovanteOrdem {
     this.fechado.emit();
   }
 
-  protected imprimir(): void {
+  protected async baixarPdf(): Promise<void> {
     const o = this.ordem();
-    if (!o) return;
-    imprimirOrdem(o);
-    this.impresso.set(true);
+    if (!o || this.baixando()) return;
+    this.baixando.set(true);
+    try {
+      await baixarOrdemPdf(o);
+      this.impresso.set(true);
+      this.baixadoEm.set(new Date());
+    } catch (erro) {
+      this.avisos.erro(erro);
+    } finally {
+      this.baixando.set(false);
+    }
   }
 
   protected async enviarEmail(): Promise<void> {
@@ -242,8 +288,8 @@ export class ComprovanteOrdem {
       contatoFornecedor: o.contatoFornecedor ?? '',
       condicaoPagamento: o.condicaoPagamento ?? '',
       formaPagamento: o.formaPagamento ?? '',
-      frete: o.valorFrete ? String(o.valorFrete).replace('.', ',') : '',
-      desconto: o.valorDesconto ? String(o.valorDesconto).replace('.', ',') : '',
+      frete: o.valorFrete ? formatarDecimal(o.valorFrete) : '',
+      desconto: o.valorDesconto ? formatarDecimal(o.valorDesconto) : '',
       previsaoEntrega: o.previsaoEntrega?.slice(0, 10) ?? '',
       observacao: o.observacao ?? '',
       motivo: '',

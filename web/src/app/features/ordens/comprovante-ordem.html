@@ -19,7 +19,9 @@
         <button type="button" class="btn" [disabled]="ocupado() || !o.emailFornecedor" [attr.data-dica]="o.emailFornecedor ? 'Enviar por e-mail\n' + o.emailFornecedor : 'Sem e-mail\nInforme o e-mail em Revisar'" (click)="enviarEmail()"><of-icone nome="enviar" /> {{ o.situacao === 'F' ? 'Reenviar e-mail' : 'Enviar e-mail' }}</button>
         <button type="button" class="btn" [disabled]="ocupado() || !o.telefoneFornecedor" [attr.data-dica]="o.telefoneFornecedor ? 'Enviar pelo WhatsApp\n' + formatarTelefone(o.telefoneFornecedor) : 'Sem telefone\nCadastre o telefone do fornecedor'" (click)="enviarWhatsApp()"><of-icone nome="conversa" /> Enviar WhatsApp</button>
       }
-      @if (!revisando()) { <button type="button" class="btn" (click)="imprimir()"><of-icone nome="impressora" /> Imprimir</button> }
+      @if (!revisando()) {
+        <button type="button" class="btn" [disabled]="baixando()" (click)="baixarPdf()"><of-icone nome="baixar" /> {{ baixando() ? 'Gerando…' : baixadoEm() ? 'Baixado ' + (baixadoEm() | date: 'dd/MM HH:mm') : 'Baixar PDF' }}</button>
+      }
     }
   </ng-container>
 
@@ -30,47 +32,59 @@
     <div class="cpv">
       <section class="cpv-faixa">
         <div class="cpv-situacao">
-          @if (revisando()) {
-            <span class="cpv-icone cpv-acao" aria-hidden="true"><of-icone nome="editar" /></span>
-            <div>
-              <h3>Revisando a OC</h3>
-              <p>{{ acimaDoAprovado() ? 'O novo total passa do aprovado. Ao enviar, a OC volta para aprovação.' : 'Até o valor aprovado, as alterações salvam direto.' }}</p>
-            </div>
-          } @else {
-            <span class="cpv-icone" [class]="'cpv-icone cpv-' + faixa().tom" aria-hidden="true"><of-icone [nome]="faixa().icone" /></span>
-            <div>
-              <h3>{{ faixa().titulo }}</h3>
-              <p>{{ o.situacao === 'A' && o.revisaoAprovador ? 'Aguardando a decisão de ' + o.revisaoAprovador + '. O envio ao fornecedor fica bloqueado até lá.' : faixa().texto }}</p>
-            </div>
-          }
+          <span [class]="'cpv-icone cpv-' + (revisando() ? 'acao' : faixa().tom)" aria-hidden="true"><of-icone [nome]="revisando() ? 'editar' : faixa().icone" /></span>
+          <div>
+            <h3>{{ revisando() ? 'Revisando a OC' : faixa().titulo }}</h3>
+            <p>{{ textoFaixa() }}</p>
+          </div>
         </div>
         <dl class="cpv-destaques">
           <div>
             <dt>Fornecedor</dt>
             <dd>{{ o.razaoSocialFornecedor || o.fornecedor }}</dd>
-            @if (o.documentoFornecedor) { <small class="codigo">{{ formatarDocumento(o.documentoFornecedor) }}</small> }
           </div>
           <div>
             <dt>{{ revisando() ? 'Novo total' : 'Valor total' }}</dt>
             <dd class="cpv-valor num" [class.cpv-acima]="acimaDoAprovado()">{{ formatarMoeda(revisando() ? totalEdicao() : o.valorTotal) }}</dd>
-            @if (revisando() || o.situacao === 'A') {
+            @if (revisando() || o.valorAprovado !== o.valorTotal || o.situacao === 'A') {
               <small class="num">Aprovado: {{ formatarMoeda(o.situacao === 'A' ? (o.revisaoValorAnterior ?? o.valorAprovado) : o.valorAprovado) }}</small>
             }
           </div>
+          <div>
+            <dt>Aprovado por</dt>
+            <dd>{{ o.aprovadoPor || '—' }}</dd>
+            <small>{{ o.situacao === 'A' ? 'Revisão em aprovação' : 'Fluxo concluído' }}</small>
+          </div>
         </dl>
-        <p class="cpv-aberta">Emitida em <span class="num">{{ o.dataEmissao | date: 'dd/MM/yyyy' }}</span> por {{ o.comprador }} · Solicitação <span class="codigo">{{ numeroSc(o.numeroSolicitacao) }}</span> de {{ o.solicitante }}</p>
-        @if (o.situacao === 'N' && o.respostaFornecedor) { <p class="cpv-motivo"><b>Motivo da recusa:</b> {{ o.respostaFornecedor }}</p> }
-        @if (o.situacao === 'X' && o.motivoCancelamento) { <p class="cpv-motivo"><b>Motivo do cancelamento:</b> {{ o.motivoCancelamento }}</p> }
-        @if (!revisando() && o.situacao === 'A' && o.revisaoMotivo) { <p class="cpv-motivo"><b>Motivo da revisão:</b> {{ o.revisaoMotivo }}</p> }
-        @if (!revisando() && o.situacao === 'E' && o.revisaoSituacao === 'R') { <p class="cpv-motivo"><b>Última revisão reprovada:</b> {{ o.revisaoJustificativa }}. As condições anteriores foram mantidas.</p> }
+        <p class="cpv-aberta">Aberta em <span class="num">{{ o.dataEmissao | date: 'dd/MM/yyyy' }}</span> por {{ o.comprador }}.</p>
       </section>
+
+      @if (!revisando() && acao(); as a) {
+        <section class="cpv-acao-necessaria" [class.cpv-acao-atencao]="a.tom === 'atencao'">
+          <span class="cpv-icone" [class]="'cpv-icone cpv-' + (a.tom === 'atencao' ? 'atencao' : 'erro')" aria-hidden="true"><of-icone [nome]="a.tom === 'atencao' ? 'alerta' : 'x'" /></span>
+          <div class="cpv-acao-txt">
+            <h4>{{ a.titulo }}</h4>
+            <p>{{ a.texto }}</p>
+            @if (a.motivo) {
+              <blockquote class="cpv-motivo"><span>{{ a.rotuloMotivo }}</span>{{ a.motivo }}</blockquote>
+            }
+          </div>
+          @if (a.quem) {
+            <dl class="cpv-acao-quem">
+              <dt>{{ a.rotuloQuem }}</dt>
+              <dd>{{ a.quem }}</dd>
+              @if (a.quando) { <small class="num">{{ a.quando | date: "dd/MM/yyyy 'às' HH:mm" }}</small> }
+            </dl>
+          }
+        </section>
+      }
 
       <div class="cpv-grade">
         <div class="cpv-coluna">
           <section class="cpv-bloco">
             <header class="cpv-bloco-topo">
-              <h4>Itens <span class="cpv-cont">{{ o.itens.length }}</span></h4>
-              <span class="cpv-meta">{{ o.departamento }}</span>
+              <h4>Itens <span class="cpv-cont">{{ o.itens.length }} {{ o.itens.length === 1 ? 'item' : 'itens' }}</span></h4>
+              @if (o.centroCusto) { <span class="cpv-meta">Centro de custo: <b>{{ o.centroCusto }}</b></span> }
             </header>
             <div class="cpv-tabela-area">
               <table class="cpv-tabela">
@@ -93,10 +107,10 @@
                         <span class="cpv-item">{{ item.descricao }}</span>
                         @if (item.marcaModelo) { <small>{{ item.marcaModelo }}</small> }
                       </td>
-                      <td class="cpv-dir num">{{ item.quantidade }}</td>
+                      <td class="cpv-dir num cpv-forte">{{ item.quantidade }}</td>
                       <td class="cpv-un">{{ item.unidade }}</td>
-                      <td class="cpv-dir num">{{ formatarMoeda(item.valorUnitario) }}</td>
-                      <td class="cpv-dir num cpv-forte">{{ formatarMoeda(item.valorTotal) }}</td>
+                      <td class="cpv-dir num">{{ formatarDecimal(item.valorUnitario) }}</td>
+                      <td class="cpv-dir num cpv-forte">{{ formatarDecimal(item.valorTotal) }}</td>
                       @if (mostraResposta()) {
                         <td>
                           @if (item.quantidadeConfirmada !== null) {
@@ -112,58 +126,67 @@
                 </tbody>
               </table>
             </div>
-            @if (revisando()) {
-              <footer class="cpv-totais cpv-totais-edicao">
-                <div><span>Subtotal</span><b class="num">{{ formatarMoeda(o.valorSubtotal) }}</b></div>
-                <label class="campo"><span>Frete</span><span class="campo-prefixo"><b>R$</b><input type="text" inputmode="decimal" class="num" placeholder="0,00" [value]="edicao().frete" (input)="editar('frete', $any($event.target).value)" /></span></label>
-                <label class="campo"><span>Desconto</span><span class="campo-prefixo"><b>R$</b><input type="text" inputmode="decimal" class="num" placeholder="0,00" [value]="edicao().desconto" (input)="editar('desconto', $any($event.target).value)" /></span></label>
-              </footer>
-            } @else if (o.valorFrete || o.valorDesconto) {
-              <footer class="cpv-totais">
-                <div><span>Subtotal</span><b class="num">{{ formatarMoeda(o.valorSubtotal) }}</b></div>
-                @if (o.valorFrete) { <div><span>Frete</span><b class="num">+ {{ formatarMoeda(o.valorFrete) }}</b></div> }
-                @if (o.valorDesconto) { <div><span>Desconto</span><b class="num">− {{ formatarMoeda(o.valorDesconto) }}</b></div> }
-              </footer>
+            <footer class="cpv-rodape-itens">
+              @if (revisando()) {
+                <div class="cpv-edicao-totais">
+                  <label class="campo"><span>Frete</span><span class="campo-prefixo"><b>R$</b><input ofMoeda type="text" class="num" placeholder="0,00" [value]="edicao().frete" (moeda)="editar('frete', $event)" /></span></label>
+                  <label class="campo"><span>Desconto</span><span class="campo-prefixo"><b>R$</b><input ofMoeda type="text" class="num" placeholder="0,00" [value]="edicao().desconto" (moeda)="editar('desconto', $event)" /></span></label>
+                </div>
+              } @else if (o.valorFrete || o.valorDesconto) {
+                <span class="cpv-composicao num">
+                  Subtotal {{ formatarMoeda(o.valorSubtotal) }}
+                  @if (o.valorFrete) { · Frete + {{ formatarMoeda(o.valorFrete) }} }
+                  @if (o.valorDesconto) { · Desconto − {{ formatarMoeda(o.valorDesconto) }} }
+                </span>
+              }
+              <span class="cpv-total-ordem"><span>Total da ordem</span><b class="num">{{ formatarMoeda(revisando() ? totalEdicao() : o.valorTotal) }}</b></span>
+            </footer>
+          </section>
+
+          <section class="cpv-bloco cpv-dobra" [class.cpv-dobra-aberta]="dadosAbertos() || revisando()">
+            <button type="button" class="cpv-dobra-topo" [attr.aria-expanded]="dadosAbertos() || revisando()" (click)="dadosAbertos.set(!dadosAbertos())" [disabled]="revisando()">
+              <span><h4>Dados da compra</h4><small>Filial pagadora, entrega, pagamento, contato e observações</small></span>
+              @if (!revisando()) { <span class="cpv-ver">{{ dadosAbertos() ? 'Ocultar dados' : 'Ver dados' }} <of-icone nome="direita" /></span> }
+            </button>
+            @if (dadosAbertos() || revisando()) {
+              <div class="cpv-dobra-corpo">
+                @if (revisando()) {
+                  <div class="form-grade">
+                    <label class="campo fg-2"><span>Condição de pagamento</span><input type="text" maxlength="60" placeholder="Ex.: 30/60 dias" [value]="edicao().condicaoPagamento" (input)="editar('condicaoPagamento', $any($event.target).value)" /></label>
+                    <label class="campo fg-2"><span>Forma de pagamento</span><input type="text" maxlength="60" placeholder="Ex.: Boleto" [value]="edicao().formaPagamento" (input)="editar('formaPagamento', $any($event.target).value)" /></label>
+                    <div class="campo fg-2"><span>Previsão de entrega</span><of-data rotulo="Previsão de entrega" [ngModel]="edicao().previsaoEntrega" (ngModelChange)="editar('previsaoEntrega', $event ?? '')" /></div>
+                    <label class="campo fg-3"><span>Contato do fornecedor</span><input type="text" maxlength="100" [value]="edicao().contatoFornecedor" (input)="editar('contatoFornecedor', $any($event.target).value)" /></label>
+                    <label class="campo fg-3"><span>E-mail para envio</span><input type="email" maxlength="150" [value]="edicao().emailFornecedor" (input)="editar('emailFornecedor', $any($event.target).value)" /></label>
+                    <label class="campo fg-6"><span>Observação para o fornecedor</span><textarea rows="2" maxlength="2000" [value]="edicao().observacao" (input)="editar('observacao', $any($event.target).value)"></textarea></label>
+                  </div>
+                } @else {
+                  <dl class="cpv-dados">
+                    <div><dt>Fornecedor</dt><dd>{{ o.razaoSocialFornecedor || o.fornecedor }}</dd>@if (o.documentoFornecedor) { <small class="codigo">{{ formatarDocumento(o.documentoFornecedor) }}</small> }</div>
+                    <div><dt>Solicitado por</dt><dd>{{ o.solicitante || '—' }}</dd></div>
+                    <div><dt>Criado por</dt><dd>{{ o.comprador }}</dd></div>
+                    <div><dt>Previsão de entrega</dt><dd class="num">{{ o.previsaoEntrega ? (o.previsaoEntrega | date: 'dd/MM/yyyy') : '—' }}</dd></div>
+                    <div><dt>Pagamento</dt><dd>{{ pagamento(o) }}</dd></div>
+                    <div><dt>Departamento</dt><dd>{{ o.departamento }}</dd></div>
+                    <div><dt>Filial pagadora</dt><dd>{{ o.filialRazaoSocial || o.filial }}</dd><small class="codigo">{{ formatarCnpj(o.filialCnpj) }}</small></div>
+                    <div><dt>Solicitação</dt><dd class="codigo">{{ numeroSc(o.numeroSolicitacao) }}</dd></div>
+                    <div><dt>Centro de custo</dt><dd>{{ o.centroCusto || '—' }}</dd></div>
+                    <div class="cpv-dados-largo"><dt>Contato do fornecedor</dt><dd>{{ contato(o) }}</dd></div>
+                    @if (o.observacao) { <div class="cpv-dados-todo"><dt>Observação para o fornecedor</dt><dd>{{ o.observacao }}</dd></div> }
+                  </dl>
+                }
+              </div>
             }
           </section>
 
-          @if (revisando()) {
-            <section class="cpv-bloco cpv-edicao">
-              <h4>Dados da compra</h4>
-              <div class="form-grade">
-                <label class="campo fg-2"><span>Condição de pagamento</span><input type="text" maxlength="60" placeholder="Ex.: 30/60 dias" [value]="edicao().condicaoPagamento" (input)="editar('condicaoPagamento', $any($event.target).value)" /></label>
-                <label class="campo fg-2"><span>Forma de pagamento</span><input type="text" maxlength="60" placeholder="Ex.: Boleto" [value]="edicao().formaPagamento" (input)="editar('formaPagamento', $any($event.target).value)" /></label>
-                <div class="campo fg-2"><span>Previsão de entrega</span><of-data rotulo="Previsão de entrega" [ngModel]="edicao().previsaoEntrega" (ngModelChange)="editar('previsaoEntrega', $event ?? '')" /></div>
-                <label class="campo fg-6"><span>Observação para o fornecedor</span><textarea rows="2" maxlength="2000" [value]="edicao().observacao" (input)="editar('observacao', $any($event.target).value)"></textarea></label>
-              </div>
-            </section>
-          } @else {
-          <details class="cpv-bloco cpv-dobra">
-            <summary>
-              <h4>Dados da compra</h4>
-              <span class="cpv-ver" aria-hidden="true"><of-icone nome="direita" /></span>
-            </summary>
-            <dl class="cpv-dados">
-              <div class="cpv-largo">
-                <dt>Filial pagadora</dt>
-                <dd>{{ o.filialRazaoSocial || o.filial }}</dd>
-                <small><span class="codigo">{{ formatarCnpj(o.filialCnpj) }}</span>@if (o.filialEndereco) { · {{ o.filialEndereco }} }</small>
-              </div>
-              <div><dt>Previsão de entrega</dt><dd class="num">{{ o.previsaoEntrega ? (o.previsaoEntrega | date: 'dd/MM/yyyy') : '—' }}</dd></div>
-              <div><dt>Pagamento</dt><dd>{{ o.condicaoPagamento || '—' }}</dd>@if (o.formaPagamento) { <small>{{ o.formaPagamento }}</small> }</div>
-              @if (o.valorAprovado !== o.valorTotal) { <div><dt>Valor aprovado</dt><dd class="num">{{ formatarMoeda(o.valorAprovado) }}</dd></div> }
-              @if (o.observacao) { <div class="cpv-largo"><dt>Observação</dt><dd>{{ o.observacao }}</dd></div> }
-            </dl>
-          </details>
-          }
-
-          <details class="cpv-bloco cpv-dobra">
-            <summary>
-              <h4>Histórico <span class="cpv-cont">{{ historico().length }}</span></h4>
-              <span class="cpv-ver" aria-hidden="true"><of-icone nome="direita" /></span>
-            </summary>
-            <of-linha-tempo class="cpv-historico" [itens]="eventos()" />
-          </details>
+          <section class="cpv-bloco cpv-dobra" [class.cpv-dobra-aberta]="historicoAberto()">
+            <button type="button" class="cpv-dobra-topo" [attr.aria-expanded]="historicoAberto()" (click)="historicoAberto.set(!historicoAberto())">
+              <span><h4>Histórico</h4><small>{{ historico().length }} {{ historico().length === 1 ? 'evento' : 'eventos' }}</small></span>
+              <span class="cpv-ver">{{ historicoAberto() ? 'Ocultar histórico' : 'Ver histórico' }} <of-icone nome="direita" /></span>
+            </button>
+            @if (historicoAberto()) {
+              <div class="cpv-dobra-corpo"><of-linha-tempo [itens]="eventos()" /></div>
+            }
+          </section>
         </div>
 
         <aside class="cpv-coluna">
@@ -187,41 +210,31 @@
 
           <section class="cpv-bloco cpv-lado">
             <h4>Aprovação</h4>
-            @if (o.situacao === 'A' && o.revisaoAprovador) {
-              <div class="cpv-aprovacao">
-                <span class="cpv-icone cpv-lavanda" aria-hidden="true"><of-icone nome="relogio" /></span>
-                <div>
-                  <span class="cpv-linha"><b>{{ o.revisaoAprovador }}</b><span class="selo selo-lavanda">Em aprovação</span></span>
-                  @if (o.revisaoDataEnvio) { <small class="num">Revisão enviada em {{ o.revisaoDataEnvio | date: 'dd/MM/yyyy HH:mm' }}</small> }
-                </div>
-              </div>
-            }
             @if (o.aprovadoPor) {
               <div class="cpv-aprovacao">
-                <span class="cpv-icone cpv-sucesso" aria-hidden="true"><of-icone nome="check" /></span>
+                <span class="cpv-marca cpv-marca-ok" aria-hidden="true"><of-icone nome="check" /></span>
                 <div>
-                  <span class="cpv-linha"><b>{{ o.aprovadoPor }}</b><span class="selo selo-sucesso">Aprovado</span></span>
+                  <span class="cpv-linha"><b>{{ o.aprovadoPor }}</b><span class="cpv-rotulo-ok">Aprovado</span></span>
+                  <small>{{ o.departamento }} · {{ o.filial }}</small>
                   @if (o.dataAprovacao) { <small class="num">{{ o.dataAprovacao | date: 'dd/MM/yyyy HH:mm' }}</small> }
                 </div>
               </div>
-            } @else if (o.situacao !== 'A') {
-              <p class="cpv-vazio">Sem registro de aprovação.</p>
             }
-          </section>
-
-          <section class="cpv-bloco cpv-lado">
-            <h4>Contato do fornecedor</h4>
-            @if (revisando()) {
-              <label class="campo"><span>Contato</span><input type="text" maxlength="100" [value]="edicao().contatoFornecedor" (input)="editar('contatoFornecedor', $any($event.target).value)" /></label>
-              <label class="campo"><span>E-mail para envio</span><input type="email" maxlength="150" [value]="edicao().emailFornecedor" (input)="editar('emailFornecedor', $any($event.target).value)" /></label>
-              <small class="cpv-ajuda">O telefone vem do cadastro do fornecedor.</small>
-            } @else {
-            <dl class="cpv-contato">
-              <div><dt><of-icone nome="usuario" /></dt><dd>{{ o.contatoFornecedor || 'Sem contato' }}</dd></div>
-              <div><dt><of-icone nome="email" /></dt><dd>{{ o.emailFornecedor || 'Sem e-mail' }}</dd></div>
-              <div><dt><of-icone nome="telefone" /></dt><dd class="num">{{ o.telefoneFornecedor ? formatarTelefone(o.telefoneFornecedor) : 'Sem telefone' }}</dd></div>
-            </dl>
+            @if (o.revisaoAprovador && o.revisaoSituacao) {
+              <div class="cpv-aprovacao">
+                <span class="cpv-marca" [class.cpv-marca-ok]="o.revisaoSituacao === 'A'" [class.cpv-marca-erro]="o.revisaoSituacao === 'R'" aria-hidden="true">
+                  <of-icone [nome]="o.revisaoSituacao === 'A' ? 'check' : o.revisaoSituacao === 'R' ? 'x' : 'relogio'" />
+                </span>
+                <div>
+                  <span class="cpv-linha"><b>{{ o.revisaoAprovador }}</b>
+                    <span [class]="o.revisaoSituacao === 'A' ? 'cpv-rotulo-ok' : o.revisaoSituacao === 'R' ? 'cpv-rotulo-erro' : 'cpv-rotulo-espera'">{{ o.revisaoSituacao === 'A' ? 'Aprovado' : o.revisaoSituacao === 'R' ? 'Reprovado' : 'Aguardando' }}</span>
+                  </span>
+                  <small>Revisão da OC</small>
+                  @if (o.revisaoSituacao === 'R' && o.revisaoJustificativa) { <small class="cpv-erro-txt">{{ o.revisaoJustificativa }}</small> }
+                </div>
+              </div>
             }
+            @if (!o.aprovadoPor && !o.revisaoAprovador) { <p class="cpv-vazio">Sem registro de aprovação.</p> }
           </section>
 
           @if (link(); as l) {
@@ -241,7 +254,7 @@
 </of-dialogo>
 
 <of-dialogo titulo="A OC já foi entregue ao fornecedor?" [selo]="perguntaEnvio() ? numeroOc(perguntaEnvio()!.numero) : null" [aberto]="!!perguntaEnvio()" (fechado)="perguntaEnvio.set(null)">
-  <p class="cpv-pergunta">Confirmar registra o envio no histórico.</p>
+  <p class="cpv-pergunta">Você baixou o PDF desta OC. Confirmar registra o envio no histórico.</p>
   <ng-container rodape>
     <button type="button" class="btn" (click)="perguntaEnvio.set(null)">Ainda não enviei</button>
     <button type="button" class="btn btn-primario" [disabled]="ocupado()" (click)="confirmarEnvioManual()"><of-icone nome="check" /> Sim, já enviei</button>
