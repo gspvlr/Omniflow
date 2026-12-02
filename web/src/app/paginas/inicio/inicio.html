@@ -1,29 +1,25 @@
 <section class="ini surgir">
   <header class="ini-topo">
     <div class="ini-titulos">
-      <div class="ini-clima" [attr.data-dica]="condicao().rotulo ? condicao().rotulo + ' agora na sua região' : null">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          @switch (condicao().icone) {
-            @case ('lua') { <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z" /> }
-            @case ('nuvem') { <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z" /> }
-            @case ('chuva') { <path d="M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24" /><path d="M16 14v6M8 14v6M12 16v6" /> }
-            @default { <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /> }
-          }
-        </svg>
-        @if (temperatura() !== null) { <b class="num">{{ temperatura() }}°C</b> }
-      </div>
-      <div>
-        <h1 class="ini-ola">{{ saudacao() }}, {{ primeiroNome() }}</h1>
-        <span class="ini-data">{{ hoje() }}<time #relogio class="ini-hora num">{{ horaInicial }}</time></span>
+      <span class="ini-eyebrow"><of-icone nome="grafico" /> Compras <span>{{ hoje() }}</span></span>
+      <div class="ini-linha-titulo">
+        <h1 class="titulo-pagina">Acompanhamento</h1>
+        <div class="escopo" role="tablist" aria-label="Partes do acompanhamento">
+          <button type="button" role="tab" [attr.aria-checked]="aba() === 'hoje'" [attr.aria-selected]="aba() === 'hoje'" (click)="trocarAba('hoje')"><of-icone nome="calendario" /> Hoje</button>
+          <button type="button" role="tab" [attr.aria-checked]="aba() === 'tarefas'" [attr.aria-selected]="aba() === 'tarefas'" (click)="trocarAba('tarefas')"><of-icone nome="lista" /> Tarefas</button>
+        </div>
       </div>
     </div>
     <div class="ini-acoes">
-      @if (veOutros()) {
-        <div class="escopo" role="radiogroup" aria-label="De quem são as solicitações">
+      @if (veOutros() || tarefas.equipe().length) {
+        <div class="escopo" role="radiogroup" aria-label="De quem acompanhar">
           <button type="button" role="radio" [attr.aria-checked]="escopo() === 'minhas'" (click)="escopo.set('minhas')">Minhas</button>
-          <button type="button" role="radio" [attr.aria-checked]="escopo() === 'todas'" (click)="escopo.set('todas')">Todas que vejo</button>
+          <button type="button" role="radio" [attr.aria-checked]="escopo() === 'todas'" (click)="escopo.set('todas')">Equipe</button>
         </div>
       }
+      @if (aba() === 'tarefas') {
+        <button type="button" class="btn btn-primario" (click)="novaTarefa()"><of-icone nome="mais" /> Nova tarefa</button>
+      } @else {
       <button type="button" class="btn" (click)="catalogoAberto.set(true)"><of-icone nome="mais" /> Adicionar elemento</button>
       <span class="ini-ancora">
         <button type="button" class="btn btn-icone" aria-label="Mais opções do painel" [attr.aria-expanded]="menuAberto()" (click)="menuAberto.set(!menuAberto())"><of-icone nome="reticencias" /></button>
@@ -36,9 +32,65 @@
           </div>
         }
       </span>
+      }
     </div>
   </header>
 
+  @if (aba() === 'tarefas') {
+    <of-tarefas [equipe]="escopo() === 'todas'" [solicitacoes]="opcoesSolicitacao()" />
+  } @else if (analiseVisao(); as v) {
+    @let a = analise()!;
+    <section class="ini-analise" aria-label="Análise">
+      <header class="ini-an-topo">
+        <button type="button" class="btn btn-icone" aria-label="Voltar" data-dica="Voltar um nível" (click)="voltarAnalise()"><of-icone nome="esquerda" /></button>
+        <nav class="ini-trilha" aria-label="Caminho da análise">
+          <button type="button" (click)="analise.set(null)">Painel</button>
+          <of-icone nome="direita" />
+          <button type="button" [attr.aria-current]="a.filtros.length ? null : 'page'" (click)="voltarPara(0)">{{ a.titulo }}</button>
+          @for (f of a.filtros; track $index; let i = $index) {
+            <of-icone nome="direita" />
+            <button type="button" [attr.aria-current]="i === a.filtros.length - 1 ? 'page' : null" (click)="voltarPara(i + 1)"><small>{{ rotuloDimensao(f.chave) }}</small> {{ f.valor }}</button>
+          }
+        </nav>
+        <span class="ini-an-resumo num">{{ v.linhas.length }} {{ v.linhas.length === 1 ? 'registro' : 'registros' }} · {{ moeda(v.total) }}</span>
+        @if (v.proxima) {
+          <button type="button" class="btn" (click)="alternarLista()"><of-icone [nome]="a.lista ? 'grafico' : 'lista'" /> {{ a.lista ? 'Agrupar por ' + v.proxima.rotulo.toLowerCase() : 'Ver a lista' }}</button>
+        }
+      </header>
+      <div class="ini-an-corpo">
+        @if (v.grupos.length) {
+          <table class="ini-an-tabela">
+            <thead><tr><th>{{ v.proxima!.rotulo }}</th><th class="ini-an-dir">Qtd.</th><th class="ini-an-dir">Valor</th><th class="ini-an-barra-col"><span class="sr-only">Participação</span></th></tr></thead>
+            <tbody>
+              @for (g of v.grupos; track g.valor) {
+                <tr tabindex="0" (click)="mergulhar(g.valor)" (keydown.enter)="mergulhar(g.valor)" [attr.aria-label]="'Abrir ' + g.valor">
+                  <td><strong>{{ g.valor }}</strong></td>
+                  <td class="ini-an-dir num">{{ g.n }}</td>
+                  <td class="ini-an-dir num">{{ moeda(g.total) }}</td>
+                  <td class="ini-an-barra-col"><span class="ini-barra-trilho"><span class="ini-barra-valor" [style.width.%]="g.largura"></span></span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else if (v.linhas.length) {
+          <table class="ini-an-tabela">
+            <thead><tr><th>Registro</th>@for (d of a.dimensoes; track d.chave) { <th class="ini-an-opc">{{ d.rotulo }}</th> }<th class="ini-an-dir">Valor</th></tr></thead>
+            <tbody>
+              @for (l of v.linhas; track l.id) {
+                <tr tabindex="0" (click)="abrirSolicitacao(l.idSolicitacao)" (keydown.enter)="abrirSolicitacao(l.idSolicitacao)">
+                  <td><span class="ini-an-reg"><small class="codigo">{{ l.codigo }}</small>{{ l.titulo }}</span></td>
+                  @for (d of a.dimensoes; track d.chave) { <td class="ini-an-opc">{{ l.campos[d.chave] }}</td> }
+                  <td class="ini-an-dir num">{{ moeda(l.valor) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <div class="ini-vazio-bloco"><of-icone nome="funil" /> Nada com esses filtros.</div>
+        }
+      </div>
+    </section>
+  } @else {
   <div class="ini-area">
   <div class="ini-grade" [style.--linhas]="linhas()" [class.ini-arrastando]="!!arrastando()" [class.ini-ajustando]="!!redimensionando()">
     @for (b of layout(); track b.chave; let i = $index) {
@@ -68,28 +120,28 @@
           } @else {
             @switch (b.chave) {
               @case ('abertas') {
-                <button type="button" class="ini-kpi" (click)="ir('/solicitacoes?visao=andamento')">
+                <button type="button" class="ini-kpi" (click)="analisar('abertas')">
                   <b class="num">{{ kpiAbertas().total }}</b>
                   <span>{{ kpiAbertas().urgentes ? kpiAbertas().urgentes + ' com prioridade alta ou urgente' : 'Nenhuma urgente' }}</span>
                 </button>
                 @if (kpiAbertas().total) { <div class="ini-extra"><ng-container [ngTemplateOutlet]="barrasEtapas" /></div> }
               }
               @case ('aprovar') {
-                <button type="button" class="ini-kpi" (click)="ir('/solicitacoes?visao=andamento')">
+                <button type="button" class="ini-kpi" (click)="analisar('aprovar')">
                   <b class="num">{{ kpiAprovacao().total }}</b>
                   <span>{{ kpiAprovacao().total ? moeda(kpiAprovacao().valor) + ' esperando decisão' : 'Nada parado na aprovação' }}</span>
                 </button>
                 @if (listaAprovacao().length) { <div class="ini-extra"><ng-container [ngTemplateOutlet]="listaSc" [ngTemplateOutletContext]="{ $implicit: listaAprovacao() }" /></div> }
               }
               @case ('atrasadas') {
-                <button type="button" class="ini-kpi" [class.ini-kpi-alerta]="kpiAtrasadas().total > 0" (click)="ir('/solicitacoes?visao=andamento')">
+                <button type="button" class="ini-kpi" [class.ini-kpi-alerta]="kpiAtrasadas().total > 0" (click)="analisar('atrasadas')">
                   <b class="num">{{ kpiAtrasadas().total }}</b>
                   <span>{{ kpiAtrasadas().total ? 'A mais antiga venceu há ' + kpiAtrasadas().pior + (kpiAtrasadas().pior === 1 ? ' dia' : ' dias') : 'Tudo dentro do prazo' }}</span>
                 </button>
                 @if (listaAtrasadas().length) { <div class="ini-extra"><ng-container [ngTemplateOutlet]="listaSc" [ngTemplateOutletContext]="{ $implicit: listaAtrasadas() }" /></div> }
               }
               @case ('comprado') {
-                <div class="ini-kpi">
+                <button type="button" class="ini-kpi" (click)="analisar('mes')">
                   <b class="num">{{ moeda(kpiComprado().total) }}</b>
                   <span>
                     {{ kpiComprado().ordens }} {{ kpiComprado().ordens === 1 ? 'ordem' : 'ordens' }} no mês
@@ -97,8 +149,86 @@
                       · <em [class.ini-sobe]="kpiComprado().variacao! > 0" [class.ini-desce]="kpiComprado().variacao! < 0">{{ kpiComprado().variacao! > 0 ? '+' : '' }}{{ kpiComprado().variacao }}% vs mês passado</em>
                     }
                   </span>
-                </div>
+                </button>
                 @if (porFornecedor().length) { <div class="ini-extra"><ng-container [ngTemplateOutlet]="barrasFornecedores" /></div> }
+              }
+              @case ('ticket') {
+                <button type="button" class="ini-kpi" (click)="analisar('mes')">
+                  <b class="num">{{ moeda(kpiTicket().valor) }}</b>
+                  <span>{{ kpiTicket().ordens ? 'média de ' + kpiTicket().ordens + (kpiTicket().ordens === 1 ? ' ordem' : ' ordens') + ' no mês' : 'Nenhuma ordem no mês' }}</span>
+                </button>
+              }
+              @case ('economia') {
+                <button type="button" class="ini-kpi" (click)="analisar('economia')">
+                  <b class="num ini-economia">{{ moeda(kpiEconomia().valor) }}</b>
+                  <span>{{ kpiEconomia().n ? kpiEconomia().percentual + '% abaixo da maior proposta em ' + kpiEconomia().n + (kpiEconomia().n === 1 ? ' compra' : ' compras') : 'Escolha entre 2 ou mais propostas para medir' }}</span>
+                </button>
+              }
+              @case ('tarefas') {
+                @let r = resumoHoje();
+                <div class="ini-tar">
+                  <div class="ini-tar-topo">
+                    <div class="ini-tar-abas" role="tablist" aria-label="Tarefas de hoje">
+                      <button type="button" role="tab" [attr.aria-selected]="filtroHoje() === 'todas'" (click)="filtroHoje.set('todas')">Todas <b class="num">{{ r.todas }}</b></button>
+                      <button type="button" role="tab" [attr.aria-selected]="filtroHoje() === 'atrasadas'" (click)="filtroHoje.set('atrasadas')">Atrasadas <b class="num" [class.ini-tar-alerta]="r.atrasadas > 0">{{ r.atrasadas }}</b></button>
+                      <button type="button" role="tab" [attr.aria-selected]="filtroHoje() === 'pendentes'" (click)="filtroHoje.set('pendentes')">Pendentes <b class="num">{{ r.pendentes }}</b></button>
+                      <button type="button" role="tab" [attr.aria-selected]="filtroHoje() === 'feitas'" (click)="filtroHoje.set('feitas')">Feitas <b class="num">{{ r.feitas }}</b></button>
+                    </div>
+                    <span class="ini-tar-progresso num" [attr.data-dica]="r.feitas + ' de ' + r.todas + ' tarefas de hoje feitas'">
+                      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" /><circle cx="10" cy="10" r="8" [style.stroke-dasharray]="50.27" [style.stroke-dashoffset]="50.27 - (r.todas ? (r.feitas / r.todas) * 50.27 : 0)" /></svg>
+                      {{ r.feitas }}/{{ r.todas }} feitas
+                    </span>
+                    <button type="button" class="ini-link" (click)="trocarAba('tarefas')">Ver todas <of-icone nome="direita" /></button>
+                  </div>
+                  @if (tarefasHoje().length) {
+                    <ul class="ini-lista">
+                      @for (t of tarefasHoje(); track t.id) {
+                        <li class="ini-tar-item" [class.ini-tar-feita]="!!t.concluidaEm">
+                          <button type="button" class="ini-tar-marca" role="checkbox" [attr.aria-checked]="!!t.concluidaEm" [attr.aria-label]="(t.concluidaEm ? 'Reabrir ' : 'Marcar como feita ') + t.titulo" (click)="marcarTarefa(t)">@if (t.concluidaEm) { <of-icone nome="check" /> }</button>
+                          <button type="button" class="ini-item" (click)="abrirTarefa(t)">
+                            <span class="ini-tar-data num" [class.ini-prazo-vencido]="atrasada(t)">{{ prazoTarefa(t) }}</span>
+                            <of-icone [nome]="tipoTarefa(t).icone" class="ini-tar-tipo" />
+                            @if (t.numeroSolicitacao) { <small class="codigo">{{ numeroSc(t.numeroSolicitacao) }}</small> }
+                            <span class="ini-item-texto">{{ t.titulo }}</span>
+                            @if (escopo() === 'todas' && t.idResponsavel !== auth.usuario()?.id) { <small class="ini-tar-quem">{{ t.responsavel }}</small> }
+                          </button>
+                        </li>
+                      }
+                    </ul>
+                  } @else {
+                    <div class="ini-vazio-bloco">
+                      <of-icone nome="check" /> {{ r.todas ? 'Nada nesta aba.' : 'Nenhuma tarefa para hoje.' }}
+                      <button type="button" class="btn" (click)="novaTarefa()"><of-icone nome="mais" /> Nova tarefa</button>
+                    </div>
+                  }
+                </div>
+              }
+              @case ('paradas') {
+                @if (paradas().length) {
+                  <ul class="ini-lista">
+                    @for (x of paradas(); track x.s.id) {
+                      <li><button type="button" class="ini-item" (click)="abrirSolicitacao(x.s.id)">
+                        <span class="ini-item-texto"><small class="codigo">{{ numeroSc(x.s.numero) }}</small>{{ x.s.titulo }}</span>
+                        <span class="selo num" [class.selo-erro]="x.dias >= 15" [class.selo-atencao]="x.dias >= 7 && x.dias < 15" [class.selo-neutro]="x.dias < 7">{{ x.dias === 1 ? '1 dia' : x.dias + ' dias' }}</span>
+                      </button></li>
+                    }
+                  </ul>
+                } @else { <div class="ini-vazio-bloco"><of-icone nome="relogio" /> Nada parado.</div> }
+              }
+              @case ('gastodia') {
+                @let g = gastoDia();
+                <div class="ini-dias">
+                  <p class="ini-dias-resumo"><b class="num">{{ moeda(g.total) }}</b> este mês · pico de <span class="num">{{ moeda(g.pico) }}</span></p>
+                  <div class="ini-dias-grafico" role="list" aria-label="Gasto por dia do mês">
+                    @for (d of g.dias; track d.dia) {
+                      <button type="button" role="listitem" class="ini-dia" [class.ini-dia-hoje]="d.hoje" [disabled]="!d.valor" [attr.aria-label]="'Dia ' + d.dia + ': ' + moeda(d.valor)"
+                        [attr.data-dica]="'Dia ' + d.dia + '\n' + moeda(d.valor)" (click)="analisar('dia', '' + d.dia)">
+                        <span class="ini-dia-barra" [style.height.%]="d.altura"></span>
+                      </button>
+                    }
+                  </div>
+                  <div class="ini-dias-eixo num"><span>1</span><span>{{ g.dias.length }}</span></div>
+                </div>
               }
               @case ('hoje') {
                 @if (pendencias(); as lista) {
@@ -168,14 +298,28 @@
                 } @else { <div class="ini-vazio-bloco"><of-icone nome="arquivo" /> Nenhuma ordem de compra ainda.</div> }
               }
               @case ('calendario') {
-                @let c = calendario();
+                @let mes = mesCal();
                 <div class="ini-cal">
-                  <span class="ini-cal-mes">{{ c.mes }}</span>
+                  <div class="ini-cal-topo">
+                    <button type="button" class="ini-cal-nav" aria-label="Mês anterior" (click)="mudarMesCal(-1)"><of-icone nome="esquerda" /></button>
+                    <select class="ini-cal-sel" aria-label="Mês" [value]="mes.getMonth()" (change)="escolherMesCal(+$any($event.target).value, mes.getFullYear())">
+                      @for (m of meses; track $index) { <option [value]="$index" [selected]="$index === mes.getMonth()">{{ m }}</option> }
+                    </select>
+                    <select class="ini-cal-sel num" aria-label="Ano" (change)="escolherMesCal(mes.getMonth(), +$any($event.target).value)">
+                      @for (a of anos; track a) { <option [value]="a" [selected]="a === mes.getFullYear()">{{ a }}</option> }
+                    </select>
+                    <button type="button" class="ini-cal-nav" aria-label="Próximo mês" (click)="mudarMesCal(1)"><of-icone nome="direita" /></button>
+                  </div>
                   <div class="ini-cal-grade">
                     @for (d of ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']; track $index) { <span class="ini-cal-sem">{{ d }}</span> }
-                    @for (d of c.dias; track d.chave) {
-                      <span class="ini-cal-dia num" [class.ini-cal-fora]="!d.doMes" [class.ini-cal-hoje]="d.hoje" [class.ini-cal-tem]="d.n > 0" [class.ini-cal-vencido]="d.n > 0 && d.passado"
-                        [attr.data-dica]="d.n ? d.n + (d.n === 1 ? ' solicitação precisa chegar' : ' solicitações precisam chegar') : null" [attr.data-dica-data]="d.n ? d.chave : null">{{ d.dia }}</span>
+                    @for (d of calendario(); track d.chave) {
+                      <button type="button" class="ini-cal-dia num" [class.ini-cal-fora]="!d.doMes" [class.ini-cal-hoje]="d.hoje" [class.ini-cal-tem]="d.n > 0" [class.ini-cal-vencido]="d.n > 0 && d.passado"
+                        [disabled]="!d.n" [attr.aria-label]="d.dia + (d.n ? ', ' + d.n + ' prazos' : '') + (d.tarefas ? ', ' + d.tarefas + ' tarefas' : '')"
+                        [attr.data-dica]="d.n || d.tarefas ? (d.n ? d.n + (d.n === 1 ? ' solicitação precisa chegar' : ' solicitações precisam chegar') : '') + (d.n && d.tarefas ? '\n' : '') + (d.tarefas ? d.tarefas + (d.tarefas === 1 ? ' tarefa' : ' tarefas') : '') : null"
+                        [attr.data-dica-data]="d.n || d.tarefas ? d.chave : null" (click)="analisar('prazo', d.chave)">
+                        {{ d.dia }}
+                        @if (d.tarefas) { <i class="ini-cal-tarefa" aria-hidden="true"></i> }
+                      </button>
                     }
                   </div>
                 </div>
@@ -185,7 +329,7 @@
                 @if (porDepartamento().length) {
                   <ul class="ini-barras">
                     @for (d of porDepartamento(); track d.id) {
-                      <li class="ini-barra" [attr.data-dica]="d.orcamento ? d.nome + '\nOrçamento ' + moeda(d.orcamento) + (d.estourou ? ' · passou do teto' : '') : d.nome + '\nSem orçamento cadastrado'">
+                      <li class="ini-barra ini-barra-clique" tabindex="0" (click)="analisar('departamento', d.nome)" (keydown.enter)="analisar('departamento', d.nome)" [attr.data-dica]="d.orcamento ? d.nome + '\nOrçamento ' + moeda(d.orcamento) + (d.estourou ? ' · passou do teto' : '') : d.nome + '\nSem orçamento cadastrado'">
                         <span class="ini-barra-rotulo">{{ d.nome }}</span>
                         <span class="ini-barra-trilho">
                           <span class="ini-barra-valor" [class.ini-barra-estourou]="d.estourou" [style.width.%]="d.largura"></span>
@@ -223,12 +367,13 @@
     }
   </div>
   </div>
+  }
 </section>
 
 <ng-template #barrasEtapas>
   <ul class="ini-barras">
-    @for (e of etapas(); track e.rotulo) {
-      <li><button type="button" class="ini-barra" (click)="ir(e.url)">
+    @for (e of etapas(); track e.sit) {
+      <li><button type="button" class="ini-barra" (click)="analisar('etapa', e.rotulo)">
         <span class="ini-barra-rotulo">{{ e.rotulo }}</span>
         <span class="ini-barra-trilho"><span class="ini-barra-valor" [style.width.%]="e.largura"></span></span>
         <b class="num">{{ e.n }}</b>
@@ -239,7 +384,7 @@
 <ng-template #barrasFornecedores>
   <ul class="ini-barras">
     @for (f of porFornecedor(); track f.nome) {
-      <li class="ini-barra">
+      <li class="ini-barra ini-barra-clique" tabindex="0" (click)="analisar('fornecedor', f.nome)" (keydown.enter)="analisar('fornecedor', f.nome)">
         <span class="ini-barra-rotulo">{{ f.nome }}</span>
         <span class="ini-barra-trilho"><span class="ini-barra-valor" [style.width.%]="f.largura"></span></span>
         <b class="num">{{ moeda(f.total) }}</b>
@@ -262,7 +407,7 @@
   @if (catalogoAberto()) {
     <header class="ini-cat-topo">
       <h2>Adicionar elemento</h2>
-      <p>Escolha o que acompanhar no Início. Depois arraste pelo título para mudar de lugar e puxe as bordas ou o canto para mudar o tamanho.</p>
+      <p>Escolha o que acompanhar no seu dia. Depois arraste pelo título para mudar de lugar e puxe as bordas ou o canto para mudar o tamanho.</p>
     </header>
     <div class="ini-cat">
       @for (g of grupos; track g) {
@@ -282,3 +427,4 @@
   }
 </of-painel>
 <of-atalhos [aberto]="atalhosAbertos()" (fechado)="atalhosAbertos.set(false)" />
+<of-tarefa-dialogo [aberto]="dialogoTarefa()" [tarefa]="tarefaAberta()" [solicitacoes]="opcoesSolicitacao()" (fechado)="dialogoTarefa.set(false)" />

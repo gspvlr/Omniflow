@@ -78,7 +78,7 @@ export class Configuracoes {
   protected readonly formatar = formatarTelefone;
 
   protected readonly paginas = computed(() => [
-    { url: '/', rotulo: 'Início' },
+    { url: '/', rotulo: 'Acompanhamento' },
     ...this.auth.menu().flatMap(g => g.itens.map(i => ({ url: i.url, rotulo: `${i.modulo} · ${g.grupo}` }))),
   ].filter((p, i, lista) => lista.findIndex(o => o.url === p.url) === i));
   protected readonly paginaInicial = signal('/');

@@ -1,0 +1,162 @@
+<section class="trf">
+  <div class="trf-barra">
+    <div class="trf-visoes" role="tablist" aria-label="Forma de ver as tarefas">
+      @for (v of visoes; track v.id) {
+        <button type="button" role="tab" class="trf-visao" [attr.aria-selected]="visao() === v.id" (click)="visao.set(v.id)"><of-icone [nome]="v.icone" /> {{ v.rotulo }}</button>
+      }
+    </div>
+    <div class="trf-ferramentas">
+      <label class="trf-busca">
+        <of-icone nome="lupa" />
+        <input type="search" placeholder="Buscar tarefa" aria-label="Buscar tarefa" [value]="busca()" (input)="busca.set($any($event.target).value)" />
+      </label>
+      <span class="trf-ancora">
+        <button type="button" class="btn" [class.trf-ativo]="qtdFiltros() > 0" [attr.aria-expanded]="filtrosAbertos()" (click)="filtrosAbertos.set(!filtrosAbertos())">
+          <of-icone nome="funil" /> Filtrar @if (qtdFiltros()) { <b class="trf-contador num">{{ qtdFiltros() }}</b> }
+        </button>
+        @if (filtrosAbertos()) {
+          <span class="trf-fora" (click)="filtrosAbertos.set(false)" aria-hidden="true"></span>
+          <div class="trf-pop pop-entrar" role="dialog" aria-label="Filtros das tarefas" (keydown.escape)="filtrosAbertos.set(false)">
+            <h3>Prazo</h3>
+            <div class="trf-chips">
+              @for (p of periodos; track p.id) {
+                <button type="button" class="trf-chip" [attr.aria-pressed]="periodo() === p.id" (click)="periodo.set(p.id)">{{ p.rotulo }}</button>
+              }
+            </div>
+            <h3>Tipo</h3>
+            <div class="trf-chips">
+              <button type="button" class="trf-chip" [attr.aria-pressed]="!filtroTipo()" (click)="filtroTipo.set(null)">Todos</button>
+              @for (t of tipos; track t.id) {
+                <button type="button" class="trf-chip" [attr.aria-pressed]="filtroTipo() === t.id" (click)="filtroTipo.set(t.id)"><of-icone [nome]="t.icone" /> {{ t.rotulo }}</button>
+              }
+            </div>
+            @if (equipe() && responsaveis().length > 1) {
+              <h3>Responsável</h3>
+              <div class="trf-chips">
+                <button type="button" class="trf-chip" [attr.aria-pressed]="!filtroResponsavel()" (click)="filtroResponsavel.set(null)">Todos</button>
+                @for (r of responsaveis(); track r.id) {
+                  <button type="button" class="trf-chip" [attr.aria-pressed]="filtroResponsavel() === r.id" (click)="filtroResponsavel.set(r.id)">{{ r.nome }}</button>
+                }
+              </div>
+            }
+            @if (qtdFiltros()) { <button type="button" class="trf-limpar" (click)="limparFiltros()">Limpar filtros</button> }
+          </div>
+        }
+      </span>
+      <button type="button" class="btn" role="switch" [attr.aria-checked]="concluidas()" [class.trf-ativo]="concluidas()" (click)="concluidas.set(!concluidas())"><of-icone nome="check" /> Concluídas</button>
+      <span class="trf-ancora">
+        <button type="button" class="btn" [attr.aria-expanded]="personalizarAberto()" (click)="personalizarAberto.set(!personalizarAberto())"><of-icone nome="ajustes" /> Personalizar</button>
+        @if (personalizarAberto()) {
+          <span class="trf-fora" (click)="personalizarAberto.set(false)" aria-hidden="true"></span>
+          <div class="trf-pop trf-menu pop-entrar" role="menu" (keydown.escape)="personalizarAberto.set(false)">
+            <button type="button" role="menuitem" (click)="salvarPadrao()"><of-icone nome="pino" /> Abrir sempre nesta visualização</button>
+            <button type="button" role="menuitem" (click)="restaurarPadrao()"><of-icone nome="restaurar" /> Restaurar o padrão</button>
+          </div>
+        }
+      </span>
+    </div>
+  </div>
+
+  <div class="trf-corpo">
+    @if (servico.carregando() && servico.lista().length === 0) {
+      <p class="trf-vazio">Carregando…</p>
+    } @else {
+      @switch (visao()) {
+        @case ('lista') {
+          @if (filtradas().length) {
+            <table class="trf-tabela">
+              <thead>
+                <tr><th class="trf-check-col"><span class="sr-only">Feita</span></th><th>Tarefa</th><th>Tipo</th><th>Prazo</th>@if (equipe()) { <th>Responsável</th> }<th>Solicitação</th></tr>
+              </thead>
+              <tbody>
+                @for (t of filtradas(); track t.id) {
+                  <tr tabindex="0" [class.trf-feita]="!!t.concluidaEm" (click)="abrir(t)" (keydown.enter)="abrir(t)">
+                    <td><ng-container [ngTemplateOutlet]="marca" [ngTemplateOutletContext]="{ $implicit: t }" /></td>
+                    <td><span class="trf-titulo"><strong>{{ t.titulo }}</strong>@if (t.descricao) { <small>{{ t.descricao }}</small> }</span></td>
+                    <td><span class="trf-tipo"><of-icone [nome]="tipo(t).icone" /> {{ tipo(t).rotulo }}</span></td>
+                    <td><span class="trf-prazo num" [class.trf-atrasada]="atrasada(t)">{{ prazoTexto(t) }}</span></td>
+                    @if (equipe()) { <td>{{ t.responsavel }}</td> }
+                    <td>@if (t.idSolicitacao) { <button type="button" class="trf-sc codigo" (click)="abrirSolicitacao(t, $event)">{{ numeroSc(t.numeroSolicitacao!) }}</button> } @else { <span class="trf-nada">—</span> }</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else { <ng-container [ngTemplateOutlet]="vazio" /> }
+        }
+        @case ('quadro') {
+          <div class="trf-quadro">
+            @for (c of colunas(); track c.id) {
+              <section class="trf-col" [attr.data-tom]="c.tom" [attr.aria-label]="c.rotulo">
+                <header class="trf-col-topo"><span>{{ c.rotulo }}</span><b class="num">{{ c.itens.length }}</b></header>
+                <div class="trf-col-corpo">
+                  @for (t of c.itens; track t.id) {
+                    <article class="trf-card" tabindex="0" role="button" [class.trf-feita]="!!t.concluidaEm" (click)="abrir(t)" (keydown.enter)="abrir(t)">
+                      <div class="trf-card-topo">
+                        <ng-container [ngTemplateOutlet]="marca" [ngTemplateOutletContext]="{ $implicit: t }" />
+                        <strong>{{ t.titulo }}</strong>
+                      </div>
+                      <div class="trf-card-info">
+                        <span class="trf-tipo"><of-icone [nome]="tipo(t).icone" /> {{ tipo(t).rotulo }}</span>
+                        <span class="trf-prazo num" [class.trf-atrasada]="atrasada(t)">{{ prazoTexto(t) }}</span>
+                      </div>
+                      @if (equipe() || t.idSolicitacao) {
+                        <div class="trf-card-pe">
+                          @if (equipe()) { <span><of-icone nome="usuario" /> {{ t.responsavel }}</span> }
+                          @if (t.idSolicitacao) { <button type="button" class="trf-sc codigo" (click)="abrirSolicitacao(t, $event)">{{ numeroSc(t.numeroSolicitacao!) }}</button> }
+                        </div>
+                      }
+                    </article>
+                  } @empty {
+                    <p class="trf-col-vazia">Nada aqui</p>
+                  }
+                </div>
+              </section>
+            }
+          </div>
+        }
+        @case ('calendario') {
+          <div class="trf-cal">
+            <div class="trf-cal-topo">
+              <button type="button" class="btn btn-icone" aria-label="Mês anterior" (click)="mudarMes(-1)"><of-icone nome="esquerda" /></button>
+              <strong>{{ rotuloMes() }}</strong>
+              <button type="button" class="btn btn-icone" aria-label="Próximo mês" (click)="mudarMes(1)"><of-icone nome="direita" /></button>
+              <button type="button" class="btn" (click)="irHoje()">Hoje</button>
+            </div>
+            <div class="trf-cal-grade">
+              @for (d of ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']; track d) { <span class="trf-cal-sem">{{ d }}</span> }
+              @for (d of calendario(); track d.chave) {
+                <div class="trf-cal-dia" [class.trf-cal-fora]="!d.doMes" (dblclick)="nova(d.chave)">
+                  <span class="trf-cal-num num" [class.trf-cal-hoje]="d.hoje">{{ d.dia }}</span>
+                  @for (t of d.tarefas.slice(0, 3); track t.id) {
+                    <button type="button" class="trf-cal-item" [class.trf-feita]="!!t.concluidaEm" [class.trf-atrasada]="atrasada(t)" (click)="abrir(t)">
+                      <of-icone [nome]="tipo(t).icone" /> {{ t.titulo }}
+                    </button>
+                  }
+                  @if (d.tarefas.length > 3) { <span class="trf-cal-mais">+{{ d.tarefas.length - 3 }}</span> }
+                  <button type="button" class="trf-cal-add" [attr.aria-label]="'Nova tarefa em ' + d.chave" (click)="nova(d.chave)"><of-icone nome="mais" /></button>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      }
+    }
+  </div>
+</section>
+
+<ng-template #marca let-t>
+  <button type="button" class="trf-marca" role="checkbox" [attr.aria-checked]="!!t.concluidaEm" [attr.aria-label]="(t.concluidaEm ? 'Reabrir ' : 'Marcar como feita ') + t.titulo" (click)="marcar(t, $event)">
+    @if (t.concluidaEm) { <of-icone nome="check" /> }
+  </button>
+</ng-template>
+
+<ng-template #vazio>
+  <div class="trf-vazio">
+    <of-icone nome="check-cheio" />
+    <strong>{{ servico.lista().length ? 'Nenhuma tarefa nesta visão' : 'Nenhuma tarefa ainda' }}</strong>
+    <span>{{ servico.lista().length ? 'Ajuste os filtros ou mostre as concluídas.' : 'Crie tarefas para organizar o seu dia.' }}</span>
+    <button type="button" class="btn btn-primario" (click)="nova()"><of-icone nome="mais" /> Nova tarefa</button>
+  </div>
+</ng-template>
+
+<of-tarefa-dialogo [aberto]="dialogoAberto()" [tarefa]="editando()" [prazoInicial]="prazoInicial()" [solicitacoes]="solicitacoes()" (fechado)="fecharDialogo()" />

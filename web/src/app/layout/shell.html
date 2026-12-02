@@ -27,8 +27,8 @@
     }
     <nav class="shl-nav">
       <a class="shl-item" routerLink="/" routerLinkActive="shl-ativo" [routerLinkActiveOptions]="{ exact: true }"
-        [attr.data-dica]="reduzido() ? 'Início' : null" (click)="fecharMenu()">
-        <span class="shl-icone"><of-icone nome="casa" /></span><span class="shl-rotulo">Início</span>
+        [attr.data-dica]="reduzido() ? 'Acompanhamento' : null" (click)="fecharMenu()">
+        <span class="shl-icone"><of-icone nome="casa" /></span><span class="shl-rotulo">Acompanhamento</span>
       </a>
       @for (grupo of auth.menu(); track grupo.grupo) {
         @let aberto = grupoAberto(grupo);

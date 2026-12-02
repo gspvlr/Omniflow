@@ -31,6 +31,8 @@ using Omniflow.Infrastructure.Data.Usuarios;
 using Omniflow.Infrastructure.Services;
 using Omniflow.Application.Interfaces.Inicio;
 using Omniflow.Infrastructure.Data.Inicio;
+using Omniflow.Application.Interfaces.Tarefas;
+using Omniflow.Infrastructure.Data.Tarefas;
 
 namespace Omniflow.Infrastructure;
 
@@ -54,6 +56,7 @@ public static class DependencyInjection
         services.AddScoped<IFornecedoresRepository, FornecedoresRepository>();
         services.AddScoped<IAlcadasRepository, AlcadasRepository>();
         services.AddScoped<IInicioRepository, InicioRepository>();
+        services.AddScoped<ITarefasRepository, TarefasRepository>();
         services.AddScoped<IPreferenciasRepository, PreferenciasRepository>();
         services.AddScoped<IPerfilRepository, PerfilRepository>();
         services.AddScoped<IEmailService, SmtpEmailService>();

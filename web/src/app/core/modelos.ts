@@ -57,6 +57,7 @@ export interface SolicitacaoResumo {
   valorEscolhido: number | null;
   dataConclusao: string | null;
   dataEtapa: string | null;
+  maiorProposta?: number | null;
 }
 
 export interface AprovacaoPendente extends SolicitacaoResumo {

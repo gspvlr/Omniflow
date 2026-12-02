@@ -10,6 +10,7 @@ internal static class SqlSolicitacao
         (SELECT count(*) FROM cmp_cotacao c WHERE c.id_solicitacao = s.id)::int AS quantidade_propostas,
         (SELECT c.valor_total FROM cmp_cotacao c WHERE c.id = s.id_cotacao_escolhida) AS valor_escolhido,
         s.justificativa, s.centro_custo, s.motivo_cancelamento, s.id_cotacao_escolhida, s.motivo_escolha, s.data_conclusao,
+        (SELECT max(c.valor_total) FROM cmp_cotacao c WHERE c.id_solicitacao = s.id) AS maior_proposta,
         (SELECT max(l.data_hora) FROM ger_log l WHERE l.entidade = 'SOLICITACAO' AND l.id_registro = s.id) AS data_etapa
         """;
 
