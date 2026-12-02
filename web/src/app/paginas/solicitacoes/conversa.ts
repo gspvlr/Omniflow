@@ -61,7 +61,7 @@ function diaDe(data: string): string {
       <div class="cnv-pessoas" aria-label="Na conversa">
         <span class="cnv-pessoas-rotulo">Na conversa</span>
         @for (p of participantes(); track p.id) {
-          <span class="cnv-pessoa" [class.cnv-dono]="p.papel === 'Solicitante'" [attr.data-dica]="p.nome + '\n' + p.papel + ' nesta solicitação'">
+          <span class="cnv-pessoa" [class.cnv-dono]="p.papel === 'Solicitante'" [attr.data-dica]="p.nome + '\n' + p.papel + (rota() === 'solicitacoes' ? ' nesta solicitação' : '')">
             <span class="cnv-avatar" aria-hidden="true">{{ iniciais(p.nome) }}</span>
             <span class="cnv-pessoa-nome">{{ primeiroNome(p.nome) }}</span>
             <span class="cnv-papel">{{ p.papel }}</span>
@@ -76,7 +76,7 @@ function diaDe(data: string): string {
           <div class="cnv-ola">
             <span class="cnv-ola-icone"><of-icone nome="conversa" /></span>
             <strong>Nenhuma mensagem ainda</strong>
-            <span>Combine detalhes aqui. Solicitante, comprador e aprovadores veem tudo o que for escrito nesta conversa.</span>
+            <span>{{ aviso() }}</span>
           </div>
         } @else {
           @for (item of itens(); track item.tipo === 'dia' ? 'd' + item.rotulo : item.m.id) {
@@ -295,6 +295,8 @@ export class ConversaSolicitacao implements OnInit {
   private readonly avisos = inject(AvisosService);
   readonly idSolicitacao = input.required<number>();
   readonly visivel = input(false);
+  readonly rota = input('solicitacoes');
+  readonly aviso = input('Combine detalhes aqui. Solicitante, comprador e aprovadores veem tudo o que for escrito nesta conversa.');
   readonly naoLidasIniciais = input(0);
   readonly naoLidas = output<number>();
 
@@ -395,6 +397,7 @@ export class ConversaSolicitacao implements OnInit {
     });
     effect(() => {
       this.idSolicitacao();
+      this.rota();
       untracked(() => this.reiniciar());
     });
     effect(aoLimpar => {
@@ -435,7 +438,7 @@ export class ConversaSolicitacao implements OnInit {
   protected async reagir(idMensagem: number, emoji: string): Promise<void> {
     this.reagindo.set(null);
     try {
-      await this.servico.reagir(this.idSolicitacao(), idMensagem, emoji);
+      await this.servico.reagir(this.idSolicitacao(), idMensagem, emoji, this.rota());
       await this.buscar(false);
     } catch (erro) {
       this.avisos.erro(erro);
@@ -512,11 +515,11 @@ export class ConversaSolicitacao implements OnInit {
     try {
       const mencionados = this.participantes().filter(p => texto.includes(`@${p.nome}`)).map(p => p.id);
       if (!pendentes.length) {
-        await this.servico.enviarMensagem(this.idSolicitacao(), texto, mencionados);
+        await this.servico.enviarMensagem(this.idSolicitacao(), texto, mencionados, this.rota());
         enviou = true;
       }
       for (const p of pendentes) {
-        await this.servico.enviarAnexo(this.idSolicitacao(), p.arquivo, p.nome, enviou ? '' : texto, enviou ? [] : mencionados);
+        await this.servico.enviarAnexo(this.idSolicitacao(), p.arquivo, p.nome, enviou ? '' : texto, enviou ? [] : mencionados, this.rota());
         enviou = true;
         this.remover(p);
       }
@@ -621,7 +624,7 @@ export class ConversaSolicitacao implements OnInit {
     this.pedidas.add(m.id);
     const id = this.idSolicitacao();
     try {
-      const url = URL.createObjectURL(await this.servico.anexo(id, m.id));
+      const url = URL.createObjectURL(await this.servico.anexo(id, m.id, this.rota()));
       if (id !== this.idSolicitacao()) return URL.revokeObjectURL(url);
       this.midias.update(mapa => new Map(mapa).set(m.id, url));
     } catch (erro) {
@@ -633,7 +636,7 @@ export class ConversaSolicitacao implements OnInit {
   protected async baixar(m: Mensagem): Promise<void> {
     try {
       const pronta = this.midias().get(m.id);
-      const url = pronta ?? URL.createObjectURL(await this.servico.anexo(this.idSolicitacao(), m.id));
+      const url = pronta ?? URL.createObjectURL(await this.servico.anexo(this.idSolicitacao(), m.id, this.rota()));
       Object.assign(document.createElement('a'), { href: url, download: m.anexoNome ?? 'anexo' }).click();
       if (!pronta) setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (erro) {
@@ -678,14 +681,14 @@ export class ConversaSolicitacao implements OnInit {
     if (this.naoVistas() > 0 && ultima) {
       this.naoVistas.set(0);
       this.naoLidas.emit(0);
-      this.servico.marcarLidas(this.idSolicitacao(), ultima.id).catch(() => {});
+      this.servico.marcarLidas(this.idSolicitacao(), ultima.id, this.rota()).catch(() => {});
     }
   }
 
   private async buscar(inicial: boolean): Promise<void> {
     try {
       const ultima = this.mensagens().at(-1)?.id ?? 0;
-      const conversa = await this.servico.conversa(this.idSolicitacao(), inicial ? 0 : ultima);
+      const conversa = await this.servico.conversa(this.idSolicitacao(), inicial ? 0 : ultima, this.rota());
       this.participantes.set(conversa.participantes);
       this.reacoes.set(conversa.reacoes ?? []);
       if (inicial) {

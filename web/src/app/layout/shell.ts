@@ -14,6 +14,7 @@ import { Marca } from '../shared/marca';
 import { AlterarSenha } from './alterar-senha';
 import { CHAVE_PAGINA_INICIAL, Configuracoes, SecaoConfig } from './configuracoes';
 import { BuscaTela } from './busca-tela';
+import { Chat } from './chat';
 import { FotoPerfil } from './foto-perfil';
 
 const CHAVE_GRUPOS = 'omniflow.menu.grupos';
@@ -44,7 +45,7 @@ function lerFechados(): string[] {
 
 @Component({
   selector: 'of-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Marca, AlterarSenha, Icone, FotoPerfil, Configuracoes, BuscaTela],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Marca, AlterarSenha, Icone, FotoPerfil, Configuracoes, BuscaTela, Chat],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
   host: { '(document:keydown)': 'atalho($event)' },
