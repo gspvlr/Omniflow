@@ -1,7 +1,7 @@
 <section class="pnl surgir" [class.pnl-editando]="editando()">
   <of-cabecalho eyebrow="Compras" titulo="Painel de compras" [modulo]="17">
     <div class="escopo" role="tablist" aria-label="Partes do painel">
-      <button type="button" role="tab" [attr.aria-checked]="aba() === 'painel'" [attr.aria-selected]="aba() === 'painel'" (click)="aba.set('painel')"><of-icone nome="grade" /> Painel</button>
+      <button type="button" role="tab" [attr.aria-checked]="aba() === 'painel'" [attr.aria-selected]="aba() === 'painel'" (click)="aba.set('painel')"><of-icone nome="grade" /> Resumo</button>
       <button type="button" role="tab" [attr.aria-checked]="aba() === 'analise'" [attr.aria-selected]="aba() === 'analise'" (click)="verNaAnalise()"><of-icone nome="lista" /> Análise</button>
     </div>
     <span class="pnl-ancora">
@@ -53,14 +53,16 @@
     }
   </of-cabecalho>
 
-  @if (filtros().length && aba() === 'painel') {
+  @if (aba() === 'painel') {
     <div class="pnl-filtros" aria-label="Filtros do painel">
-      <of-icone nome="funil" />
-      @for (f of filtros(); track f.dim) {
-        <span class="pnl-chip">{{ rotuloDim(f.dim) }}: <b>{{ f.valor }}</b>
-          <button type="button" [attr.aria-label]="'Tirar o filtro ' + rotuloDim(f.dim)" (click)="tirarFiltro(f.dim)"><of-icone nome="x" /></button></span>
-      }
-      <button type="button" class="pnl-link" (click)="filtros.set([])">Limpar</button>
+      <of-barra-filtros chave="compras.painel" [podeLimpar]="filtros().length > 0" (limpar)="filtros.set([])">
+        @for (d of dimsFiltro; track d.id) {
+          <of-filtro-chip [chave]="d.id" [rotulo]="d.rotulo" [icone]="d.icone" [dica]="d.dica" [padrao]="d.padrao" [resumo]="filtroDe(d.id)" (limpar)="tirarFiltro(d.id)">
+            <of-filtro-opcoes [opcoes]="opcoesFiltro()[d.id]" [marcados]="filtroDe(d.id) ? [filtroDe(d.id)!] : []" (marcadosChange)="escolherFiltro(d.id, $event)" />
+          </of-filtro-chip>
+        }
+      </of-barra-filtros>
+      <span class="pnl-filtros-dica">Clique num gráfico para filtrar</span>
       <button type="button" class="pnl-link" (click)="verNaAnalise()"><of-icone nome="lista" /> Ver os registros</button>
     </div>
   }

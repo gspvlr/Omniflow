@@ -1,3 +1,5 @@
+import { InsigniasService, MedalhaPerfil, MinhaInsignia, perfil } from '../core/insignias';
+import { Medalha } from '../shared/medalha';
 import { Component, computed, effect, ElementRef, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { AparenciaService } from '../core/aparencia';
 import { AuthService } from '../core/auth';
@@ -49,7 +51,7 @@ const duvidas: { pergunta: string; resposta: string }[] = [
 
 @Component({
   selector: 'of-configuracoes',
-  imports: [Icone, FotoPerfil, Atalhos, ForcaSenha],
+  imports: [Icone, FotoPerfil, Atalhos, ForcaSenha, Medalha],
   templateUrl: './configuracoes.html',
   styleUrl: './configuracoes.css',
 })
@@ -61,6 +63,16 @@ export class Configuracoes {
   private readonly perfilServico = inject(PerfilService);
   private readonly preferencias = inject(PreferenciasService);
   private readonly avisos = inject(AvisosService);
+  protected readonly insignias = inject(InsigniasService);
+  protected readonly maxDestaques = 6;
+  protected readonly perfilMedalha = (m: MinhaInsignia): MedalhaPerfil => perfil(m);
+  protected readonly emDestaque = (id: string) => this.insignias.conquistasPerfil().destaque.some(d => d.id === id);
+
+  protected alternarDestaque(m: MedalhaPerfil): void {
+    const cp = this.insignias.conquistasPerfil();
+    const destaque = cp.destaque.some(d => d.id === m.id) ? cp.destaque.filter(d => d.id !== m.id) : [...cp.destaque, m].slice(0, this.maxDestaques);
+    this.insignias.salvarPerfil({ mostrar: cp.mostrar, destaque });
+  }
 
   readonly aberto = input(false);
   readonly secao = input<SecaoConfig>('geral');

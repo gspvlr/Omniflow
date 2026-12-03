@@ -2,8 +2,14 @@ import { HttpClient } from '@angular/common/http';
 import { Component, computed, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API } from '../core/auth';
+import { ConquistasPerfil, MedalhaPerfil, PostMural, previa } from '../core/insignias';
+import { urlCapa } from '../core/perfil';
+import { PreviaMedalha } from '../layout/previa-medalha';
 import { formatarCnpj, formatarTelefone, iniciais } from './formatos';
 import { Icone, NomeIcone } from './icone';
+import { Medalha } from './medalha';
+
+const MEDALHAS_NA_FICHA = 6;
 
 export type TipoFicha = 'usuario' | 'departamento' | 'filial';
 
@@ -28,6 +34,19 @@ interface DadosFicha {
   icone: NomeIcone | null;
   linhas: Linha[];
   equipe: { id: number; nome: string; cargo: string | null }[];
+  medalhas: MedalhaPerfil[];
+  capa: string | null;
+}
+
+function medalhasDoPerfil(r: { conquistas: string | null; ganhas: PostMural[] } | null): MedalhaPerfil[] {
+  if (!r) return [];
+  let p: Partial<ConquistasPerfil> | null = null;
+  try {
+    p = r.conquistas ? JSON.parse(r.conquistas) : null;
+  } catch {}
+  if (p?.mostrar === false) return [];
+  if (Array.isArray(p?.destaque) && p!.destaque.length) return p!.destaque;
+  return r.ganhas.map(g => previa({ chave: g.chave, nome: g.nome, raridade: g.raridade, categoria: g.categoria, icone: g.icone, texto: g.iconeTexto }, g.nivel, g.concedidaEm));
 }
 
 const ROTAS: Record<TipoFicha, string> = { usuario: 'usuarios', departamento: 'departamentos', filial: 'filiais' };
@@ -59,18 +78,21 @@ function montar(tipo: TipoFicha, d: Record<string, any>): DadosFicha {
     icone: tipo === 'usuario' ? null : tipo === 'departamento' ? 'camadas' : 'predio',
     linhas: linhas.filter((l): l is Linha => !!l),
     equipe: d['equipe'] ?? [],
+    medalhas: [],
+    capa: null,
   };
 }
 
 @Component({
   selector: 'of-ficha',
-  imports: [Icone],
+  imports: [Icone, Medalha, PreviaMedalha],
   template: `
     <button type="button" class="fch-gatilho" aria-haspopup="dialog" [style.anchor-name]="ancora"
       (click)="alternar()" (mouseenter)="agendar()" (mouseleave)="soltar()"><ng-content /></button>
     <div #cartao popover="auto" class="fch" [style.position-anchor]="ancora" (mouseenter)="segurar()" (mouseleave)="soltar()" (toggle)="aoAlternar($event)">
       @if (dados(); as f) {
-        <header class="fch-topo">
+        @if (f.capa && !equipeAberta()) { <div class="fch-capa" [style.background-image]="'url(' + f.capa + ')'"></div> }
+        <header class="fch-topo" [class.fch-topo-capa]="f.capa && !equipeAberta()">
           @if (trilha().length > 1 || equipeAberta()) {
             <button type="button" class="fch-voltar" aria-label="Voltar" (click)="voltar()"><of-icone nome="voltar" /></button>
           }
@@ -79,6 +101,17 @@ function montar(tipo: TipoFicha, d: Record<string, any>): DadosFicha {
           @else { <span class="fch-avatar fch-iniciais">{{ iniciais(f.titulo) }}</span> }
           <span class="fch-nome"><strong>{{ f.titulo }}</strong><small>{{ f.subtitulo }}</small></span>
         </header>
+        @if (!equipeAberta() && f.medalhas.length) {
+          <div class="fch-medalhas" aria-label="Conquistas">
+            @for (m of todasMedalhas() ? f.medalhas : f.medalhas.slice(0, limite); track m.id) {
+              <button type="button" class="fch-md" [attr.aria-label]="'Ver a medalha ' + m.nome" (mouseenter)="emFoco.set(m)" (focus)="emFoco.set(m)" (mouseleave)="emFoco.set(null)" (blur)="emFoco.set(null)" (click)="verMedalha(m)"><of-medalha [m]="m" [tamanho]="32" /></button>
+            }
+            @if (f.medalhas.length > limite) {
+              <button type="button" class="fch-md-mais num" [attr.aria-expanded]="todasMedalhas()" [attr.aria-label]="todasMedalhas() ? 'Mostrar menos' : 'Mostrar todas'" (click)="todasMedalhas.set(!todasMedalhas())">{{ todasMedalhas() ? '−' : '+' + (f.medalhas.length - limite) }}</button>
+            }
+          </div>
+          <p class="fch-md-nome" aria-live="polite">@if (emFoco(); as m) { <strong>{{ m.nome }}</strong> · {{ m.linha }} } @else { Conquistas · clique para ver em 3D }</p>
+        }
         @if (!equipeAberta()) {
         <dl class="fch-linhas">
           @for (l of f.linhas; track $index) {
@@ -122,6 +155,9 @@ function montar(tipo: TipoFicha, d: Record<string, any>): DadosFicha {
         <span class="fch-carregando" aria-label="Carregando"></span>
       }
     </div>
+    @if (medalha(); as m) {
+      <of-previa-medalha [m]="m" [quem]="dados()?.titulo ?? null" (fechado)="medalha.set(null)" />
+    }
   `,
   styles: `
     :host { display: inline-block; max-width: 100%; vertical-align: bottom; }
@@ -131,6 +167,9 @@ function montar(tipo: TipoFicha, d: Record<string, any>): DadosFicha {
     .fch:popover-open { display: flex; flex-direction: column; gap: 12px; animation: fch-entrar var(--dur-pop) var(--curva) var(--atraso) backwards; }
     @supports not (position-area: bottom) { .fch { inset: 0; margin: auto; height: fit-content; } }
     .fch-topo { display: flex; align-items: center; gap: 12px; }
+    .fch-capa { flex: none; aspect-ratio: 7 / 2; margin: -14px -16px -12px; background: var(--neutro-fundo) center / cover no-repeat; }
+    .fch-topo-capa { align-items: flex-end; }
+    .fch-topo-capa .fch-avatar { width: 56px; height: 56px; margin-top: -20px; border: 3px solid var(--superficie-elevada); }
     .fch-voltar { width: 30px; height: 30px; flex: none; display: grid; place-items: center; margin-right: -4px; border: 1px solid var(--borda-forte); border-radius: 50%; background: transparent; color: var(--tinta-2); font-size: 14px; cursor: pointer; transition: background var(--t-2) var(--curva), color var(--t-2) var(--curva), border-color var(--t-2) var(--curva); }
     .fch-voltar:hover { border-color: var(--acao); background: var(--ciano-fundo); color: var(--acao); }
     .fch-avatar { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; object-fit: cover; background: var(--ciano-fundo); color: var(--acao); font-size: 19px; }
@@ -154,6 +193,13 @@ function montar(tipo: TipoFicha, d: Record<string, any>): DadosFicha {
     .fch-equipe strong { font-size: 14.5px; font-weight: 600; }
     .fch-equipe .fch-nome small { font-size: 12.5px; }
     .fch-mini { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--ciano-fundo); color: var(--acao); font-size: 12px; font-weight: 700; }
+    .fch-medalhas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .fch-md { display: grid; place-items: center; padding: 2px; border: 0; border-radius: 50%; background: transparent; cursor: pointer; transition: background var(--t-2) var(--curva); }
+    .fch-md:hover { background: var(--hover); }
+    .fch-md-nome { margin: -6px 0 0; overflow: hidden; color: var(--tinta-2); font-size: 12.5px; white-space: nowrap; text-overflow: ellipsis; }
+    .fch-md-nome strong { color: var(--tinta); font-weight: 600; }
+    .fch-md-mais { height: 26px; min-width: 32px; padding: 0 8px; border: 1px solid var(--borda-forte); border-radius: 99px; background: var(--superficie-solida); color: var(--tinta-2); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: border-color var(--t-2) var(--curva), color var(--t-2) var(--curva); }
+    .fch-md-mais:hover { border-color: var(--acao); color: var(--acao); }
     .fch-aviso { font-size: 14px; color: var(--tinta-2); }
     .fch-carregando { height: 96px; border-radius: 10px; background: var(--neutro-fundo); }
     @keyframes fch-entrar { from { opacity: 0; transform: translateY(-4px) scale(.97); } }
@@ -176,6 +222,10 @@ export class Ficha {
   });
   protected readonly falhou = signal(false);
   protected readonly equipeAberta = signal(false);
+  protected readonly todasMedalhas = signal(false);
+  protected readonly medalha = signal<MedalhaPerfil | null>(null);
+  protected readonly emFoco = signal<MedalhaPerfil | null>(null);
+  protected readonly limite = MEDALHAS_NA_FICHA;
   private fixada = false;
   private espera = 0;
 
@@ -223,6 +273,11 @@ export class Ficha {
     this.trilha.update(t => t.slice(0, -1));
   }
 
+  protected verMedalha(m: MedalhaPerfil): void {
+    this.fechar();
+    this.medalha.set(m);
+  }
+
   private aberta(): boolean {
     return this.cartao().nativeElement.matches(':popover-open');
   }
@@ -232,6 +287,7 @@ export class Ficha {
     const inicio = { tipo: this.tipo(), id: this.id() };
     this.trilha.set([inicio]);
     this.equipeAberta.set(false);
+    this.todasMedalhas.set(false);
     this.cartao().nativeElement.showPopover();
     this.carregar(inicio);
   }
@@ -240,7 +296,12 @@ export class Ficha {
     const chave = `${a.tipo}/${a.id}`;
     this.falhou.set(false);
     if (!cache.has(chave)) {
-      cache.set(chave, firstValueFrom(this.http.get<Record<string, any>>(`${API}/geral/${ROTAS[a.tipo]}/${a.id}`)).then(d => montar(a.tipo, d)));
+      const medalhas = a.tipo === 'usuario'
+        ? firstValueFrom(this.http.get<{ conquistas: string | null; ganhas: PostMural[]; capa: string | null }>(`${API}/insignias/usuario/${a.id}`))
+          .then(r => ({ medalhas: medalhasDoPerfil(r), capa: urlCapa(r.capa) })).catch(() => ({ medalhas: [], capa: urlCapa(null) }))
+        : Promise.resolve({ medalhas: [], capa: null });
+      cache.set(chave, Promise.all([firstValueFrom(this.http.get<Record<string, any>>(`${API}/geral/${ROTAS[a.tipo]}/${a.id}`)), medalhas])
+        .then(([d, m]) => ({ ...montar(a.tipo, d), ...m })));
     }
     cache.get(chave)!.then(d => this.carregadas.update(m => new Map(m).set(chave, d))).catch(() => {
       cache.delete(chave);

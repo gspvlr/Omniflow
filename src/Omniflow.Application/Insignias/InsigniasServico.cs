@@ -1,11 +1,12 @@
 using Omniflow.Application.Dtos.Insignias;
 using Omniflow.Application.Exceptions;
 using Omniflow.Application.Interfaces.Insignias;
+using Omniflow.Application.Interfaces.Preferencias;
 using Omniflow.Domain.Insignias;
 
 namespace Omniflow.Application.Insignias;
 
-public class InsigniasServico(IInsigniasRepository repo)
+public class InsigniasServico(IInsigniasRepository repo, IPreferenciasRepository preferencias)
 {
     private static readonly HashSet<string> TiposUso = ["ACESSO", "TELA", "BUSCA", "APARENCIA"];
 
@@ -104,10 +105,12 @@ public class InsigniasServico(IInsigniasRepository repo)
         return new NovasInsigniasResponse(await repo.ApurarUsuario(idUsuario));
     }
 
-    public async Task<IReadOnlyList<PostMuralResponse>> DoUsuario(long id, long idUsuario)
+    public async Task<PerfilConquistasResponse> DoUsuario(long id, long idUsuario)
     {
         var desligadas = await repo.Desligadas();
-        return (await repo.Minhas(id))
+        var conquistas = await preferencias.ObterAsync(id, "conta.conquistas");
+        var capa = await preferencias.ObterAsync(id, "perfil.capa");
+        var ganhas = (await repo.Minhas(id))
             .Where(c => !desligadas.Contains(c.Chave) && CatalogoInsignias.PorChave.ContainsKey(c.Chave))
             .OrderByDescending(c => c.ConcedidaEm)
             .Select(c =>
@@ -116,6 +119,7 @@ public class InsigniasServico(IInsigniasRepository repo)
                 return new PostMuralResponse(id, "", i.Chave, i.Nome, i.Categoria, i.Raridade, i.Icone, i.Texto, c.Nivel, c.ConcedidaEm, id == idUsuario, null);
             })
             .ToList();
+        return new PerfilConquistasResponse(conquistas, ganhas, capa);
     }
 
     public async Task<IReadOnlyList<PostMuralResponse>> Mural(long idUsuario)

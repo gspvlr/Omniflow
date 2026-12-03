@@ -44,6 +44,9 @@
 .shl-compacto .shl-marca { padding-left: 0; padding-right: 0; justify-content: center; }
 .shl-compacto .shl-rotulo { flex: 0 0 0; opacity: 0; width: 0; }
 .shl-compacto .shl-item { gap: 0; justify-content: center; padding-left: 0; padding-right: 0; }
+.shl-item { position: relative; }
+.shl-selo { flex: none; margin-left: auto; min-width: 22px; height: 18px; padding: 0 6px; border-radius: 99px; background: var(--primario); color: var(--primario-texto); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+.shl-compacto .shl-selo { position: absolute; top: 1px; right: calc(50% - 22px); min-width: 18px; height: 15px; padding: 0 4px; font-size: 9.5px; line-height: 15px; box-shadow: 0 0 0 2px var(--superficie-solida); }
 @media (min-width: 901px) {
   :host-context(.menu-direita) .shl { flex-direction: row-reverse; }
   :host-context(.menu-direita) .shl-lateral { left: auto; right: 0; border-width: 0 0 0 1px; border-radius: 18px 0 0 18px; box-shadow: -4px 0 18px -14px rgba(14, 20, 24, .35); }
@@ -74,7 +77,10 @@
 .shl-fora { position: fixed; inset: 0; z-index: 30; }
 .shl-menu-conta { position: absolute; left: 0; bottom: calc(100% + 10px); z-index: 31; width: 300px; max-width: calc(100vw / var(--zoom, 1) - 24px); max-height: calc(100dvh / var(--zoom, 1) - 80px); overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; padding: 6px; border-radius: 14px; border: 1px solid var(--borda-forte); background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); transform-origin: bottom left; animation: shl-conta-entrar var(--dur-pop) var(--curva) var(--atraso) backwards; }
 @keyframes shl-conta-entrar { from { opacity: 0; transform: translateY(6px) scale(.97); } }
-.shl-cartao { display: flex; align-items: center; gap: 12px; padding: 10px 10px 12px; }
+.shl-capa { flex: none; display: block; aspect-ratio: 7 / 2; margin: -6px -6px 0; padding: 0; border: 0; border-radius: 14px 14px 0 0; background: var(--neutro-fundo) center / cover no-repeat; cursor: pointer; }
+.shl-cartao { display: flex; align-items: flex-start; gap: 12px; padding: 0 10px 12px; }
+.shl-cartao .shl-cartao-foto { margin-top: -26px; border: 3px solid var(--superficie-elevada); }
+.shl-cartao .shl-cartao-texto { padding-top: 6px; }
 .shl-cartao-foto { position: relative; width: 52px; height: 52px; flex: none; padding: 0; border: 1px solid var(--borda); border-radius: 50%; background: var(--ciano-fundo); color: var(--acao); font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
 .shl-cartao-foto img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .shl-cartao-camera { position: absolute; right: -3px; bottom: -3px; width: 22px; height: 22px; display: grid; place-items: center; border: 2px solid var(--superficie-elevada); border-radius: 50%; background: var(--primario); color: var(--primario-texto); font-size: 12.5px; transition: transform var(--t-2) var(--curva); }

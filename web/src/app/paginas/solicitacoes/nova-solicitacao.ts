@@ -8,6 +8,7 @@ import { Opcao, Prioridade, SolicitacaoDados } from '../../core/modelos';
 import { Cabecalho } from '../../shared/cabecalho';
 import { CampoData } from '../../shared/campo-data';
 import { Icone } from '../../shared/icone';
+import { BuscaPessoa, Pessoa } from '../../shared/busca-pessoa';
 import { reduzirImagem } from '../../shared/imagem';
 import { prioridades } from './apresentacao';
 import { SolicitacoesService } from './solicitacoes.service';
@@ -17,7 +18,7 @@ const LADO_FOTO = 1024;
 
 @Component({
   selector: 'of-nova-solicitacao',
-  imports: [ReactiveFormsModule, DatePipe, Cabecalho, CampoData, Icone],
+  imports: [ReactiveFormsModule, DatePipe, Cabecalho, CampoData, Icone, BuscaPessoa],
   host: { '[class.nsl-dialogo]': 'emDialogo()' },
   templateUrl: './nova-solicitacao.html',
   styleUrl: './nova-solicitacao.css',
@@ -43,6 +44,8 @@ export class NovaSolicitacao implements OnInit {
     { n: 2, titulo: 'Itens' },
     { n: 3, titulo: 'Revisão' },
   ];
+  protected readonly opcoesDepartamento = computed<Pessoa[]>(() => this.departamentos().map(d => ({ id: d.id, nome: d.nome, detalhe: d.centroCusto ? 'Centro de custo ' + d.centroCusto : null })));
+  protected readonly opcoesFilial = computed<Pessoa[]>(() => this.filiais().map(f => ({ id: f.id, nome: f.nome })));
   protected readonly etapa = signal(1);
   protected readonly etapaMaxima = signal(1);
   protected readonly tentouEtapa = signal(false);
@@ -107,6 +110,27 @@ export class NovaSolicitacao implements OnInit {
 
   protected nomeDepartamento(id: number): string {
     return this.departamentos().find(d => d.id === id)?.nome ?? '—';
+  }
+
+  protected nomeCategoria(id: number): string {
+    return this.categorias().find(c => c.id === id)?.nome ?? '';
+  }
+
+  protected resumoEtapa(n: number): string {
+    this.versaoForm();
+    const v = this.form.getRawValue();
+    if (n === 1) return v.titulo.trim() || 'Título, prazo e destino';
+    if (n === 2) return this.itens.length === 1 && !v.itens[0].descricao.trim() ? 'O que comprar' : `${this.itens.length} ${this.itens.length === 1 ? 'item' : 'itens'}`;
+    return 'Conferir e enviar';
+  }
+
+  protected prazoTexto(): string {
+    const d = this.form.controls.dataNecessidade.value;
+    if (!d) return '';
+    const [a, m, dia] = d.slice(0, 10).split('-').map(Number);
+    const hoje = new Date();
+    const dias = Math.round((new Date(a, m - 1, dia).getTime() - new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()).getTime()) / 86400000);
+    return dias < 0 ? 'data já passou' : dias === 0 ? 'hoje' : dias === 1 ? 'amanhã' : `em ${dias} dias`;
   }
 
   protected nomeFilial(id: number): string {

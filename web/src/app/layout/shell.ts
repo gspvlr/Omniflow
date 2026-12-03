@@ -6,7 +6,8 @@ import { filter, map } from 'rxjs';
 import { AparenciaService } from '../core/aparencia';
 import { AuthService } from '../core/auth';
 import { MenuService } from '../core/menu';
-import { PerfilService } from '../core/perfil';
+import { PerfilService, urlCapa } from '../core/perfil';
+import { PersonalizarPerfil } from './personalizar-perfil';
 import { PreferenciasService } from '../core/preferencias';
 import { TemaService } from '../core/tema';
 import { formatarTelefone, iniciais } from '../shared/formatos';
@@ -27,6 +28,7 @@ import { InsigniaNova } from './insignia-nova';
 import { PreviaMedalha } from './previa-medalha';
 import { NovaSolicitacao } from '../paginas/solicitacoes/nova-solicitacao';
 import { novaSolicitacaoAberta } from '../paginas/solicitacoes/abrir-nova';
+import { AprovacoesService } from '../paginas/aprovacoes/aprovacoes.service';
 
 const CHAVE_GRUPOS = 'omniflow.menu.grupos';
 const CHAVE_MENU = 'menu.v1';
@@ -60,7 +62,7 @@ function lerLista(chave: string): string[] {
 
 @Component({
   selector: 'of-shell',
-  imports: [NgTemplateOutlet, RouterOutlet, RouterLink, RouterLinkActive, Marca, AlterarSenha, Icone, FotoPerfil, Configuracoes, BuscaTela, Chat, Dialogo, NovaSolicitacao, Medalha, Notificacoes, TrilhaTopo, CheckIn, InsigniaNova, PreviaMedalha],
+  imports: [NgTemplateOutlet, RouterOutlet, RouterLink, RouterLinkActive, Marca, AlterarSenha, Icone, FotoPerfil, Configuracoes, BuscaTela, Chat, Dialogo, NovaSolicitacao, Medalha, Notificacoes, TrilhaTopo, CheckIn, InsigniaNova, PreviaMedalha, PersonalizarPerfil],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
   host: { '(document:keydown)': 'atalho($event)' },
@@ -84,6 +86,8 @@ export class Shell {
   protected readonly contaAberta = signal(false);
   protected readonly senhaAberta = signal(false);
   protected readonly fotoAberta = signal(false);
+  protected readonly personalizarAberto = signal(false);
+  protected readonly urlCapa = urlCapa;
   protected readonly config = signal<SecaoConfig | null>(null);
   protected readonly buscaAberta = signal(false);
   protected readonly editando = signal(false);
@@ -93,6 +97,7 @@ export class Shell {
   protected readonly soltarAntes = signal<number | null>(null);
   private readonly preferencias = inject(PreferenciasService);
   private readonly app = inject(ApplicationRef);
+  private readonly aprovacoes = inject(AprovacoesService);
   protected readonly modoMenu = this.menu.modo;
   protected readonly fixo = this.menu.fixo;
   protected readonly reduzido = this.menu.reduzido;
@@ -141,6 +146,10 @@ export class Shell {
     }
     destruir.onDestroy(() => clearTimeout(this.espera));
     this.iniciarInsignias();
+    this.perfil.carregarCapa();
+    this.contarAprovacoes();
+    const relogio = setInterval(() => this.contarAprovacoes(), 60000);
+    destruir.onDestroy(() => clearInterval(relogio));
     this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(() => {
       const tela = this.router.url.split(/[?#]/)[0].replace(/\/\d+(?=\/|$)/g, '/{id}').toLowerCase();
       if (tela && tela !== '/') this.insignias.uso('TELA', tela).then(n => { if (n) this.mostrarNovas(); });
@@ -155,6 +164,15 @@ export class Shell {
         if (url && url !== '/' && url.startsWith('/') && !url.startsWith('//') && this.router.url === '/') this.router.navigateByUrl(url);
       });
     }
+  }
+
+  private async contarAprovacoes(): Promise<void> {
+    if (!this.auth.menu().some(g => g.itens.some(i => i.url === '/aprovacoes'))) return;
+    await this.aprovacoes.contar();
+  }
+
+  protected selo(url: string): number {
+    return url === '/aprovacoes' ? this.aprovacoes.contagem() : 0;
   }
 
   private async iniciarInsignias(): Promise<void> {
@@ -189,6 +207,12 @@ export class Shell {
     this.buscaAberta.set(true);
   }
 
+  protected abrirPersonalizar(): void {
+    this.fecharConta();
+    this.fecharMenu();
+    this.personalizarAberto.set(true);
+  }
+
   protected abrirFoto(): void {
     this.fecharMenu();
     this.fotoAberta.set(true);
@@ -212,7 +236,7 @@ export class Shell {
   protected atalho(evento: KeyboardEvent): void {
     if (evento.key === 'Escape') {
       if (this.contaAberta()) this.fecharConta(true);
-      else if (this.menuAberto() && !this.buscaAberta() && !this.config() && !this.fotoAberta() && !this.senhaAberta()) this.fecharMenu();
+      else if (this.menuAberto() && !this.buscaAberta() && !this.config() && !this.fotoAberta() && !this.personalizarAberto() && !this.senhaAberta()) this.fecharMenu();
       return;
     }
     if (!(evento.ctrlKey || evento.metaKey) || evento.altKey || evento.shiftKey) return;

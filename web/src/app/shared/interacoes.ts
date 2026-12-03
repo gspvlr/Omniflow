@@ -3,7 +3,7 @@ import { afterNextRender, Component, DestroyRef, ElementRef, inject, signal, vie
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router } from '@angular/router';
 import { ProgressoService } from '../core/progresso';
 
-const CLICAVEL = 'button, a[href], [role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="radio"], [role="checkbox"], [role="switch"]';
+const CLICAVEL = 'button, a[href], summary, label:has(> input[type="checkbox"], > input[type="radio"], > input[type="file"]), tr[tabindex], [tabindex="0"], [role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="menuitemradio"], [role="radio"], [role="checkbox"], [role="switch"]';
 const COM_DICA = '[data-dica], [title], [data-dica-titulo]';
 const MESES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
 
@@ -104,7 +104,8 @@ export class Interacoes {
     const el = (e.target as Element | null)?.closest<HTMLElement>(CLICAVEL);
     if (!el || el.matches(':disabled, [aria-disabled="true"]')) return;
     const caixa = el.getBoundingClientRect();
-    const escala = caixa.width > 260 || caixa.height > 72 ? 0.985 : 0.96;
+    if (el.tagName !== 'TR' && (caixa.width > 900 || caixa.height > 320)) return;
+    const escala = el.tagName === 'TR' ? 0.995 : caixa.width > 260 || caixa.height > 72 ? 0.985 : 0.96;
     const entrada = el.animate([{ scale: '1' }, { scale: String(escala) }], {
       duration: 150,
       easing: 'cubic-bezier(.32, .32, .2, 1)',

@@ -1,5 +1,5 @@
 import { Component, computed, DestroyRef, effect, ElementRef, inject, input, OnInit, signal, viewChild } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { caixaSemZoom, telaSemZoom } from '../../core/aparencia';
 import { AuthService } from '../../core/auth';
 import { AvisosService, errosPorCampo } from '../../core/avisos';
@@ -16,8 +16,10 @@ import { Previa, PreviaSolicitacao } from './previa-solicitacao';
 import { QuadroSolicitacoes } from './quadro-solicitacoes';
 import { SolicitacoesService } from './solicitacoes.service';
 import { Painel } from '../../shared/painel';
-import { numeroSc, situacoesSolicitacao } from '../../shared/situacoes';
-import { ListaEtapas } from './lista-etapas';
+import { etapaDe, etapasSolicitacao, numeroSc, situacoesSolicitacao } from '../../shared/situacoes';
+import { ListaSolicitacoes } from './lista-solicitacoes';
+import { NgTemplateOutlet } from '@angular/common';
+import { novaSolicitacaoAberta } from './abrir-nova';
 import { Carregando } from '../../shared/carregando';
 
 const CHAVE_MODO = 'omniflow.solicitacoes.modo';
@@ -33,7 +35,7 @@ function lerModo(): 'lista' | 'quadro' {
 
 @Component({
   selector: 'of-solicitacoes',
-  imports: [Carregando, RouterLink, Dialogo, CompararPropostas, BarraFiltros, FiltroBusca, FiltroChip, FiltroOpcoes, FiltroPeriodo, Cabecalho, Icone, DetalheSolicitacao, Exportar, Painel, QuadroSolicitacoes, PreviaSolicitacao, ListaEtapas],
+  imports: [Carregando, Dialogo, CompararPropostas, BarraFiltros, FiltroBusca, FiltroChip, FiltroOpcoes, FiltroPeriodo, Cabecalho, Icone, DetalheSolicitacao, Exportar, Painel, QuadroSolicitacoes, PreviaSolicitacao, ListaSolicitacoes, NgTemplateOutlet],
   templateUrl: './solicitacoes.html',
   styleUrl: './solicitacoes.css',
 })
@@ -58,6 +60,8 @@ export class Solicitacoes implements OnInit {
   protected readonly busca = signal('');
   protected readonly filtroDepartamentos = signal<string[]>([]);
   protected readonly filtroPrioridades = signal<string[]>([]);
+  protected readonly filtroEtapas = signal<string[]>([]);
+  protected readonly opcoesEtapa: OpcaoFiltro[] = etapasSolicitacao.map(e => ({ id: e.id, texto: e.rotulo }));
   protected readonly periodo = signal<Periodo | null>(null);
   readonly sc = input<string>();
   protected readonly naoLidas = signal(new Map<number, number>());
@@ -71,7 +75,7 @@ export class Solicitacoes implements OnInit {
     destino === 'cancelada' && s.idSolicitante === this.eu() && CANCELAVEIS.includes(s.situacao);
   protected readonly cancelando = signal<SolicitacaoResumo | null>(null);
   protected readonly temFiltro = computed(() =>
-    !!this.busca() || this.filtroDepartamentos().length > 0 || this.filtroPrioridades().length > 0 || !!this.periodo());
+    !!this.busca() || this.filtroEtapas().length > 0 || this.filtroDepartamentos().length > 0 || this.filtroPrioridades().length > 0 || !!this.periodo());
   protected readonly opcoesDepartamento = computed(() =>
     [...new Map(this.lista().map(s => [String(s.idDepartamento), s.departamento])).entries()]
       .map(([id, texto]) => ({ id, texto }))
@@ -82,6 +86,7 @@ export class Solicitacoes implements OnInit {
       (!busca || numeroSc(s.numero).includes(busca.toUpperCase()) || String(s.numero) === busca || contem(s.titulo, busca) || contem(s.departamento, busca)) &&
       (this.filtroDepartamentos().length === 0 || this.filtroDepartamentos().includes(String(s.idDepartamento))) &&
       (this.filtroPrioridades().length === 0 || this.filtroPrioridades().includes(s.prioridade)) &&
+      (this.filtroEtapas().length === 0 || this.filtroEtapas().includes(etapaDe(s))) &&
       noPeriodo(s.dataCriacao, this.periodo()));
   });
 
@@ -120,6 +125,10 @@ export class Solicitacoes implements OnInit {
     await this.carregar();
     const sc = Number(this.sc());
     if (sc) await this.abrir(sc);
+  }
+
+  protected novaSolicitacao(): void {
+    novaSolicitacaoAberta.set(true);
   }
 
   protected linkDe(id: number): string {
@@ -213,6 +222,7 @@ export class Solicitacoes implements OnInit {
 
   protected limparFiltros(): void {
     this.busca.set('');
+    this.filtroEtapas.set([]);
     this.filtroDepartamentos.set([]);
     this.filtroPrioridades.set([]);
     this.periodo.set(null);

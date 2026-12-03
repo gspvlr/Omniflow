@@ -208,8 +208,8 @@ function diaDe(data: string): string {
     .cnv-avatar { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 30%; background: var(--ciano-fundo); color: var(--acao); font-size: 10.5px; font-weight: 700; }
     .cnv-avatar-msg { width: 24px; height: 24px; align-self: flex-start; }
     .cnv-avatar-espaco { width: 24px; flex: none; }
-    .cnv-lista { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 3px; margin: 0 -16px; padding: 12px 20px; border-top: 1px solid var(--borda); border-bottom: 1px solid var(--borda); background: #F4F9FD url('/papel-conversa-claro.svg') 0 0 / 600px; scrollbar-width: thin; }
-    :host-context(.dark) .cnv-lista { background: #020B18 url('/fundo-conversa-escuro.webp') center / cover no-repeat; }
+    .cnv-lista { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 3px; margin: 0 -16px; padding: 12px 20px; border-top: 1px solid var(--borda); border-bottom: 1px solid var(--borda); background: url('/papel-conversa-claro.png') 0 0 / 520px, url('/papel-conversa-claro.svg') 0 0 / 600px, #F4F9FD; scrollbar-width: thin; }
+    :host-context(.dark) .cnv-lista { background: url('/papel-conversa-escuro.png') 0 0 / 520px, url('/fundo-conversa-escuro.webp') 0 0 / 760px auto repeat, #0B1820; }
     .cnv-dia { align-self: center; margin: 12px 0 8px; padding: 3px 12px; border: 1px solid var(--borda); border-radius: 999px; background: var(--superficie-elevada); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); }
     .cnv-msg { display: flex; align-items: flex-start; gap: 7px; max-width: min(72%, 540px); margin-top: 2px; animation: cnv-chegar var(--dur-pop) var(--curva) var(--atraso) backwards; }
     .cnv-novo { margin-top: 8px; }

@@ -22,11 +22,11 @@
 .pnl-tamanhos button { height: 30px; padding: 0; border: 1px solid var(--borda-forte); border-radius: 8px; background: transparent; color: var(--tinta); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
 .pnl-tamanhos button:hover { border-color: var(--acao); color: var(--acao); }
 
-.pnl-filtros { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--tinta-2); font-size: 13.5px; }
-.pnl-chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 4px 0 12px; border: 1px solid color-mix(in srgb, var(--acao) 40%, transparent); border-radius: 999px; background: var(--ciano-fundo); color: var(--acao); }
-.pnl-chip b { font-weight: 650; }
-.pnl-chip button { width: 22px; height: 22px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
-.pnl-chip button:hover { background: color-mix(in srgb, var(--acao) 15%, transparent); }
+.pnl-filtros { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; color: var(--tinta-2); font-size: 13.5px; }
+.pnl-filtros-dica { margin-left: auto; font-size: 12.5px; white-space: nowrap; }
+.pnl-filtros of-barra-filtros { flex: 0 1 auto; min-width: 0; }
+.pnl-filtros .pnl-link { flex: none; white-space: nowrap; }
+@media (max-width: 1440px) { .pnl-filtros-dica { display: none; } .pnl-filtros .pnl-link { margin-left: auto; } }
 .pnl-link { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--acao); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
 .pnl-link:hover { background: var(--ciano-fundo); }
 .pnl-aviso-edicao { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--ciano-fundo); color: var(--acao); font-size: 13.5px; }

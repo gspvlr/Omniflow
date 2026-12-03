@@ -136,3 +136,12 @@
   .cfg-cartoes-3 { grid-template-columns: 1fr; }
   .cfg-senha { max-width: none; }
 }
+.cfg-linha-coluna { flex-direction: column; align-items: stretch; gap: 10px; }
+.cfg-sub { margin-left: 6px; color: var(--tinta-2); font-size: 12.5px; font-weight: 500; }
+.cfg-medalhas { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.cfg-md { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px 8px; border: 1px solid var(--borda); border-radius: 12px; background: var(--superficie-solida); color: var(--tinta); font: inherit; font-size: 12px; text-align: center; cursor: pointer; transition: border-color var(--t-2) var(--curva), background var(--t-2) var(--curva); }
+.cfg-md:hover:not(:disabled) { border-color: var(--borda-forte); }
+.cfg-md:disabled { opacity: .45; cursor: default; }
+.cfg-md span { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+.cfg-md-on { border-color: var(--acao); background: var(--ciano-fundo); }
+.cfg-md i { position: absolute; top: 5px; right: 5px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--primario); color: var(--primario-texto); font-size: 10px; }

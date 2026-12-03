@@ -40,6 +40,10 @@ export interface OrdemCompraDetalhe {
   valorAprovado: number;
   previsaoEntrega: string;
   codigoSolicitacao: string;
+  titulo: string;
+  comprador: string;
+  idComprador: number;
+  dataEmissao: string;
   departamento: string;
   filial: string;
   situacaoCodigo: string;
@@ -222,6 +226,10 @@ export class OrdensService {
         ? this.formatarDataBr(api.previsaoEntrega)
         : '',
       codigoSolicitacao: numeroSc(api.numeroSolicitacao),
+      titulo: api.titulo,
+      comprador: api.comprador,
+      idComprador: api.idComprador,
+      dataEmissao: api.dataEmissao,
       departamento: api.departamento,
       filial: api.filial,
       situacaoCodigo: api.situacao,

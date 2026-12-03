@@ -1,13 +1,8 @@
 :host { flex: 1; min-height: 0; min-width: 0; display: flex; }
 .ini { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
-.ini-topo { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-.ini-titulos { display: flex; flex-direction: column; gap: 4px; }
-.ini-eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--acao); }
-.ini-eyebrow span { font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--tinta-2); font-size: 13.5px; }
-.ini-linha-titulo { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
-.ini-linha-titulo .escopo button { display: inline-flex; align-items: center; gap: 6px; }
-.ini-linha-titulo .escopo button[aria-selected="true"] { color: var(--acao); }
-.ini-acoes { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ini-abas { margin-left: 8px; }
+.ini-abas button { display: inline-flex; align-items: center; gap: 6px; }
+.ini-abas button[aria-selected="true"] { color: var(--acao); }
 .ini-ancora { position: relative; display: inline-flex; }
 .ini-fora { position: fixed; inset: 0; z-index: 40; }
 .ini-pop { position: absolute; z-index: 41; top: calc(100% + 6px); right: 0; width: 250px; display: flex; flex-direction: column; gap: 2px; padding: 6px; border: 1px solid var(--borda-forte); border-radius: 12px; background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); }

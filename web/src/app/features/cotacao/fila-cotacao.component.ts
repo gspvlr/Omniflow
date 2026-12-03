@@ -6,17 +6,18 @@ import { AvisosService } from '../../core/avisos';
 import { Cotacao, EtapaAprovacao, Historico, Solicitacao, SolicitacaoResumo } from '../../core/modelos';
 import { colunasDoFunil, historicoComDetalhe, prioridades, rotuloHistorico } from '../../paginas/solicitacoes/apresentacao';
 import { AbaDetalhe, AcaoDetalhe, DetalheSolicitacao } from '../../paginas/solicitacoes/detalhe-solicitacao';
-import { ListaEtapas } from '../../paginas/solicitacoes/lista-etapas';
+import { DestaqueLista, ListaSolicitacoes } from '../../paginas/solicitacoes/lista-solicitacoes';
+import { NgTemplateOutlet } from '@angular/common';
 import { QuadroSolicitacoes } from '../../paginas/solicitacoes/quadro-solicitacoes';
 import { SolicitacoesService } from '../../paginas/solicitacoes/solicitacoes.service';
 import { BuscaPessoa, Pessoa } from '../../shared/busca-pessoa';
 import { Cabecalho } from '../../shared/cabecalho';
 import { CampoData } from '../../shared/campo-data';
 import { Dialogo } from '../../shared/dialogo';
-import { contem, FiltroBusca } from '../../shared/filtros/filtros';
+import { BarraFiltros, contem, FiltroBusca, FiltroChip, FiltroOpcoes, OpcaoFiltro, resumoOpcoes } from '../../shared/filtros/filtros';
 import { Icone } from '../../shared/icone';
 import { Painel } from '../../shared/painel';
-import { numeroSc } from '../../shared/situacoes';
+import { etapaDe, etapasSolicitacao, numeroSc } from '../../shared/situacoes';
 import { CotacaoService } from './cotacao.service';
 import { CotarSolicitacao } from './cotar-solicitacao';
 import { Carregando } from '../../shared/carregando';
@@ -25,16 +26,16 @@ const CHAVE_MODO = 'omniflow.cotacao.modo';
 
 function lerModo(): 'lista' | 'quadro' {
   try {
-    return localStorage.getItem(CHAVE_MODO) === 'lista' ? 'lista' : 'quadro';
+    return localStorage.getItem(CHAVE_MODO) === 'quadro' ? 'quadro' : 'lista';
   } catch {
-    return 'quadro';
+    return 'lista';
   }
 }
 
 @Component({
   selector: 'of-fila-cotacao',
   standalone: true,
-  imports: [Carregando, Cabecalho, FiltroBusca, Icone, CotarSolicitacao, Dialogo, CampoData, FormsModule, QuadroSolicitacoes, ListaEtapas, Painel, DetalheSolicitacao, BuscaPessoa],
+  imports: [Carregando, Cabecalho, FiltroBusca, BarraFiltros, FiltroChip, FiltroOpcoes, Icone, CotarSolicitacao, Dialogo, CampoData, FormsModule, QuadroSolicitacoes, ListaSolicitacoes, NgTemplateOutlet, Painel, DetalheSolicitacao, BuscaPessoa],
   templateUrl: './fila-cotacao.component.html',
   styleUrl: './fila-cotacao.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,6 +56,9 @@ export class FilaCotacaoComponent implements OnInit {
   private readonly todas = signal<SolicitacaoResumo[]>([]);
   protected readonly carregando = signal(false);
   protected readonly busca = signal('');
+  protected readonly resumo = resumoOpcoes;
+  protected readonly filtroEtapas = signal<string[]>([]);
+  protected readonly opcoesEtapa: OpcaoFiltro[] = etapasSolicitacao.map(e => ({ id: e.id, texto: e.rotulo }));
   protected readonly escopo = signal<'minhas' | 'filial'>('filial');
   protected readonly modo = signal(lerModo());
   protected readonly naoLidas = signal(new Map<number, number>());
@@ -64,6 +68,7 @@ export class FilaCotacaoComponent implements OnInit {
     return this.todas().filter(s =>
       s.situacao !== 'R' &&
       (this.escopo() === 'filial' || s.idComprador === this.eu() || s.situacao === 'C') &&
+      (this.filtroEtapas().length === 0 || this.filtroEtapas().includes(etapaDe(s))) &&
       (!busca || numeroSc(s.numero).includes(busca.toUpperCase()) || [s.titulo, s.departamento, s.solicitante].some(t => contem(t, busca))));
   });
   protected readonly colunas = computed(() => colunasDoFunil(this.visiveis()));
@@ -155,6 +160,14 @@ export class FilaCotacaoComponent implements OnInit {
 
   protected linkDe(id: number): string {
     return `${location.origin}/cotacoes?sc=${id}`;
+  }
+
+  protected readonly destaque: DestaqueLista = { rotulo: 'Sua ação', filtro: s => !!this.acaoCard(s) };
+
+  protected agir(s: SolicitacaoResumo): void {
+    if (s.situacao === 'C') this.assumir(s);
+    else if (s.situacao === 'Q') this.cotando.set(s.id);
+    else if (s.situacao === 'A') this.abrirEmissao(s);
   }
 
   protected abrirDoCard(evento: { id: number; aba: AbaDetalhe }): void {

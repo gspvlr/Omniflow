@@ -14,9 +14,10 @@ const ICONES_GRUPO: Record<string, NomeIcone> = { Compras: 'carrinho', Cadastros
   imports: [Icone],
   template: `
     <header class="cab">
+      <span class="cab-anel" aria-hidden="true"></span>
       <div class="cab-titulos">
         @if (origem(); as o) {
-          <span class="cab-eyebrow"><of-icone [nome]="o.icone" /><b>{{ o.grupo }}</b>@if (o.detalhe) { <span>{{ o.detalhe }}</span> }</span>
+          <span class="cab-eyebrow"><of-icone [nome]="o.icone" /><b>{{ o.grupo }}</b>@if (o.detalhe) { <span>{{ o.detalhe }}</span> }@if (selo()) { <span class="cab-selo">{{ selo() }}</span> }</span>
         }
         <div class="cab-linha">
           <h1 class="titulo-pagina">{{ titulo() }}</h1>
@@ -27,6 +28,7 @@ const ICONES_GRUPO: Record<string, NomeIcone> = { Compras: 'carrinho', Cadastros
               <of-icone [nome]="fixado() ? 'estrela-cheia' : 'estrela'" />
             </button>
           }
+          <ng-content select="[linha]" />
         </div>
       </div>
       <div class="cab-acoes"><ng-content /></div>
@@ -34,14 +36,16 @@ const ICONES_GRUPO: Record<string, NomeIcone> = { Compras: 'carrinho', Cadastros
   `,
   styles: `
     :host { display: block; flex: none; }
-    .cab { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; min-height: 76px; padding: 14px 20px; border: 1px solid var(--borda); border-radius: 16px; background: var(--superficie-solida); box-shadow: var(--sombra); }
-    .cab::after { content: ''; position: absolute; right: -62px; top: -86px; width: 210px; height: 210px; border: 38px solid var(--ciano-fundo); border-radius: 50%; pointer-events: none; }
+    .cab { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; min-height: 76px; padding: 14px 20px; border: 1px solid var(--borda); border-radius: 16px; background: var(--superficie-solida); box-shadow: var(--sombra); }
+    .cab-anel { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+    .cab-anel::after { content: ''; position: absolute; right: -62px; top: -86px; width: 210px; height: 210px; border: 38px solid var(--ciano-fundo); border-radius: 50%; pointer-events: none; }
     .cab-titulos, .cab-acoes { position: relative; z-index: 1; }
     .cab-titulos { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
     .cab-eyebrow { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 500; color: var(--tinta-2); }
     .cab-eyebrow of-icone { font-size: 15px; color: var(--acao); }
     .cab-eyebrow b { font-weight: 600; color: var(--acao); }
-    .cab-linha { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .cab-linha { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+    .cab-selo { margin-left: 4px; padding: 2px 9px; border-radius: 99px; background: var(--neutro-fundo); color: var(--tinta-2); font-size: 12px; font-weight: 500; }
     .cab-estrela { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--tinta-2); font-size: 17px; cursor: pointer; transition: background var(--t-3) var(--curva), color var(--t-3) var(--curva); }
     .cab-estrela:hover { background: var(--hover); color: var(--tinta); }
     .cab-fixado, .cab-fixado:hover { color: var(--atencao); }
@@ -56,6 +60,7 @@ export class Cabecalho implements OnInit, OnDestroy {
   readonly titulo = input.required<string>();
   readonly eyebrow = input<string | null>(null);
   readonly modulo = input<number | null>(null);
+  readonly selo = input<string | null>(null);
   protected readonly fixado = computed(() => this.favoritos.ids().has(this.modulo() ?? -1));
   private readonly url = toSignal(this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(() => this.router.url)), { initialValue: this.router.url });
 

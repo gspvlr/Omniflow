@@ -1,5 +1,5 @@
 <section class="ocp surgir">
-  <of-cabecalho eyebrow="Compras" titulo="Ordens de compra">
+  <of-cabecalho eyebrow="Compras" titulo="Ordens de compra" [modulo]="4">
     <of-exportar [dados]="dadosExportacao" [desabilitado]="ordensFiltradas().length === 0" />
   </of-cabecalho>
 
@@ -9,8 +9,26 @@
     </div>
 
     <div class="ocp-filtros">
-      <of-filtro-busca placeholder="Buscar número, fornecedor, solicitação ou filial" [valor]="busca()" (valorChange)="busca.set($event); pagina.set(1)" />
-      @if (temFiltroColuna() || ordem()) { <button type="button" class="btn btn-fantasma" (click)="limparColunas()">Limpar filtros das colunas</button> }
+      <of-filtro-busca placeholder="Buscar nº da OC ou da SC, título, fornecedor ou comprador" [valor]="busca()" (valorChange)="busca.set($event); pagina.set(1)" />
+      <span class="ocp-chips">
+        <of-barra-filtros chave="compras.ordens" [podeLimpar]="temFiltro()" (limpar)="limparFiltros()">
+          <of-filtro-chip chave="fornecedor" rotulo="Fornecedor" icone="caminhao" dica="Quem vai entregar" [resumo]="resumo(opcoesFornecedor(), porFornecedor())" (limpar)="porFornecedor.set([])">
+            <of-filtro-opcoes [opcoes]="opcoesFornecedor()" [(marcados)]="porFornecedor" />
+          </of-filtro-chip>
+          <of-filtro-chip chave="situacao" rotulo="Situação" icone="funil" dica="Em que ponto a OC está" [resumo]="resumo(opcoesSituacao(), porSituacao())" (limpar)="porSituacao.set([])">
+            <of-filtro-opcoes [opcoes]="opcoesSituacao()" [(marcados)]="porSituacao" />
+          </of-filtro-chip>
+          <of-filtro-chip chave="filial" rotulo="Filial" icone="predio" dica="Filial que compra" [resumo]="resumo(opcoesFilial(), porFilial())" (limpar)="porFilial.set([])" [padrao]="false">
+            <of-filtro-opcoes [opcoes]="opcoesFilial()" [(marcados)]="porFilial" />
+          </of-filtro-chip>
+          <of-filtro-chip chave="comprador" rotulo="Comprador" icone="usuario" dica="Quem emitiu" [resumo]="resumo(opcoesComprador(), porComprador())" (limpar)="porComprador.set([])" [padrao]="false">
+            <of-filtro-opcoes [opcoes]="opcoesComprador()" [(marcados)]="porComprador" />
+          </of-filtro-chip>
+          <of-filtro-chip chave="periodo" rotulo="Período" icone="calendario" dica="Data de emissão" [resumo]="periodo()?.rotulo ?? null" (limpar)="periodo.set(null)">
+            <of-filtro-periodo [(periodo)]="periodo" />
+          </of-filtro-chip>
+        </of-barra-filtros>
+      </span>
     </div>
 
     <div class="ocp-lista" (ofLinhasQueCabem)="linhasAuto.set($event)">
@@ -18,42 +36,48 @@
         <of-carregando [lista]="true" />
       } @else if (ordens().length === 0) {
         <div class="ocp-vazio">
-          <span class="ocp-vazio-icone"><of-icone nome="arquivo" /></span>
-          <strong>Nenhuma ordem de compra ainda</strong>
+          <of-icone nome="arquivo" />
+          <h4>Nenhuma ordem de compra ainda</h4>
           <span>As ordens aparecem aqui quando uma solicitação aprovada vira OC.</span>
         </div>
       } @else if (ordensFiltradas().length === 0) {
         <div class="ocp-vazio">
-          <span class="ocp-vazio-icone"><of-icone nome="caixa" /></span>
-          <strong>Nenhuma ordem nesta visão</strong>
-          <span>Troque a aba, ajuste a busca ou os filtros das colunas.</span>
-          @if (temFiltroColuna()) { <button type="button" class="btn" (click)="limparColunas()">Limpar filtros das colunas</button> }
+          <of-icone nome="caixa" />
+          <h4>Nenhuma ordem nesta visão</h4>
+          <span>Troque a aba ou ajuste os filtros.</span>
         </div>
       } @else {
         <table class="ocp-tabela">
           <thead>
             <tr>
-              <th class="ocp-c-numero"><of-filtro-coluna coluna="numero" rotulo="Número" [numerico]="true" [(ordem)]="ordem" /></th>
-              <th><of-filtro-coluna coluna="fornecedor" rotulo="Fornecedor" [opcoes]="opcoesFornecedor()" [(marcados)]="porFornecedor" [(ordem)]="ordem" /></th>
-              <th class="ocp-opcional"><of-filtro-coluna coluna="filial" rotulo="Filial" [opcoes]="opcoesFilial()" [(marcados)]="porFilial" [(ordem)]="ordem" /></th>
-              <th class="ocp-c-total"><of-filtro-coluna coluna="total" rotulo="Total" [numerico]="true" [(ordem)]="ordem" /></th>
-              <th class="ocp-c-situacao"><of-filtro-coluna coluna="situacao" rotulo="Situação" [opcoes]="opcoesSituacao()" [(marcados)]="porSituacao" [(ordem)]="ordem" /></th>
+              <th class="ocp-c-numero">Nº da OC</th>
+              <th>Título</th>
+              <th class="ocp-c-fornecedor">Fornecedor</th>
+              <th class="ocp-c-situacao">Situação</th>
+              <th class="ocp-c-comprador ocp-opcional">Comprador</th>
+              <th class="ocp-c-total">Valor total</th>
             </tr>
           </thead>
           <tbody>
-            @for (ordem of paginaAtual(); track ordem.id) {
-              <tr tabindex="0" (click)="selecionarOrdem(ordem)" (keydown.enter)="selecionarOrdem(ordem)">
+            @for (o of paginaAtual(); track o.id) {
+              <tr tabindex="0" (click)="selecionarOrdem(o)" (keydown.enter)="selecionarOrdem(o)">
                 <td class="ocp-c-numero">
-                  <span class="codigo ocp-numero">{{ ordem.codigo }}</span>
-                  <span class="ocp-micro num">{{ ordem.dataCurta }}</span>
+                  <span class="codigo ocp-numero" [class.ocp-minha]="o.tom === 'draft'">{{ o.codigo }}</span>
+                  <small class="num">{{ o.dataCurta }}</small>
                 </td>
-                <td class="ocp-c-fornecedor">
-                  <span class="ocp-fornecedor">{{ ordem.fornecedor }}</span>
-                  <span class="ocp-micro"><span class="codigo">{{ ordem.codigoSolicitacao }}</span> · {{ ordem.departamento }}</span>
+                <td class="ocp-c-titulo">
+                  <span class="ocp-elipse ocp-titulo">{{ o.titulo }}</span>
+                  <small class="ocp-elipse"><span class="codigo">{{ o.codigoSolicitacao }}</span> · {{ o.departamento }} · {{ o.filial }}</small>
                 </td>
-                <td class="ocp-opcional">{{ ordem.filial }}</td>
-                <td class="num ocp-c-total">{{ formatarMoeda(totalDe(ordem)) }}</td>
-                <td class="ocp-c-situacao"><span [class]="seloDe(ordem.tom)">{{ ordem.statusRotulo }}</span></td>
+                <td class="ocp-c-fornecedor"><span class="ocp-elipse">{{ o.fornecedor }}</span></td>
+                <td class="ocp-c-situacao">
+                  <span [class]="seloDe(o.tom)">{{ o.statusRotulo }}</span>
+                  @if (o.previsaoEntrega && o.tom !== 'received' && o.tom !== 'cancelled') { <small class="num">Entrega {{ o.previsaoEntrega }}</small> }
+                </td>
+                <td class="ocp-c-comprador ocp-opcional">
+                  <span class="ocp-pessoa"><span class="ocp-avatar" aria-hidden="true">{{ iniciais(o.comprador) }}</span><span class="ocp-elipse">{{ o.comprador }}</span></span>
+                </td>
+                <td class="num ocp-c-total">{{ formatarMoeda(totalDe(o)) }}</td>
               </tr>
             }
           </tbody>

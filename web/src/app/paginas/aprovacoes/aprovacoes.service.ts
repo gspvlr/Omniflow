@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API } from '../../core/auth';
 import { AprovacaoGeral, AprovacaoPendente } from '../../core/modelos';
@@ -25,6 +25,12 @@ export interface RevisaoPendente {
 @Injectable({ providedIn: 'root' })
 export class AprovacoesService {
   private readonly http = inject(HttpClient);
+  readonly contagem = signal(0);
+
+  async contar(): Promise<void> {
+    const [sol, rev] = await Promise.all([this.pendentes().catch(() => []), this.revisoes().catch(() => [])]);
+    this.contagem.set(sol.length + rev.length);
+  }
 
   pendentes(): Promise<AprovacaoPendente[]> {
     return firstValueFrom(this.http.get<AprovacaoPendente[]>(`${API}/aprovacoes/pendentes`));

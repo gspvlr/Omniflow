@@ -17,13 +17,30 @@
 .asl-feita .asl-n { background: var(--ciano-fundo); color: var(--acao); }
 .asl-txt { display: flex; flex-direction: column; min-width: 0; }
 .asl-txt strong { font-size: 14px; font-weight: 600; color: var(--acao); }
+.asl-txt small { overflow: hidden; color: var(--tinta-2); font-size: 12.5px; white-space: nowrap; text-overflow: ellipsis; }
+.asl-cols { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; align-items: start; }
+.asl-idx { display: inline-grid; place-items: center; min-width: 26px; height: 22px; padding: 0 5px; border-radius: 6px; background: var(--ciano-fundo); color: var(--acao); font-size: 12px; font-weight: 700; }
+.asl-rail { position: sticky; top: 0; display: flex; flex-direction: column; gap: 14px; padding: 16px 18px; border: 1px solid var(--borda); border-radius: 14px; background: var(--neutro-fundo); }
+.asl-rail-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.asl-rail-topo > span:first-child { display: flex; flex-direction: column; }
+.asl-rail-topo small { color: var(--tinta-2); font-size: 12.5px; }
+.asl-rail-topo strong { font-size: 30px; font-weight: 700; line-height: 1.1; }
+.asl-rail-dados { display: flex; flex-direction: column; gap: 10px; margin: 0; padding-top: 12px; border-top: 1px solid var(--borda); }
+.asl-rail-dados dt { color: var(--tinta-2); font-size: 12.5px; }
+.asl-rail-dados dd { margin: 1px 0 0; font-size: 14.5px; font-weight: 500; overflow-wrap: anywhere; }
+.asl-rail-dados dd small { margin-left: 6px; color: var(--tinta-2); font-size: 12.5px; font-weight: 400; }
+.asl-rail-passo { display: flex; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--superficie-solida); color: var(--tinta-2); font-size: 13px; line-height: 1.45; }
+.asl-rail-passo of-icone { flex: none; margin-top: 2px; color: var(--acao); }
+.asl-rail-passo strong { color: var(--tinta); font-weight: 600; }
+.asl-lista-n { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 8px; border-radius: 6px; background: var(--neutro-fundo); color: var(--tinta-2); font-size: 11.5px; }
+.asl-lista li small { margin-left: 8px; color: var(--tinta-2); font-size: 12.5px; }
 
 .asl-pendencias { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--erro); border-radius: 10px; background: var(--erro-fundo); }
 .asl-pendencias-icone { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--superficie-solida); color: var(--erro); font-size: 17px; }
 .asl-pendencias strong { display: block; color: var(--erro); font-size: 15px; }
 .asl-pendencias small { display: block; color: var(--tinta); font-size: 14px; }
 
-.asl-conteudo { display: flex; flex-direction: column; gap: 14px; }
+.asl-conteudo { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
 .asl-secao { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; border: 1px solid var(--borda); border-radius: 14px; }
 .asl-secao h3 { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
 .asl-secao-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -46,7 +63,7 @@
 .asl-foto button { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--tinta); color: var(--superficie-solida); font-size: 10px; cursor: pointer; }
 .asl-item-campo { padding-left: 38px; }
 
-.asl-revisao { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; align-items: start; }
+.asl-revisao { display: flex; flex-direction: column; gap: 14px; }
 .asl-resumo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; margin: 0; }
 .asl-resumo dt { font-size: 13px; color: var(--tinta-2); }
 .asl-resumo dd { margin: 2px 0 0; font-size: 15px; overflow-wrap: anywhere; }
@@ -62,6 +79,8 @@
 .asl-passo-n { padding: 3px 8px; border-radius: 6px; background: var(--ciano-fundo); color: var(--acao); font-size: 12.5px; }
 
 @media (max-width: 900px) {
+  .asl-cols { grid-template-columns: 1fr; }
+  .asl-rail { position: static; }
   .asl-lado { grid-template-columns: 1fr; }
   .asl-grade { grid-template-columns: 1fr 1fr; }
   .asl-revisao { grid-template-columns: 1fr; }

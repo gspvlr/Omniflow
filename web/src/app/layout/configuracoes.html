@@ -79,6 +79,33 @@
                 }
                 <div class="cfg-linha"><span class="cfg-rot">Filial</span><span class="cfg-valor">{{ p.filial || '—' }}</span></div>
                 <div class="cfg-linha"><span class="cfg-rot">Gestor</span><span class="cfg-valor">{{ p.gestor || '—' }}</span></div>
+                @let cp = insignias.conquistasPerfil();
+                <div class="cfg-linha">
+                  <span class="cfg-rot">Conquistas no perfil <span class="cfg-ajuda" tabindex="0" data-dica="Ligado, os colegas veem suas medalhas no seu cartão e no menu.">?</span></span>
+                  <button type="button" role="switch" class="cfg-chave" aria-label="Mostrar conquistas no perfil" [attr.aria-checked]="cp.mostrar" (click)="insignias.salvarPerfil({ mostrar: !cp.mostrar, destaque: cp.destaque })"><i></i></button>
+                </div>
+                @if (cp.mostrar) {
+                  <div class="cfg-linha cfg-linha-coluna">
+                    <span class="cfg-rot">Medalhas em destaque <small class="cfg-sub num">{{ cp.destaque.length }} de {{ maxDestaques }}</small>
+                      <span class="cfg-ajuda" tabindex="0" data-dica="Escolha até 6. Sem escolha, aparecem as mais recentes.">?</span></span>
+                    @if (insignias.minhas().length) {
+                      <div class="cfg-medalhas">
+                        @for (m of insignias.minhas(); track m.insignia.chave) {
+                          @let mp = perfilMedalha(m);
+                          @let on = emDestaque(mp.id);
+                          <button type="button" class="cfg-md" [class.cfg-md-on]="on" [attr.aria-pressed]="on" [attr.aria-label]="(on ? 'Tirar do destaque ' : 'Destacar ') + m.insignia.nome"
+                            [disabled]="!on && cp.destaque.length >= maxDestaques" (click)="alternarDestaque(mp)">
+                            <of-medalha [m]="mp" [tamanho]="40" />
+                            <span>{{ m.insignia.nome }}</span>
+                            @if (on) { <i aria-hidden="true"><of-icone nome="check" /></i> }
+                          </button>
+                        }
+                      </div>
+                    } @else {
+                      <p class="cfg-carregando">Você ainda não tem conquistas. Veja como ganhar em Minhas conquistas.</p>
+                    }
+                  </div>
+                }
               } @else {
                 <p class="cfg-carregando">Carregando seus dados…</p>
               }

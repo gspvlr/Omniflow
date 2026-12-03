@@ -150,7 +150,7 @@ function lerCores(): Cores {
     acao: v('--acao'), primario: v('--primario'), tinta: v('--tinta'), tinta2: v('--tinta-2'), superficie: v('--superficie-solida'),
     borda: v('--borda'), neutro: v('--neutro-fundo'), sucesso: v('--sucesso'), erro: v('--erro'), atencao: v('--atencao'), lavanda: v('--lavanda-forte'), sobre: v('--primario-texto'),
   };
-  return { ...c, paleta: [c.primario, c.lavanda, c.sucesso, c.atencao, c.tinta2, hexA(c.primario, .55), hexA(c.lavanda, .55), hexA(c.sucesso, .55)] };
+  return { ...c, paleta: [c.primario, hexA(c.primario, .62), hexA(c.primario, .38), c.tinta2, hexA(c.tinta2, .55), hexA(c.lavanda, .7), hexA(c.tinta2, .3), hexA(c.primario, .2)] };
 }
 
 const FONTE = 'Inter, system-ui, sans-serif';

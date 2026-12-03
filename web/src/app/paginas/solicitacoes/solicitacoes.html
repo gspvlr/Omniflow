@@ -7,41 +7,24 @@
       </div>
     }
     <of-exportar [dados]="dadosExportacao" [desabilitado]="base().length === 0" />
+    <button type="button" class="btn btn-primario" (click)="novaSolicitacao()"><of-icone nome="mais" /> Nova solicitação</button>
   </of-cabecalho>
 
   <div class="sol-painel vidro">
-    <div class="sol-filtros">
-      <of-filtro-busca placeholder="Buscar número, título ou departamento" [(valor)]="busca" />
-      <span class="sol-chips">
-        <of-barra-filtros chave="compras.solicitacoes" [podeLimpar]="temFiltro()" (limpar)="limparFiltros()">
-        <of-filtro-chip chave="prioridade" rotulo="Prioridade" icone="alerta" dica="Urgente, alta, normal ou baixa" [resumo]="resumo(opcoesPrioridade, filtroPrioridades())" (limpar)="filtroPrioridades.set([])">
-          <of-filtro-opcoes [opcoes]="opcoesPrioridade" [(marcados)]="filtroPrioridades" />
-        </of-filtro-chip>
-        <of-filtro-chip chave="departamento" rotulo="Departamento" icone="camadas" dica="Área que pediu a compra" [resumo]="resumo(opcoesDepartamento(), filtroDepartamentos())" (limpar)="filtroDepartamentos.set([])">
-          <of-filtro-opcoes [opcoes]="opcoesDepartamento()" [(marcados)]="filtroDepartamentos" />
-        </of-filtro-chip>
-        <of-filtro-chip chave="criada" rotulo="Criada em" icone="calendario" dica="Qualquer data" [resumo]="periodo()?.rotulo ?? null" (limpar)="periodo.set(null)">
-          <of-filtro-periodo [(periodo)]="periodo" />
-        </of-filtro-chip>
-        </of-barra-filtros>
-        <span class="sol-modo" role="radiogroup" aria-label="Forma de ver">
-          <button type="button" role="radio" [class.sol-modo-ativo]="modo() === 'lista'" [attr.aria-checked]="modo() === 'lista'" aria-label="Lista" data-dica="Lista&#10;Etapas que recolhem e expandem" (click)="trocarModo('lista')"><of-icone nome="lista" /></button>
-          <button type="button" role="radio" [class.sol-modo-ativo]="modo() === 'quadro'" [attr.aria-checked]="modo() === 'quadro'" aria-label="Quadro" data-dica="Quadro&#10;Cards por etapa, como um funil" (click)="trocarModo('quadro')"><of-icone nome="quadro" /></button>
-        </span>
-      </span>
-    </div>
-
     @if (carregando() && lista().length === 0) {
       <of-carregando [lista]="true" />
     } @else if (lista().length === 0) {
       <div class="sol-vazio">
         <span class="sol-vazio-icone"><of-icone nome="caixa" /></span>
         <strong>Comece sua primeira solicitação de compra.</strong>
-        <a class="btn btn-primario" routerLink="/solicitacoes/nova">Nova solicitação</a>
+        <button type="button" class="btn btn-primario" (click)="novaSolicitacao()"><of-icone nome="mais" /> Nova solicitação</button>
       </div>
     } @else if (modo() === 'lista') {
-      <of-lista-etapas class="sol-troca" chave="omniflow.solicitacoes.lista" [colunas]="quadro()" [naoLidas]="naoLidas()" (abrir)="abrir($event.id, $event.aba)" />
+      <of-lista-solicitacoes class="sol-troca" chave="omniflow.solicitacoes.aba" [colunas]="quadro()" [naoLidas]="naoLidas()" (abrir)="abrir($event.id, $event.aba)">
+        <ng-container *ngTemplateOutlet="barra" />
+      </of-lista-solicitacoes>
     } @else {
+      <ng-container *ngTemplateOutlet="barra" />
       <of-quadro-solicitacoes class="sol-troca" chave="omniflow.solicitacoes.quadro" [colunas]="quadro()" [naoLidas]="naoLidas()" [podeSoltar]="podeSoltar" (abrir)="abrir($event.id, $event.aba)" (mover)="mover($event)" />
     }
   </div>
@@ -87,3 +70,29 @@
     <of-comparar-propostas [solicitacao]="s" (concluido)="aposEscolha()" />
   }
 </of-dialogo>
+
+<ng-template #barra>
+  <div class="sol-filtros">
+    <of-filtro-busca placeholder="Buscar número, título ou departamento" [(valor)]="busca" />
+    <span class="sol-chips">
+      <of-barra-filtros chave="compras.solicitacoes" [podeLimpar]="temFiltro()" (limpar)="limparFiltros()">
+        <of-filtro-chip chave="etapa" rotulo="Etapa" icone="funil" dica="Em que ponto do fluxo está" [resumo]="resumo(opcoesEtapa, filtroEtapas())" (limpar)="filtroEtapas.set([])">
+          <of-filtro-opcoes [opcoes]="opcoesEtapa" [(marcados)]="filtroEtapas" />
+        </of-filtro-chip>
+        <of-filtro-chip chave="prioridade" rotulo="Prioridade" icone="alerta" dica="Urgente, alta, normal ou baixa" [resumo]="resumo(opcoesPrioridade, filtroPrioridades())" (limpar)="filtroPrioridades.set([])">
+          <of-filtro-opcoes [opcoes]="opcoesPrioridade" [(marcados)]="filtroPrioridades" />
+        </of-filtro-chip>
+        <of-filtro-chip chave="departamento" rotulo="Departamento" icone="camadas" dica="Área que pediu a compra" [resumo]="resumo(opcoesDepartamento(), filtroDepartamentos())" (limpar)="filtroDepartamentos.set([])">
+          <of-filtro-opcoes [opcoes]="opcoesDepartamento()" [(marcados)]="filtroDepartamentos" />
+        </of-filtro-chip>
+        <of-filtro-chip chave="criada" rotulo="Período" icone="calendario" dica="Data de criação" [resumo]="periodo()?.rotulo ?? null" (limpar)="periodo.set(null)">
+          <of-filtro-periodo [(periodo)]="periodo" />
+        </of-filtro-chip>
+      </of-barra-filtros>
+      <span class="sol-modo" role="radiogroup" aria-label="Forma de ver">
+        <button type="button" role="radio" [class.sol-modo-ativo]="modo() === 'lista'" [attr.aria-checked]="modo() === 'lista'" aria-label="Lista" data-dica="Lista" (click)="trocarModo('lista')"><of-icone nome="lista" /></button>
+        <button type="button" role="radio" [class.sol-modo-ativo]="modo() === 'quadro'" [attr.aria-checked]="modo() === 'quadro'" aria-label="Quadro" data-dica="Quadro&#10;Cards por etapa, como um funil" (click)="trocarModo('quadro')"><of-icone nome="quadro" /></button>
+      </span>
+    </span>
+  </div>
+</ng-template>

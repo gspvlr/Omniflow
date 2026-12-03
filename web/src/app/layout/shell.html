@@ -80,6 +80,7 @@
             @let p = perfil.perfil();
             <span class="shl-fora" (click)="fecharConta()" aria-hidden="true"></span>
             <div class="shl-menu-conta" role="menu" aria-label="Sua conta" (keydown.escape)="fecharConta(true)">
+              <button type="button" class="shl-capa" aria-label="Personalizar perfil" data-dica="Trocar a capa" [style.background-image]="'url(' + urlCapa(perfil.capa()) + ')'" (click)="abrirPersonalizar()"></button>
               <div class="shl-cartao">
                 <button type="button" class="shl-cartao-foto" aria-label="Alterar foto" data-dica="Alterar foto" (click)="abrirFoto()">
                   @if (usuario.foto) { <img [src]="usuario.foto" alt="" /> } @else { <span>{{ iniciais(usuario.nome) }}</span> }
@@ -108,6 +109,7 @@
                   <dd>{{ p?.celular ? telefone(p?.celular) : p?.telefone ? telefone(p?.telefone) : 'Sem telefone cadastrado' }}</dd></div>
               </dl>
               <button type="button" role="menuitem" class="shl-opcao" (click)="abrirConfig('conta')"><of-icone nome="usuario" /> Meu perfil</button>
+              <button type="button" role="menuitem" class="shl-opcao" (click)="abrirPersonalizar()"><of-icone nome="imagem" /> Personalizar perfil</button>
               <button type="button" role="menuitem" class="shl-opcao" (click)="abrirConquistas()"><of-icone nome="trofeu" /> Minhas conquistas</button>
               <button type="button" role="menuitem" class="shl-opcao" (click)="abrirConfig('geral')"><of-icone nome="engrenagem" /> Configurações</button>
               <button type="button" role="menuitem" class="shl-opcao shl-sair" (click)="auth.sair()"><of-icone nome="sair" /> Sair</button>
@@ -163,14 +165,17 @@
       </button>
     </div>
   } @else if (!oculto) {
+    @let n = selo(item.url);
     <a class="shl-item" [class.shl-item-sub]="sub" [routerLink]="item.url" routerLinkActive="shl-ativo" [routerLinkActiveOptions]="ativoOpcoes(item.url)" (click)="fecharMenu()">
       @if (!sub) { <span class="shl-icone"><of-icone [nome]="icone(item.icone)" /></span> }<span class="shl-rotulo">{{ item.modulo }}</span>
+      @if (n) { <span class="shl-selo num" [attr.aria-label]="n + ' pendentes'">+{{ n > 99 ? 99 : n }}</span> }
     </a>
   }
 </ng-template>
 
 <of-alterar-senha [aberto]="senhaAberta() || !!auth.usuario()?.trocarSenha" [obrigatoria]="!!auth.usuario()?.trocarSenha" (fechado)="senhaAberta.set(false)" />
 <of-foto-perfil [aberto]="fotoAberta()" (fechado)="fotoAberta.set(false)" />
+<of-personalizar-perfil [aberto]="personalizarAberto()" (fechado)="personalizarAberto.set(false)" (trocarFoto)="personalizarAberto.set(false); fotoAberta.set(true)" />
 <of-busca-tela [aberto]="buscaAberta()" (fechado)="buscaAberta.set(false)" />
 <of-configuracoes [aberto]="!!config()" [secao]="config() ?? 'geral'" (fechado)="config.set(null)" />
 <of-chat />

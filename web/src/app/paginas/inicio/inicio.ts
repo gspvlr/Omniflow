@@ -1,3 +1,4 @@
+import { Cabecalho } from '../../shared/cabecalho';
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { ApplicationRef, ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, viewChild } from '@angular/core';
@@ -84,7 +85,7 @@ function diasAte(data: string): number {
 @Component({
   selector: 'of-inicio',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icone, Painel, Atalhos, SeloSituacao, NgTemplateOutlet, Tarefas, TarefaDialogo],
+  imports: [Cabecalho, Icone, Painel, Atalhos, SeloSituacao, NgTemplateOutlet, Tarefas, TarefaDialogo],
   templateUrl: './inicio.html',
   styleUrl: './inicio.css',
 })

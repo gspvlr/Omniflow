@@ -5,6 +5,8 @@ namespace Omniflow.Application.Dtos.Insignias;
 public record InsigniaComResumo(Insignia Insignia, int Pessoas, DateTime? Ultima, bool Ligada);
 public record CatalogoInsigniasResponse(IReadOnlyList<InsigniaComResumo> Insignias, bool PodeAdministrar);
 public record MinhaInsignia(Insignia Insignia, string? Nivel, string? Periodo, DateTime ConcedidaEm, bool Nova);
+public record PerfilConquistasResponse(string? Conquistas, IReadOnlyList<PostMuralResponse> Ganhas, string? Capa);
+
 public record PostMuralResponse(long IdUsuario, string NomeUsuario, string Chave, string Nome, string Categoria, string Raridade, string[] Icone, string? IconeTexto, string? Nivel, DateTime ConcedidaEm, bool Eu, string? Foto);
 public record ConquistaColaborador(string Chave, string Nome, string Categoria, string Raridade, string Revelacao, string Texto, string[] Passos,
     string? Link, string[] Telas, string[] Icone, string? IconeTexto, int[]? Niveis, string? Nivel, DateTime? ConcedidaEm, decimal? Atual, decimal? Alvo);

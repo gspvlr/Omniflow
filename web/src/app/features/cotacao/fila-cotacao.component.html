@@ -1,5 +1,5 @@
 <section class="cot surgir">
-  <of-cabecalho eyebrow="Compras" titulo="Fila de cotação" [modulo]="2">
+  <of-cabecalho eyebrow="Compras" titulo="Cotações" [modulo]="2">
     <div class="escopo" role="radiogroup" aria-label="De quem são as cotações">
       <button type="button" role="radio" [attr.aria-checked]="escopo() === 'minhas'" (click)="escopo.set('minhas')">Minhas</button>
       <button type="button" role="radio" [attr.aria-checked]="escopo() === 'filial'" (click)="escopo.set('filial')">Todas da filial</button>
@@ -8,21 +8,17 @@
   </of-cabecalho>
 
   <div class="cot-painel vidro">
-    <div class="cot-filtros">
-      <of-filtro-busca placeholder="Buscar número, título, departamento ou solicitante" [(valor)]="busca" />
-      <span class="cot-modo" role="radiogroup" aria-label="Forma de ver">
-        <button type="button" role="radio" [class.cot-modo-ativo]="modo() === 'lista'" [attr.aria-checked]="modo() === 'lista'" aria-label="Lista" data-dica="Lista&#10;Etapas que recolhem e expandem" (click)="trocarModo('lista')"><of-icone nome="lista" /></button>
-        <button type="button" role="radio" [class.cot-modo-ativo]="modo() === 'quadro'" [attr.aria-checked]="modo() === 'quadro'" aria-label="Quadro" data-dica="Quadro&#10;Arraste para assumir, devolver ou emitir a OC" (click)="trocarModo('quadro')"><of-icone nome="quadro" /></button>
-      </span>
-    </div>
-
     @if (carregando() && visiveis().length === 0) {
       <of-carregando [lista]="true" />
     } @else if (modo() === 'quadro') {
+      <ng-container *ngTemplateOutlet="barra" />
       <of-quadro-solicitacoes chave="omniflow.cotacao.quadro" [colunas]="colunas()" [naoLidas]="naoLidas()" [acao]="acaoCard" [podeSoltar]="podeSoltar"
         (abrir)="abrirDoCard($event)" (mover)="mover($event)" />
     } @else {
-      <of-lista-etapas chave="omniflow.cotacao.lista" [colunas]="colunas()" [naoLidas]="naoLidas()" (abrir)="abrirDoCard($event)" />
+      <of-lista-solicitacoes chave="omniflow.cotacao.aba" [colunas]="colunas()" [naoLidas]="naoLidas()" [destaque]="destaque" [acao]="acaoCard"
+        (abrir)="abrirDoCard($event)" (agir)="agir($event)">
+        <ng-container *ngTemplateOutlet="barra" />
+      </of-lista-solicitacoes>
     }
   </div>
 </section>
@@ -87,3 +83,20 @@
     <button type="button" class="btn btn-primario" [disabled]="ocupado() || !destino() || marcadas().length === 0" (click)="redistribuir()"><of-icone nome="check" /> Redistribuir {{ marcadas().length || '' }}</button>
   </ng-container>
 </of-dialogo>
+
+<ng-template #barra>
+  <div class="cot-filtros">
+    <of-filtro-busca placeholder="Buscar número, título, departamento ou solicitante" [(valor)]="busca" />
+    <span class="cot-chips">
+      <of-barra-filtros chave="compras.cotacoes" [podeLimpar]="!!busca() || filtroEtapas().length > 0" (limpar)="busca.set(''); filtroEtapas.set([])">
+        <of-filtro-chip chave="etapa" rotulo="Etapa" icone="funil" dica="Em que ponto do fluxo está" [resumo]="resumo(opcoesEtapa, filtroEtapas())" (limpar)="filtroEtapas.set([])">
+          <of-filtro-opcoes [opcoes]="opcoesEtapa" [(marcados)]="filtroEtapas" />
+        </of-filtro-chip>
+      </of-barra-filtros>
+    </span>
+    <span class="cot-modo" role="radiogroup" aria-label="Forma de ver">
+      <button type="button" role="radio" [class.cot-modo-ativo]="modo() === 'lista'" [attr.aria-checked]="modo() === 'lista'" aria-label="Lista" data-dica="Lista" (click)="trocarModo('lista')"><of-icone nome="lista" /></button>
+      <button type="button" role="radio" [class.cot-modo-ativo]="modo() === 'quadro'" [attr.aria-checked]="modo() === 'quadro'" aria-label="Quadro" data-dica="Quadro&#10;Arraste para assumir, devolver ou emitir a OC" (click)="trocarModo('quadro')"><of-icone nome="quadro" /></button>
+    </span>
+  </div>
+</ng-template>

@@ -274,6 +274,7 @@ export class Aprovacoes implements OnInit {
       ]);
       this.lista.set(lista);
       this.revisoes.set(revisoes);
+      this.servico.contagem.set(lista.length + revisoes.length);
       this.geral.set(geral);
     } catch (erro) {
       this.avisos.erro(erro);

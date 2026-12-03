@@ -17,8 +17,8 @@ let proximoId = 0;
   imports: [Icone],
   template: `
     @if (escolhida(); as p) {
-      <div class="bps-token" [class.bps-desabilitado]="desabilitado()">
-        <span class="bps-avatar">{{ iniciais(p.nome) }}</span>
+      <div class="bps-token" [class.bps-desabilitado]="desabilitado()" [class.bps-sem-avatar]="!avatar()">
+        @if (avatar()) { <span class="bps-avatar">{{ iniciais(p.nome) }}</span> }
         <span class="bps-nome"><strong>{{ p.nome }}</strong>@if (p.detalhe) { <small>{{ p.detalhe }}</small> }</span>
         @if (!desabilitado()) {
           <button type="button" class="bps-trocar" aria-label="Trocar a pessoa escolhida" (click)="trocar()"><of-icone nome="x" /></button>
@@ -37,7 +37,7 @@ let proximoId = 0;
           @for (p of encontradas(); track p.id; let i = $index) {
             <li role="option" [id]="id + '-' + i" [class.bps-ativa]="i === ativa()" [attr.aria-selected]="i === ativa()"
               (mousedown)="$event.preventDefault(); escolher(p)" (mouseenter)="ativa.set(i)">
-              <span class="bps-avatar">{{ iniciais(p.nome) }}</span>
+              @if (avatar()) { <span class="bps-avatar">{{ iniciais(p.nome) }}</span> }
               <span class="bps-nome"><strong>{{ p.nome }}</strong>@if (p.detalhe) { <small>{{ p.detalhe }}</small> }</span>
             </li>
           } @empty {
@@ -64,6 +64,8 @@ let proximoId = 0;
     .bps-vazio, .bps-mais { padding: 10px 8px; font-size: 14px; color: var(--tinta-2); }
     .bps-mais { border-top: 1px solid var(--borda); }
     .bps-token { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 5px 6px 5px 6px; border: 1px solid color-mix(in srgb, var(--acao) 35%, var(--borda)); border-radius: 10px; background: var(--ciano-fundo); }
+    .bps-sem-avatar { padding-left: 12px; }
+    .bps-sem-avatar .bps-nome strong { font-size: 14.5px; font-weight: 500; }
     .bps-desabilitado { border-color: var(--borda); background: var(--neutro-fundo); }
     .bps-avatar { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--superficie-solida); color: var(--acao); font-size: 12.5px; font-weight: 700; border: 1px solid var(--borda); }
     .bps-nome { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
@@ -96,6 +98,7 @@ export class BuscaPessoa {
   readonly invalido = input(false);
   readonly vazio = input('Ninguém encontrado');
   readonly remota = input(false);
+  readonly avatar = input(true);
   readonly buscou = output<string>();
   protected readonly id = `bps-${++proximoId}`;
   protected readonly busca = signal('');

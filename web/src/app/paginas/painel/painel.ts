@@ -11,7 +11,8 @@ import { Dialogo } from '../../shared/dialogo';
 import { Exportacao, Exportar } from '../../shared/exportar';
 import { formatarMoeda } from '../../shared/formatos';
 import { Bloco, encaixar, GradeBlocos, linhasDe, resolver, validar } from '../../shared/grade-blocos';
-import { Icone } from '../../shared/icone';
+import { Icone, NomeIcone } from '../../shared/icone';
+import { BarraFiltros, FiltroChip, FiltroOpcoes, OpcaoFiltro } from '../../shared/filtros/filtros';
 import { Painel as PainelLateral } from '../../shared/painel';
 import { numeroOc, numeroSc, situacoesOrdem } from '../../shared/situacoes';
 import {
@@ -45,7 +46,7 @@ interface Contexto {
 @Component({
   selector: 'of-painel-compras',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Cabecalho, Icone, Dialogo, PainelLateral, Exportar, NgTemplateOutlet, Grafico],
+  imports: [Cabecalho, Icone, Dialogo, PainelLateral, Exportar, NgTemplateOutlet, Grafico, BarraFiltros, FiltroChip, FiltroOpcoes],
   templateUrl: './painel.html',
   styleUrl: './painel.css',
 })
@@ -119,7 +120,23 @@ export class PainelCompras implements OnInit {
       tetoMensal: soma((this.dados()?.filiais ?? []).filter(f => !filial || f.nome === filial), f => f.orcamentoMensal ?? 0),
     };
   });
-  private readonly filtroDe = (dim: Dimensao) => this.filtros().find(f => f.dim === dim)?.valor ?? null;
+  protected readonly filtroDe = (dim: Dimensao) => this.filtros().find(f => f.dim === dim)?.valor ?? null;
+  protected readonly dimsFiltro: { id: Dimensao; rotulo: string; icone: NomeIcone; dica: string; padrao: boolean }[] = [
+    { id: 'filial', rotulo: 'Filial', icone: 'predio', dica: 'Filial que comprou', padrao: true },
+    { id: 'departamento', rotulo: 'Departamento', icone: 'camadas', dica: 'Área que pediu', padrao: true },
+    { id: 'categoria', rotulo: 'Categoria', icone: 'etiqueta', dica: 'Tipo do item comprado', padrao: true },
+    { id: 'fornecedor', rotulo: 'Fornecedor', icone: 'caminhao', dica: 'Quem recebeu a OC', padrao: true },
+    { id: 'comprador', rotulo: 'Comprador', icone: 'usuario', dica: 'Quem conduziu a compra', padrao: false },
+    { id: 'solicitante', rotulo: 'Solicitante', icone: 'usuarios', dica: 'Quem pediu', padrao: false },
+    { id: 'etapa', rotulo: 'Etapa', icone: 'funil', dica: 'Em que ponto do fluxo está', padrao: false },
+  ];
+  protected readonly opcoesFiltro = computed(() => {
+    const r = {} as Record<Dimensao, OpcaoFiltro[]>;
+    for (const d of this.dimsFiltro) {
+      r[d.id] = [...new Set(this.todas().map(l => valorDaDimensao(l, d.id, this.categorias())))].sort((a, b) => a.localeCompare(b, 'pt-BR')).map(v => ({ id: v, texto: v }));
+    }
+    return r;
+  });
 
   protected readonly kpiGasto = computed(() => {
     const total = soma(this.emitidas(), l => l.valorOrdem ?? 0);
@@ -517,6 +534,12 @@ export class PainelCompras implements OnInit {
   protected filtrar(dim: Dimensao, valor: string): void {
     if (this.editando()) return;
     this.filtros.update(l => (l.some(f => f.dim === dim && f.valor === valor) ? l.filter(f => f.dim !== dim) : [...l.filter(f => f.dim !== dim), { dim, valor }]));
+  }
+
+  protected escolherFiltro(dim: Dimensao, marcados: string[]): void {
+    const atual = this.filtroDe(dim);
+    const valor = marcados.find(m => m !== atual) ?? null;
+    this.filtros.update(l => (valor ? [...l.filter(f => f.dim !== dim), { dim, valor }] : l.filter(f => f.dim !== dim)));
   }
 
   protected tirarFiltro(dim: Dimensao): void {
