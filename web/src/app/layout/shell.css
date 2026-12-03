@@ -133,3 +133,18 @@
   .shl-menu-aberto .shl-veu { opacity: 1; pointer-events: auto; }
   .shl-abrir { display: inline-flex; font-size: 18px; }
 }
+
+.shl-medalhas { display: flex; align-items: center; gap: 2px; width: 100%; margin: -2px 0 6px; padding: 6px 8px; border: 0; border-radius: 10px; background: var(--neutro-fundo); cursor: pointer; transition: background var(--t-2) var(--curva); }
+.shl-medalhas:hover { background: var(--hover); }
+.shl-medalhas-mais { margin-left: 6px; font-size: 12.5px; font-weight: 600; color: var(--tinta-2); }
+.shl-nova { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 8px 8px; text-align: center; }
+.shl-nova-vitrine { display: grid; place-items: center; width: 100%; padding: 24px 0 20px; border-radius: 16px; background: radial-gradient(circle at 50% 45%, var(--ciano-fundo), transparent 70%); }
+.shl-nova-vitrine of-medalha { animation: shl-medalha 1s var(--curva) backwards; }
+.shl-nova-selo { padding: 3px 12px; border-radius: 99px; background: var(--lavanda-fundo); color: var(--lavanda-forte); font-size: 13px; font-weight: 700; animation: shl-selo .45s var(--curva) .5s backwards; }
+.shl-nova-txt { margin: 0; font-size: 16px; }
+.shl-nova-meta { color: var(--tinta-2); font-size: 12.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+.shl-nova-porque { margin: 4px 0 0; color: var(--tinta-2); font-size: 14px; }
+.shl-nova-rodape { display: flex; gap: 8px; margin-left: auto; }
+@keyframes shl-medalha { from { opacity: 0; transform: perspective(500px) rotateY(-200deg) scale(.7); } }
+@keyframes shl-selo { from { opacity: 0; scale: .6; } 70% { scale: 1.06; } }
+@media (prefers-reduced-motion: reduce) { .shl-nova-vitrine of-medalha, .shl-nova-selo { animation: none; } }

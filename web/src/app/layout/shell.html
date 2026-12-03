@@ -91,12 +91,19 @@
                   @if (ondeTrabalha()) { <small>{{ ondeTrabalha() }}</small> }
                 </div>
               </div>
+              @if (insignias.conquistadas().length) {
+                <button type="button" class="shl-medalhas" aria-label="Ver minhas conquistas" (click)="abrirConquistas()">
+                  @for (m of medalhasMenu(); track m.chave) { <of-medalha [insignia]="m" [tamanho]="30" [mostrarNivel]="false" [attr.data-dica]="m.nome" /> }
+                  @if (insignias.conquistadas().length > 4) { <span class="shl-medalhas-mais num">+{{ insignias.conquistadas().length - 4 }}</span> }
+                </button>
+              }
               <dl class="shl-dados">
                 <div><dt aria-label="E-mail"><of-icone nome="email" /></dt><dd>{{ usuario.email }}</dd></div>
                 <div><dt aria-label="Telefone"><of-icone nome="telefone" /></dt>
                   <dd>{{ p?.celular ? telefone(p?.celular) : p?.telefone ? telefone(p?.telefone) : 'Sem telefone cadastrado' }}</dd></div>
               </dl>
               <button type="button" role="menuitem" class="shl-opcao" (click)="abrirConfig('conta')"><of-icone nome="usuario" /> Meu perfil</button>
+              <button type="button" role="menuitem" class="shl-opcao" (click)="abrirConquistas()"><of-icone nome="estrela" /> Minhas conquistas</button>
               <button type="button" role="menuitem" class="shl-opcao" (click)="abrirConfig('geral')"><of-icone nome="engrenagem" /> Configurações</button>
               <button type="button" role="menuitem" class="shl-opcao shl-sair" (click)="auth.sair()"><of-icone nome="sair" /> Sair</button>
             </div>
@@ -155,5 +162,25 @@
     @defer (on immediate) {
       <of-nova-solicitacao [emDialogo]="true" (fechar)="novaAberta.set(false)" />
     }
+  </of-dialogo>
+}
+
+@if (mostrandoNovas() && insignias.novas()[indiceNova()]; as n) {
+  <of-dialogo titulo="Nova insígnia" [aberto]="true" (fechado)="fecharNovas()">
+    <div class="shl-nova">
+      @for (x of [n]; track x.chave) {
+        <div class="shl-nova-vitrine"><of-medalha [insignia]="x" [tamanho]="140" /></div>
+      }
+      <span class="shl-nova-selo">Parabéns!</span>
+      <p class="shl-nova-txt">Você conquistou a insígnia <b>{{ n.nome }}</b></p>
+      <small class="shl-nova-meta">{{ raridades[n.raridade] }}@if (n.nivel > 0) { · {{ niveisInsignia[n.nivel] }} }</small>
+      @if (n.porque) { <p class="shl-nova-porque">{{ n.porque }}</p> }
+    </div>
+    <div rodape class="shl-nova-rodape">
+      <button type="button" class="btn btn-fantasma" (click)="fecharNovas(); abrirConquistas()">Ver conquistas</button>
+      <button type="button" class="btn btn-primario" (click)="proximaNova()">
+        @if (indiceNova() < insignias.novas().length - 1) { Próxima ({{ indiceNova() + 1 }} de {{ insignias.novas().length }}) <of-icone nome="direita" /> } @else { <of-icone nome="check" /> Fechar }
+      </button>
+    </div>
   </of-dialogo>
 }

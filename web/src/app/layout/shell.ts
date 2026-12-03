@@ -18,6 +18,8 @@ import { BuscaTela } from './busca-tela';
 import { Chat } from './chat';
 import { FotoPerfil } from './foto-perfil';
 import { Dialogo } from '../shared/dialogo';
+import { Medalha } from '../shared/medalha';
+import { InsigniasService, NIVEIS, RARIDADES } from '../core/insignias';
 import { NovaSolicitacao } from '../paginas/solicitacoes/nova-solicitacao';
 import { novaSolicitacaoAberta } from '../paginas/solicitacoes/abrir-nova';
 
@@ -53,13 +55,19 @@ function lerLista(chave: string): string[] {
 
 @Component({
   selector: 'of-shell',
-  imports: [NgTemplateOutlet, RouterOutlet, RouterLink, RouterLinkActive, Marca, AlterarSenha, Icone, FotoPerfil, Configuracoes, BuscaTela, Chat, Dialogo, NovaSolicitacao],
+  imports: [NgTemplateOutlet, RouterOutlet, RouterLink, RouterLinkActive, Marca, AlterarSenha, Icone, FotoPerfil, Configuracoes, BuscaTela, Chat, Dialogo, NovaSolicitacao, Medalha],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
   host: { '(document:keydown)': 'atalho($event)' },
 })
 export class Shell {
   protected readonly novaAberta = novaSolicitacaoAberta;
+  protected readonly insignias = inject(InsigniasService);
+  protected readonly raridades = RARIDADES;
+  protected readonly niveisInsignia = NIVEIS;
+  protected readonly indiceNova = signal(0);
+  protected readonly mostrandoNovas = signal(false);
+  protected readonly medalhasMenu = computed(() => this.insignias.conquistadas().slice(0, 4));
   protected readonly auth = inject(AuthService);
   protected readonly tema = inject(TemaService);
   protected readonly perfil = inject(PerfilService);
@@ -127,6 +135,12 @@ export class Shell {
       destruir.onDestroy(() => mq.removeEventListener('change', aoMudar));
     }
     destruir.onDestroy(() => clearTimeout(this.espera));
+    this.insignias.carregar().then(() => {
+      if (this.insignias.novas().length) {
+        this.indiceNova.set(0);
+        this.mostrandoNovas.set(true);
+      }
+    }).catch(() => {});
 
     this.preferencias.lerJson<{ ocultos?: number[]; ordem?: number[] }>(CHAVE_MENU).then(m => {
       this.ocultos.set(Array.isArray(m?.ocultos) ? m!.ocultos! : []);
@@ -137,6 +151,21 @@ export class Shell {
         if (url && url !== '/' && url.startsWith('/') && !url.startsWith('//') && this.router.url === '/') this.router.navigateByUrl(url);
       });
     }
+  }
+
+  protected proximaNova(): void {
+    if (this.indiceNova() < this.insignias.novas().length - 1) this.indiceNova.update(i => i + 1);
+    else this.fecharNovas();
+  }
+
+  protected fecharNovas(): void {
+    this.mostrandoNovas.set(false);
+    this.insignias.marcarVistas();
+  }
+
+  protected abrirConquistas(): void {
+    this.fecharConta();
+    this.router.navigateByUrl('/conquistas');
   }
 
   protected abrirConfig(secao: SecaoConfig): void {

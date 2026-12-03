@@ -28,6 +28,7 @@ export const routes: Routes = [
       { path: 'cadastros/departamentos', loadComponent: () => import('./paginas/departamentos/departamentos').then(m => m.Departamentos) },
       { path: 'cadastros/fornecedores', loadComponent: () => import('./paginas/fornecedores/fornecedores').then(m => m.Fornecedores) },
       { path: 'cadastros/permissoes', loadComponent: () => import('./paginas/permissoes/permissoes').then(m => m.Permissoes) },
+      { path: 'conquistas', loadComponent: () => import('./paginas/conquistas/conquistas').then(m => m.Conquistas) },
       { path: 'organograma', loadComponent: () => import('./paginas/organograma/organograma').then(m => m.OrganogramaPagina) },
       { path: 'cadastros/alcadas', loadComponent: () => import('./paginas/alcadas/alcadas').then(m => m.Alcadas) },
       { path: 'lab/carregamento', loadComponent: () => import('./paginas/lab/lab-carregamento').then(m => m.LabCarregamento) },
