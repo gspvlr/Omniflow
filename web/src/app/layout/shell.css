@@ -4,7 +4,7 @@
 .shl:not(.shl-fixo) .shl-vaga { width: 68px; }
 .shl-lateral { position: absolute; inset: 0 auto 0 0; width: 100%; display: flex; flex-direction: column; padding: 18px 12px 12px; overflow: visible; border: 0 solid var(--borda); border-right-width: 1px; border-radius: 0 18px 18px 0; background: var(--superficie-solida); box-shadow: 4px 0 18px -14px rgba(14, 20, 24, .35); transition: var(--dur-painel) var(--curva); transition-property: width, padding, box-shadow; }
 .shl-flutuando { width: 232px; box-shadow: var(--sombra-elevada); }
-.shl-marca { flex: none; height: 44px; display: flex; align-items: center; padding: 0 8px 18px; border-bottom: 1px solid var(--borda); margin-bottom: 12px; box-sizing: content-box; overflow: hidden; }
+.shl-marca { flex: none; height: 44px; display: flex; align-items: center; justify-content: center; padding: 0 8px 18px; border-bottom: 1px solid var(--borda); margin-bottom: 12px; box-sizing: content-box; overflow: hidden; }
 .shl-marca-btn { display: inline-flex; align-items: center; padding: 0; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
 .shl-nav { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
 .shl-cat { flex: none; display: flex; flex-direction: column; margin-top: 6px; border-radius: 14px; transition: background var(--t-3) var(--curva), padding var(--t-3) var(--curva); }
@@ -53,7 +53,12 @@
 :host-context(.menu-compacto) .shl-item { min-height: 32px; padding-top: 2px; padding-bottom: 2px; }
 :host-context(.menu-compacto) .shl-icone { width: 24px; height: 24px; font-size: 13.5px; }
 .shl-principal { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 16px 16px 0 16px; }
-.shl-topo { display: none; align-items: center; gap: 10px; min-height: 40px; }
+.shl-topo { position: relative; z-index: 60; flex: none; display: flex; align-items: center; gap: 8px; min-height: 38px; }
+.tpo-espaco { flex: 1; }
+.tpo-alternar { flex: none; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 1px solid var(--borda-forte); border-radius: 50%; background: var(--superficie-solida); color: var(--tinta-2); font-size: 19px; cursor: pointer; transition: color var(--t-2) var(--curva), border-color var(--t-2) var(--curva); }
+.tpo-alternar:hover { border-color: var(--tinta-2); color: var(--tinta); }
+.tpo-barra { flex: none; display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 4px; border: 1px solid var(--borda-forte); border-radius: 999px; background: var(--superficie-solida); box-shadow: 0 1px 2px rgba(42, 47, 51, .06); }
+.tpo-barra > i { width: 1px; height: 18px; background: var(--borda-forte); }
 .shl-abrir { display: none; }
 .shl-rodape { flex: none; display: flex; align-items: center; gap: 6px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--borda); }
 .shl-conta { position: relative; flex: 1; min-width: 0; }
@@ -61,13 +66,11 @@
 .shl-usuario:hover, .shl-usuario[aria-expanded="true"] { background: var(--hover); border-color: var(--borda); }
 .shl-seta { flex: none; font-size: 12.5px; color: var(--tinta-2); rotate: -90deg; transition: rotate var(--dur-pop) var(--curva), opacity var(--dur-micro) var(--curva); }
 .shl-usuario[aria-expanded="true"] .shl-seta { rotate: 90deg; }
-.shl-tema { flex: none; width: 36px; height: 36px; border-radius: 10px; margin-left: auto; }
 .shl-compacto .shl-rodape { flex-direction: column-reverse; align-items: stretch; }
 .shl-compacto .shl-conta { flex: none; }
 .shl-compacto .shl-usuario { gap: 0; padding: 0; justify-content: center; }
 .shl-compacto .shl-nome { flex: none; }
 .shl-compacto .shl-seta { opacity: 0; width: 0; overflow: hidden; }
-.shl-compacto .shl-tema { width: 100%; margin-left: 0; }
 .shl-fora { position: fixed; inset: 0; z-index: 30; }
 .shl-menu-conta { position: absolute; left: 0; bottom: calc(100% + 10px); z-index: 31; width: 300px; max-width: calc(100vw / var(--zoom, 1) - 24px); max-height: calc(100dvh / var(--zoom, 1) - 80px); overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; padding: 6px; border-radius: 14px; border: 1px solid var(--borda-forte); background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); transform-origin: bottom left; animation: shl-conta-entrar var(--dur-pop) var(--curva) var(--atraso) backwards; }
 @keyframes shl-conta-entrar { from { opacity: 0; transform: translateY(6px) scale(.97); } }
@@ -125,26 +128,19 @@
 
 @media (max-width: 900px) {
   .shl-principal { padding: 10px; }
-  .shl-topo { display: flex; }
   .shl-vaga, .shl-vaga-ativa, .shl:not(.shl-fixo) .shl-vaga { width: 0; z-index: auto; }
   .shl-lateral, .shl-flutuando { position: fixed; z-index: 50; inset: 0 auto 0 0; width: min(260px, calc(84vw / var(--zoom, 1))); padding: 18px 12px 12px; background: var(--superficie-solida); border-radius: 0 18px 18px 0; transform: translateX(calc(-100% - 20px)); visibility: hidden; transition: transform var(--dur-transicao) var(--curva), visibility 0s linear var(--dur-transicao); }
   .shl-menu-aberto .shl-lateral { transform: none; visibility: visible; transition: transform var(--dur-painel) var(--curva) var(--atraso), visibility 0s; }
   .shl-veu { display: block; position: fixed; inset: 0; z-index: 40; background: rgba(14, 20, 24, .28); opacity: 0; pointer-events: none; transition: opacity var(--dur-transicao) var(--curva); }
   .shl-menu-aberto .shl-veu { opacity: 1; pointer-events: auto; }
-  .shl-abrir { display: inline-flex; font-size: 18px; }
+  .shl-abrir { display: grid; }
+  .shl-topo > .tpo-alternar:not(.shl-abrir) { display: none; }
 }
 
-.shl-medalhas { display: flex; align-items: center; gap: 2px; width: 100%; margin: -2px 0 6px; padding: 6px 8px; border: 0; border-radius: 10px; background: var(--neutro-fundo); cursor: pointer; transition: background var(--t-2) var(--curva); }
-.shl-medalhas:hover { background: var(--hover); }
-.shl-medalhas-mais { margin-left: 6px; font-size: 12.5px; font-weight: 600; color: var(--tinta-2); }
-.shl-nova { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 8px 8px; text-align: center; }
-.shl-nova-vitrine { display: grid; place-items: center; width: 100%; padding: 24px 0 20px; border-radius: 16px; background: radial-gradient(circle at 50% 45%, var(--ciano-fundo), transparent 70%); }
-.shl-nova-vitrine of-medalha { animation: shl-medalha 1s var(--curva) backwards; }
-.shl-nova-selo { padding: 3px 12px; border-radius: 99px; background: var(--lavanda-fundo); color: var(--lavanda-forte); font-size: 13px; font-weight: 700; animation: shl-selo .45s var(--curva) .5s backwards; }
-.shl-nova-txt { margin: 0; font-size: 16px; }
-.shl-nova-meta { color: var(--tinta-2); font-size: 12.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
-.shl-nova-porque { margin: 4px 0 0; color: var(--tinta-2); font-size: 14px; }
-.shl-nova-rodape { display: flex; gap: 8px; margin-left: auto; }
-@keyframes shl-medalha { from { opacity: 0; transform: perspective(500px) rotateY(-200deg) scale(.7); } }
-@keyframes shl-selo { from { opacity: 0; scale: .6; } 70% { scale: 1.06; } }
-@media (prefers-reduced-motion: reduce) { .shl-nova-vitrine of-medalha, .shl-nova-selo { animation: none; } }
+.shl-faixa { display: inline-flex; align-items: center; gap: 3px; align-self: flex-start; margin: -2px 0 8px; padding: 3px 7px; border-radius: 999px; background: var(--neutro-fundo); }
+.shl-faixa-aberta { display: flex; flex-wrap: wrap; width: 100%; border-radius: 14px; }
+.shl-md { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .25)); transition: transform var(--t-2) var(--curva); }
+.shl-md of-medalha { --s: 26px !important; }
+.shl-md:hover { transform: scale(1.12) rotate(-6deg); }
+.shl-faixa-mais { min-width: 26px; height: 22px; padding: 0 6px; border: 0; border-radius: 99px; background: var(--superficie-solida); color: var(--tinta-2); font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+.shl-faixa-mais:hover { color: var(--acao); }

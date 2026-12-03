@@ -2,14 +2,14 @@ import { Component, input } from '@angular/core';
 
 const iconesModulo: Record<string, NomeIcone> = {
   inbox: 'caixa', scale: 'balanca', check: 'check', file: 'arquivo', users: 'usuarios',
-  building: 'predio', layers: 'camadas', truck: 'caminhao', shield: 'escudo', mais: 'mais', key: 'chave', chart: 'grafico',
+  building: 'predio', layers: 'camadas', truck: 'caminhao', shield: 'escudo', mais: 'mais', key: 'chave', chart: 'grafico', trofeu: 'trofeu',
 };
 
 export function iconeModulo(nome: string | null | undefined): NomeIcone {
   return iconesModulo[nome ?? ''] ?? 'arquivo';
 }
 
-export type NomeIcone = 'usuario' | 'cadeado' | 'olho' | 'olho-fechado' | 'entrar' | 'email' | 'lua' | 'sol' | 'voltar' | 'check' | 'chave' | 'alerta' | 'info' | 'check-cheio' | 'alerta-cheio' | 'info-cheio' | 'planilha' | 'relatorio' | 'csv' | 'engrenagem' | 'telefone' | 'camera' | 'sair' | 'copiar' | 'lixo' | 'arrastar' | 'grafico' | 'moeda' | 'economia' | 'funil' | 'ajustes' | 'restaurar' | 'mapa' | 'etiqueta' | 'grade' | 'menos' | 'x' | 'estrela' | 'estrela-cheia' | 'mais' | 'seta' | 'baixar' | 'pino' | 'caixa' | 'esquerda' | 'direita' | 'casa' | 'balanca' | 'arquivo' | 'usuarios' | 'predio' | 'camadas' | 'caminhao' | 'escudo' | 'recolher' | 'calendario' | 'link' | 'expandir' | 'recolher-tela' | 'enviar' | 'conversa' | 'reticencias' | 'editar' | 'desfazer' | 'lista' | 'quadro' | 'relogio' | 'monitor' | 'ajuda' | 'codigo' | 'lupa' | 'impressora' | 'carrinho' | 'menu' | 'clipe' | 'imagem' | 'video' | 'pasta';
+export type NomeIcone = 'usuario' | 'cadeado' | 'olho' | 'olho-fechado' | 'entrar' | 'email' | 'lua' | 'sol' | 'voltar' | 'check' | 'chave' | 'alerta' | 'info' | 'check-cheio' | 'alerta-cheio' | 'info-cheio' | 'planilha' | 'relatorio' | 'csv' | 'engrenagem' | 'telefone' | 'camera' | 'sair' | 'copiar' | 'lixo' | 'arrastar' | 'grafico' | 'moeda' | 'economia' | 'funil' | 'ajustes' | 'restaurar' | 'mapa' | 'etiqueta' | 'grade' | 'menos' | 'x' | 'estrela' | 'estrela-cheia' | 'mais' | 'seta' | 'baixar' | 'pino' | 'caixa' | 'esquerda' | 'direita' | 'casa' | 'balanca' | 'arquivo' | 'usuarios' | 'predio' | 'camadas' | 'caminhao' | 'escudo' | 'recolher' | 'calendario' | 'link' | 'expandir' | 'recolher-tela' | 'enviar' | 'conversa' | 'reticencias' | 'editar' | 'desfazer' | 'lista' | 'quadro' | 'relogio' | 'monitor' | 'ajuda' | 'codigo' | 'lupa' | 'impressora' | 'carrinho' | 'menu' | 'clipe' | 'imagem' | 'video' | 'pasta' | 'sino' | 'sino-off' | 'alternar-menu' | 'fogo' | 'trofeu' | 'abaixo';
 
 @Component({
   selector: 'of-icone',
@@ -94,6 +94,12 @@ export type NomeIcone = 'usuario' | 'cadeado' | 'olho' | 'olho-fechado' | 'entra
         @case ('x') { <path d="M18 6 6 18M6 6l12 12" /> }
         @case ('chave') { <circle cx="7.5" cy="15.5" r="5.5" /><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3" /> }
         @case ('menu') { <path d="M4 6h16M4 12h16M4 18h16" /> }
+        @case ('sino') { <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /> }
+        @case ('sino-off') { <path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7M10.3 21a1.94 1.94 0 0 0 3.4 0M2 2l20 20" /> }
+        @case ('alternar-menu') { <rect x="3" y="4" width="18" height="16" rx="3.5" /><path d="M9 4.6v14.8" /><path class="ico-cheio" d="M16.6 8.6 12.6 12l4 3.4z" /> }
+        @case ('fogo') { <path class="ico-cheio" d="M13.5 1.7s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 8.53 4 11.6 4 15c0 4.42 3.58 8 8 8s8-3.58 8-8C20 9.6 17.41 4.8 13.5 1.7M11.7 20c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8" /> }
+        @case ('trofeu') { <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z" /> }
+        @case ('abaixo') { <path d="m6 9 6 6 6-6" /> }
       }
     </svg>
   `,

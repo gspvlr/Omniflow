@@ -18,8 +18,13 @@ import { BuscaTela } from './busca-tela';
 import { Chat } from './chat';
 import { FotoPerfil } from './foto-perfil';
 import { Dialogo } from '../shared/dialogo';
+import { Notificacoes } from './notificacoes';
+import { TrilhaTopo } from './trilha-topo';
 import { Medalha } from '../shared/medalha';
-import { InsigniasService, NIVEIS, RARIDADES } from '../core/insignias';
+import { InsigniasService, MedalhaPerfil, MEDALHAS_NO_MENU, MinhaInsignia } from '../core/insignias';
+import { CheckIn } from './checkin';
+import { InsigniaNova } from './insignia-nova';
+import { PreviaMedalha } from './previa-medalha';
 import { NovaSolicitacao } from '../paginas/solicitacoes/nova-solicitacao';
 import { novaSolicitacaoAberta } from '../paginas/solicitacoes/abrir-nova';
 
@@ -55,7 +60,7 @@ function lerLista(chave: string): string[] {
 
 @Component({
   selector: 'of-shell',
-  imports: [NgTemplateOutlet, RouterOutlet, RouterLink, RouterLinkActive, Marca, AlterarSenha, Icone, FotoPerfil, Configuracoes, BuscaTela, Chat, Dialogo, NovaSolicitacao, Medalha],
+  imports: [NgTemplateOutlet, RouterOutlet, RouterLink, RouterLinkActive, Marca, AlterarSenha, Icone, FotoPerfil, Configuracoes, BuscaTela, Chat, Dialogo, NovaSolicitacao, Medalha, Notificacoes, TrilhaTopo, CheckIn, InsigniaNova, PreviaMedalha],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
   host: { '(document:keydown)': 'atalho($event)' },
@@ -63,11 +68,11 @@ function lerLista(chave: string): string[] {
 export class Shell {
   protected readonly novaAberta = novaSolicitacaoAberta;
   protected readonly insignias = inject(InsigniasService);
-  protected readonly raridades = RARIDADES;
-  protected readonly niveisInsignia = NIVEIS;
-  protected readonly indiceNova = signal(0);
-  protected readonly mostrandoNovas = signal(false);
-  protected readonly medalhasMenu = computed(() => this.insignias.conquistadas().slice(0, 4));
+  protected readonly novasParaMostrar = signal<MinhaInsignia[]>([]);
+  protected readonly previa = signal<MedalhaPerfil | null>(null);
+  protected readonly faixaAberta = signal(false);
+  protected readonly medalhasNoMenu = MEDALHAS_NO_MENU;
+  private readonly checkin = viewChild(CheckIn);
   protected readonly auth = inject(AuthService);
   protected readonly tema = inject(TemaService);
   protected readonly perfil = inject(PerfilService);
@@ -135,12 +140,11 @@ export class Shell {
       destruir.onDestroy(() => mq.removeEventListener('change', aoMudar));
     }
     destruir.onDestroy(() => clearTimeout(this.espera));
-    this.insignias.carregar().then(() => {
-      if (this.insignias.novas().length) {
-        this.indiceNova.set(0);
-        this.mostrandoNovas.set(true);
-      }
-    }).catch(() => {});
+    this.iniciarInsignias();
+    this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(() => {
+      const tela = this.router.url.split(/[?#]/)[0].replace(/\/\d+(?=\/|$)/g, '/{id}').toLowerCase();
+      if (tela && tela !== '/') this.insignias.uso('TELA', tela).then(n => { if (n) this.mostrarNovas(); });
+    });
 
     this.preferencias.lerJson<{ ocultos?: number[]; ordem?: number[] }>(CHAVE_MENU).then(m => {
       this.ocultos.set(Array.isArray(m?.ocultos) ? m!.ocultos! : []);
@@ -153,19 +157,26 @@ export class Shell {
     }
   }
 
-  protected proximaNova(): void {
-    if (this.indiceNova() < this.insignias.novas().length - 1) this.indiceNova.update(i => i + 1);
-    else this.fecharNovas();
+  private async iniciarInsignias(): Promise<void> {
+    await this.insignias.conferir().catch(() => 0);
+    await Promise.all([this.insignias.carregarPerfil(), this.mostrarNovas()]);
+    setTimeout(() => this.checkin()?.iniciar().catch(() => {}));
   }
 
-  protected fecharNovas(): void {
-    this.mostrandoNovas.set(false);
-    this.insignias.marcarVistas();
+  private async mostrarNovas(): Promise<void> {
+    const minhas = await this.insignias.carregarMinhas().catch(() => []);
+    const novas = minhas.filter(m => m.nova);
+    if (novas.length && !this.novasParaMostrar().length) this.novasParaMostrar.set(novas);
+  }
+
+  protected alternarTema(): void {
+    this.tema.alternar();
+    this.insignias.uso('APARENCIA', 'tema').then(n => { if (n) this.mostrarNovas(); });
   }
 
   protected abrirConquistas(): void {
     this.fecharConta();
-    this.router.navigateByUrl('/conquistas');
+    this.router.navigateByUrl('/minhas-conquistas');
   }
 
   protected abrirConfig(secao: SecaoConfig): void {

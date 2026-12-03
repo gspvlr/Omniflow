@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<AcessoUsuarios>();
         services.AddScoped<AplicadorPermissoes>();
         services.AddScoped<AcessoCadastro>();
+        services.AddScoped<Insignias.InsigniasServico>();
         return services;
     }
 }

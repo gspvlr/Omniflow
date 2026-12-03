@@ -24,6 +24,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<TratadorExcecoes>();
 builder.Services.AddSingleton<TokenService>();
+if (builder.Configuration.GetValue("BackgroundServices:ApuracaoInsignias", true)) builder.Services.AddHostedService<ApuracaoInsigniasJob>();
 builder.Services.AddAuthorization();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(o =>

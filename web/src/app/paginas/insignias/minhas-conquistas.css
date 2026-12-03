@@ -1,0 +1,101 @@
+:host { flex: 1; min-height: 0; display: flex; }
+.mcq { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.mcq-muted { margin: 0; color: var(--tinta-2); }
+.mcq-perfil { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 18px 28px; padding: 18px 22px; border: 1px solid var(--borda); border-radius: 18px; background: radial-gradient(520px 180px at 0% 0%, color-mix(in srgb, var(--primario) 20%, transparent), transparent 70%), var(--superficie-solida); box-shadow: var(--sombra); }
+.mcq-perfil-quem { flex: 1 1 260px; display: flex; align-items: center; gap: 14px; min-width: 0; }
+.mcq-perfil-foto { flex: none; width: 58px; height: 58px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px color-mix(in srgb, var(--primario) 55%, transparent); }
+.mcq-perfil-ini { display: grid; place-items: center; background: var(--primario); color: var(--primario-texto); font-size: 20px; font-weight: 700; }
+.mcq-perfil-id { display: flex; flex-direction: column; min-width: 0; }
+.mcq-perfil-id small { color: var(--acao); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.mcq-perfil-id strong { overflow: hidden; font-size: 21px; white-space: nowrap; text-overflow: ellipsis; }
+.mcq-perfil-nums { display: flex; gap: 22px; }
+.mcq-perfil-nums span, .mcq-perfil-fogo > span:nth-child(2) { display: flex; flex-direction: column; line-height: 1.15; }
+.mcq-perfil-nums b { font-size: 22px; font-weight: 800; }
+.mcq-perfil-nums small, .mcq-perfil-fogo small { color: var(--tinta-2); font-size: 11.5px; }
+.mcq-perfil-fogo { display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 8px; border: 1px solid var(--borda); border-radius: 14px; background: var(--neutro-fundo); }
+.mcq-perfil-fogo b { font-size: 22px; font-weight: 800; color: var(--acao); }
+.mcq-perfil-chama { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--superficie-solida); color: var(--tinta-2); font-size: 26px; }
+.mcq-aceso .mcq-perfil-chama { background: linear-gradient(160deg, #8DB8C2, var(--primario)); color: #fff; }
+.mcq-semana { display: flex; gap: 4px; }
+.mcq-semana i { display: grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid var(--borda-forte); border-radius: 50%; color: var(--tinta-2); font-size: 10px; font-style: normal; font-weight: 700; }
+.mcq-semana i.mcq-dia-feito { border-color: var(--primario); background: var(--primario); color: var(--primario-texto); }
+.mcq-semana i.mcq-dia-escudo { border-color: var(--atencao); color: var(--atencao); }
+.mcq-semana i.mcq-dia-hoje { border-color: var(--acao); color: var(--acao); }
+.mcq-corpo { flex: 1; min-height: 0; display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 14px; }
+.mcq-mural, .mcq-colecao { min-height: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--borda); border-radius: 18px; background: var(--superficie-solida); box-shadow: var(--sombra); }
+.mcq-mural h3 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 14px 16px 10px; font-size: 13.5px; }
+.mcq-mural h3 of-icone { color: var(--acao); font-size: 16px; }
+.mcq-mural-lista { position: relative; flex: 1; min-height: 0; padding: 0 12px; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 6%, #000 92%, transparent); mask-image: linear-gradient(transparent, #000 6%, #000 92%, transparent); }
+.mcq-mural-lista > p { padding: 6px 4px; font-size: 13px; }
+.mcq-rolo { display: flex; flex-direction: column; gap: 8px; padding: 6px 0; }
+.mcq-rolo.mcq-rodando { animation: mcq-sobe linear infinite; }
+.mcq-mural-lista:hover .mcq-rolo { animation-play-state: paused; }
+@keyframes mcq-sobe { to { transform: translateY(-50%); } }
+.mcq-post { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--borda); border-radius: 12px; background: var(--neutro-fundo); }
+.mcq-post.mcq-eu { border-color: color-mix(in srgb, var(--primario) 45%, transparent); }
+.mcq-post-md { flex: none; display: grid; place-items: center; width: 44px; height: 44px; }
+.mcq-post-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12.5px; line-height: 1.35; }
+.mcq-post-ins { color: var(--acao); }
+.mcq-post-txt small { color: var(--tinta-2); font-size: 11.5px; }
+.mcq-colecao-cab { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--borda); }
+.mcq-filtros { display: flex; align-items: center; gap: 10px; }
+.mcq-busca { flex: 1; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--campo-fundo); color: var(--tinta-2); }
+.mcq-busca input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--tinta); font: inherit; font-size: 14px; outline: none; }
+.mcq-area { width: 220px; }
+.mcq-lista { flex: 1; min-height: 0; overflow: auto; padding: 4px 16px 18px; }
+.mcq-vazio { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 48px 16px; color: var(--tinta-2); text-align: center; }
+.mcq-vazio of-icone { font-size: 26px; }
+.mcq-vazio h4 { margin: 0; color: var(--tinta); }
+.mcq-grupo { margin: 14px 0 8px; font-size: 13px; }
+.mcq-grupo .mcq-muted { font-weight: 500; }
+.mcq-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; }
+.mcq-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 10px; border: 1px solid var(--borda); border-radius: 14px; background: var(--superficie-solida); color: var(--tinta); font: inherit; text-align: center; cursor: pointer; transition: border-color var(--t-2) var(--curva), transform var(--t-2) var(--curva), box-shadow var(--t-2) var(--curva); }
+.mcq-card:hover { border-color: var(--borda-forte); transform: translateY(-2px); box-shadow: 0 12px 24px -16px rgba(0, 0, 0, .4); }
+.mcq-card.mcq-ganha { border-color: color-mix(in srgb, var(--primario) 45%, transparent); background: radial-gradient(160px 90px at 50% 0%, color-mix(in srgb, var(--primario) 12%, transparent), transparent 70%), var(--superficie-solida); }
+.mcq-card-md { display: grid; place-items: center; width: 78px; height: 78px; }
+.mcq-card.mcq-falta .mcq-card-md { filter: grayscale(1) brightness(.85); opacity: .55; }
+.mcq-card b { font-size: 13px; }
+.mcq-card small { color: var(--tinta-2); font-size: 11.5px; line-height: 1.35; }
+.mcq-barra { display: block; width: 100%; height: 5px; overflow: hidden; border-radius: 3px; background: var(--neutro-fundo); }
+.mcq-barra i { display: block; height: 100%; border-radius: 3px; background: var(--primario); }
+.mcq-barra-grande { height: 7px; margin: 12px 0 4px; }
+.mcq-niveis { display: flex; gap: 4px; }
+.mcq-nv { width: 9px; height: 9px; border: 1.5px solid var(--borda-forte); border-radius: 50%; }
+.mcq-nv.mcq-on.mcq-nv-bronze { border-color: #b9733f; background: #b9733f; }
+.mcq-nv.mcq-on.mcq-nv-prata { border-color: #b9bcc0; background: #b9bcc0; }
+.mcq-nv.mcq-on.mcq-nv-ouro { border-color: #e2a520; background: #e2a520; }
+.mcq-vis { color: var(--tinta-2); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.mcq-vis-p { color: var(--atencao); }
+.mcq-det { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 18px; padding: 16px 18px; overflow: auto; border: 1px solid var(--borda); border-radius: 18px; background: var(--superficie-solida); box-shadow: var(--sombra); }
+.mcq-det-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.mcq-det-titulo { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mcq-det-titulo h2 { margin: 0; font-size: 17px; }
+.ins-raro { font-size: 11.5px; font-weight: 600; }
+.ins-raro-comum { color: #b9733f; }
+.ins-raro-rara { color: var(--tinta-2); }
+.ins-raro-epica { color: var(--atencao); }
+.ins-raro-lendaria { color: var(--acao); }
+.ins-raro-unica { color: var(--tinta); }
+.mcq-det-corpo { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 18px; }
+.mcq-vitrine { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px; border: 1px solid var(--borda); border-radius: 12px; background: radial-gradient(260px 240px at 50% 40%, color-mix(in srgb, var(--primario) 20%, transparent), transparent 70%), var(--neutro-fundo); }
+.mcq-vitrine.mcq-off { filter: grayscale(.85); }
+.mcq-palco { width: 100%; max-width: 280px; }
+.mcq-dica { display: flex; align-items: center; gap: 6px; font-size: 11.5px; }
+.mcq-det-info { display: flex; flex-direction: column; gap: 12px; }
+.ins-bloco { padding: 14px 16px; border: 1px solid var(--borda); border-radius: 12px; }
+.ins-bloco h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 13.5px; }
+.ins-bloco h3 of-icone { color: var(--acao); }
+.ins-bloco p { margin: 0; color: var(--tinta-2); line-height: 1.5; }
+.ins-bloco ol { margin: 8px 0 0; padding-left: 18px; color: var(--tinta-2); }
+.mcq-escada { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.mcq-degrau { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border: 1px solid var(--borda); border-radius: 10px; opacity: .55; text-align: center; }
+.mcq-degrau.mcq-on { opacity: 1; border-color: color-mix(in srgb, var(--primario) 45%, transparent); }
+.mcq-degrau i { width: 22px; height: 22px; margin-bottom: 4px; border-radius: 50%; }
+.mcq-degrau-bronze i { background: radial-gradient(circle at 35% 30%, #f3c39c, #b8693a 60%, #6e3818); }
+.mcq-degrau-prata i { background: radial-gradient(circle at 35% 30%, #fff, #b9bcc0 60%, #6f7378); }
+.mcq-degrau-ouro i { background: radial-gradient(circle at 35% 30%, #ffe9a3, #f2b234 60%, #9a5d08); }
+.mcq-degrau b { font-size: 12.5px; }
+.mcq-degrau small { color: var(--tinta-2); font-size: 11px; }
+.mcq-telas { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 1000px) { .mcq-corpo, .mcq-det-corpo { grid-template-columns: 1fr; } .mcq-mural { max-height: 320px; } .mcq-area { width: 160px; } }
+@media (prefers-reduced-motion: reduce) { .mcq-rolo.mcq-rodando { animation-duration: 240s !important; } }

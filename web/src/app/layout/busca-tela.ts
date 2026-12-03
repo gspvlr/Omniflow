@@ -1,6 +1,7 @@
 import { Component, computed, effect, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../core/auth';
+import { InsigniasService } from '../core/insignias';
 import { contem } from '../shared/filtros/filtros';
 import { Icone, iconeModulo, NomeIcone } from '../shared/icone';
 
@@ -54,6 +55,7 @@ import { Icone, iconeModulo, NomeIcone } from '../shared/icone';
 export class BuscaTela {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly insignias = inject(InsigniasService);
   readonly aberto = input(false);
   readonly fechado = output<void>();
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
@@ -87,6 +89,7 @@ export class BuscaTela {
   protected ir(tela: { url: string } | undefined): void {
     if (!tela) return;
     this.router.navigateByUrl(tela.url);
+    this.insignias.uso('BUSCA', tela.url);
     this.dialogo().nativeElement.close();
   }
 }

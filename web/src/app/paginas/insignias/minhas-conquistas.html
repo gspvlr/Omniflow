@@ -1,0 +1,147 @@
+<div class="mcq surgir">
+  @if (!det()) {
+    <section class="mcq-perfil">
+      <div class="mcq-perfil-quem">
+        @if (auth.usuario()?.foto; as foto) { <img class="mcq-perfil-foto" [src]="foto" alt="" /> } @else { <span class="mcq-perfil-foto mcq-perfil-ini">{{ iniciais(nome()) }}</span> }
+        <span class="mcq-perfil-id"><small>Minhas conquistas</small><strong>{{ nome() }}</strong></span>
+      </div>
+      <div class="mcq-perfil-nums">
+        <span><b class="num">{{ contar('ganhas') }}</b><small>conquistadas</small></span>
+        <span><b class="num">{{ andamento() }}</b><small>em andamento</small></span>
+        <span><b class="num">{{ contar('descobrir') }}</b><small>a descobrir</small></span>
+      </div>
+      @if (servico.checkin(); as s) {
+        <div class="mcq-perfil-fogo" [class.mcq-aceso]="s.feitoHoje">
+          <span class="mcq-perfil-chama"><of-icone nome="fogo" /></span>
+          <span><b class="num">{{ s.sequencia }}</b><small>{{ s.sequencia === 1 ? 'dia de sequência' : 'dias de sequência' }}</small></span>
+          <span class="mcq-semana">
+            @for (d of uteis(s.semana); track d.dia) { <i class="mcq-dia-{{ d.situacao }}" [attr.data-dica]="rotuloDia(d.dia)">{{ inicialDia(d.dia) }}</i> }
+          </span>
+        </div>
+      }
+    </section>
+
+    <div class="mcq-corpo">
+      <aside class="mcq-mural">
+        <h3><of-icone nome="trofeu" />Mural da equipe</h3>
+        <div class="mcq-mural-lista">
+          @if (!mural().length) { <p class="mcq-muted">Ninguém conquistou nada nos últimos 30 dias. Seja o primeiro.</p> }
+          <div class="mcq-rolo" [class.mcq-rodando]="mural().length > 5" [style.animation-duration.s]="duracaoMural()">
+            @for (volta of voltas(); track volta) {
+              @for (p of mural(); track p.idUsuario + p.chave + p.nivel + p.concedidaEm) {
+                <article class="mcq-post" [class.mcq-eu]="p.eu" [attr.aria-hidden]="volta === 1 ? 'true' : null">
+                  <span class="mcq-post-md"><of-medalha [m]="previaPost(p)" [tamanho]="44" /></span>
+                  <span class="mcq-post-txt">
+                    <span><b>{{ p.eu ? 'Você' : p.nomeUsuario }}</b> conquistou <b class="mcq-post-ins">{{ p.nome }}</b>@if (p.nivel) { · {{ capital(p.nivel) }} }</span>
+                    <small>{{ quando(p.concedidaEm) }} · {{ categorias[p.categoria] ?? p.categoria }}</small>
+                  </span>
+                </article>
+              }
+            }
+          </div>
+        </div>
+      </aside>
+
+      <section class="mcq-colecao">
+        <div class="mcq-colecao-cab">
+          <of-abas rotulo="Situação" [abas]="abas()" [(ativa)]="filtro" />
+          <div class="mcq-filtros">
+            <label class="mcq-busca"><of-icone nome="lupa" /><input type="search" placeholder="Buscar insígnia" aria-label="Buscar insígnias" [value]="busca()" (input)="busca.set($any($event.target).value)" /></label>
+            <label class="campo mcq-area">
+              <span class="sr-only">Área</span>
+              <select (change)="area.set($any($event.target).value)">
+                <option value="todas" [selected]="area() === 'todas'">Todas as áreas</option>
+                @for (a of areas(); track a.id) { <option [value]="a.id" [selected]="area() === a.id">{{ a.nome }}</option> }
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="mcq-lista">
+          @if (carregando()) {
+            <of-carregando [lista]="true" />
+          } @else if (!linhas().length) {
+            <div class="mcq-vazio"><of-icone nome="caixa" /><h4>Nenhuma insígnia aqui</h4><span>Ajuste a busca, a área ou a situação.</span></div>
+          }
+          @for (g of grupos(); track g.categoria) {
+            <h3 class="mcq-grupo">{{ categorias[g.categoria] ?? g.categoria }} <span class="mcq-muted">· {{ g.ganhas }} de {{ g.itens.length }}</span></h3>
+            <div class="mcq-grade">
+              @for (c of g.itens; track c.chave) {
+                @let oculta = !c.concedidaEm && c.revelacao === 's';
+                <button type="button" class="mcq-card" [class.mcq-ganha]="!!c.concedidaEm" [class.mcq-falta]="!c.concedidaEm" [attr.aria-label]="'Ver ' + c.nome" (click)="abrir(c)">
+                  @if (oculta) {
+                    <of-medalha-plana [raridade]="c.raridade" [icone]="c.icone" [texto]="c.iconeTexto" [tamanho]="72" [apagada]="true" />
+                  } @else {
+                    <span class="mcq-card-md"><of-medalha [m]="previaDe(c)" [tamanho]="78" /></span>
+                  }
+                  <b>{{ c.nome }}</b>
+                  @if (c.niveis?.length) {
+                    <span class="mcq-niveis" [attr.data-dica]="tituloNivel(c)">
+                      @for (k of indices(c.niveis!.length); track k) { <i class="mcq-nv mcq-nv-{{ metais[k] }}" [class.mcq-on]="alcancado(c, k)"></i> }
+                    </span>
+                  }
+                  <small>{{ c.concedidaEm ? (c.nivel ? capital(c.nivel) : 'Conquistada') + ' em ' + (c.concedidaEm | date: 'dd/MM/yyyy') : c.texto }}</small>
+                  @if (!c.concedidaEm && c.atual !== null && c.alvo) {
+                    <span class="mcq-barra" [attr.data-dica]="numero(c.atual) + ' de ' + numero(c.alvo)"><i [style.width.%]="pct(c)"></i></span>
+                    <small class="mcq-prog num">{{ numero(c.atual) }} de {{ numero(c.alvo) }}</small>
+                  } @else if (!c.concedidaEm && c.revelacao !== 'v') {
+                    <span class="mcq-vis mcq-vis-{{ c.revelacao }}">{{ c.revelacao === 's' ? 'Secreta' : 'Pista' }}</span>
+                  }
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </section>
+    </div>
+  } @else {
+    @let c = det()!;
+    <section class="mcq-det">
+      <div class="mcq-det-cab">
+        <button class="btn" type="button" (click)="det.set(null)"><of-icone nome="esquerda" />Voltar</button>
+        <div class="mcq-det-titulo">
+          <h2>{{ c.nome }}</h2>
+          <span class="ins-raro ins-raro-{{ c.raridade }}">{{ raridades[c.raridade] }} · {{ categorias[c.categoria] ?? c.categoria }}</span>
+        </div>
+        <span class="selo" [class.selo-sucesso]="!!c.concedidaEm" [class.selo-neutro]="!c.concedidaEm">{{ c.concedidaEm ? 'Conquistada em ' + (c.concedidaEm | date: 'dd/MM/yyyy') : 'Ainda não conquistada' }}</span>
+      </div>
+      <div class="mcq-det-corpo">
+        <aside class="mcq-vitrine" [class.mcq-off]="!c.concedidaEm">
+          @if (c.revelacao === 's' && !c.concedidaEm) {
+            <of-medalha-plana [raridade]="c.raridade" [icone]="c.icone" [texto]="c.iconeTexto" [tamanho]="200" [apagada]="true" />
+          } @else {
+            <div class="mcq-palco"><of-medalha-3d [m]="previaDet()!" [quem]="nome()" /></div>
+            <span class="mcq-muted mcq-dica"><of-icone nome="restaurar" />arraste para girar</span>
+          }
+        </aside>
+        <div class="mcq-det-info">
+          <div class="ins-bloco">
+            <h3><of-icone [nome]="c.revelacao === 'v' || c.concedidaEm ? 'check' : 'ajuda'" />{{ c.revelacao === 'v' || c.concedidaEm ? 'Como ganhar' : 'Pista' }}</h3>
+            <p>{{ c.texto }}</p>
+            @if (c.passos.length) { <ol>@for (p of c.passos; track $index) { <li>{{ p }}</li> }</ol> }
+            @if (!c.concedidaEm && c.atual !== null && c.alvo) {
+              <span class="mcq-barra mcq-barra-grande"><i [style.width.%]="pct(c)"></i></span>
+              <small class="mcq-muted num">{{ numero(c.atual) }} de {{ numero(c.alvo) }}</small>
+            }
+          </div>
+          @if (c.niveis?.length) {
+            <div class="ins-bloco">
+              <h3><of-icone nome="grafico" />Evolução</h3>
+              <p>{{ tituloNivel(c) }}</p>
+              <div class="mcq-escada">
+                @for (k of indices(c.niveis!.length); track k) {
+                  <span class="mcq-degrau mcq-degrau-{{ metais[k] }}" [class.mcq-on]="alcancado(c, k)"><i></i><b>{{ capital(metais[k]) }}</b><small>a partir de {{ numero(c.niveis![k]) }}</small></span>
+                }
+              </div>
+            </div>
+          }
+          @if (c.telas.length) {
+            <div class="ins-bloco">
+              <h3><of-icone nome="seta" />Onde acontece</h3>
+              <div class="mcq-telas">@for (t of c.telas; track t) { <a class="btn" [routerLink]="t">{{ nomeTela(t) }}</a> }</div>
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+  }
+</div>

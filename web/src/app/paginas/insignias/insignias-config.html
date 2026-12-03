@@ -1,0 +1,195 @@
+<section class="ins surgir">
+  <of-cabecalho titulo="Insígnias" [modulo]="19">
+    <span class="selo selo-neutro">Apuração automática todo dia às 5h</span>
+    @if (podeAdministrar() && !det()) {
+      <button class="btn" type="button" [disabled]="apurando()" (click)="apurar()"><of-icone nome="restaurar" />{{ apurando() ? 'Apurando…' : 'Apurar agora' }}</button>
+    }
+  </of-cabecalho>
+
+  @if (!det()) {
+    <div class="ins-painel">
+      <of-abas rotulo="Situação das insígnias" [abas]="abas()" [(ativa)]="filtro" />
+      <div class="ins-ferramentas">
+        <label class="ins-busca"><of-icone nome="lupa" /><input type="search" placeholder="Buscar insígnia, regra ou por quê" aria-label="Buscar insígnias" [value]="busca()" (input)="busca.set($any($event.target).value)" /></label>
+        <label class="campo ins-area">
+          <span class="sr-only">Área</span>
+          <select (change)="categoria.set($any($event.target).value)">
+            <option value="todas" [selected]="categoria() === 'todas'">Todas as áreas</option>
+            @for (a of areas; track a.id) { <option [value]="a.id" [selected]="categoria() === a.id">{{ a.nome }}</option> }
+          </select>
+        </label>
+      </div>
+      @if (carregando()) {
+        <of-carregando [lista]="true" />
+      } @else if (!linhas().length) {
+        <div class="ins-vazio"><of-icone nome="caixa" /><h4>Nenhuma insígnia encontrada</h4><span>Ajuste a busca, a área ou a situação.</span></div>
+      } @else {
+        <div class="ins-tabela-rolagem">
+          <table class="ins-tabela">
+            <thead><tr><th>Insígnia</th><th class="ins-col-sit">Situação</th><th class="ins-col-pessoas">Quem tem</th><th class="ins-col-acoes"><span class="sr-only">Ações</span></th></tr></thead>
+            @for (g of grupos(); track g.categoria) {
+              <tbody>
+                <tr class="ins-grupo"><td colspan="4"><b>{{ categorias[g.categoria] }}</b> <span class="ins-muted">· {{ g.itens.length === 1 ? '1 insígnia' : g.itens.length + ' insígnias' }}</span></td></tr>
+                @for (i of g.itens; track i.insignia.chave) {
+                  @let sit = situacao(i);
+                  <tr class="ins-linha" tabindex="0" role="button" [attr.aria-label]="'Abrir ' + i.insignia.nome" (click)="abrir(i)" (keydown.enter)="abrir(i)">
+                    <td>
+                      <span class="ins-nome">
+                        <of-medalha-plana [raridade]="i.insignia.raridade" [icone]="i.insignia.icone" [texto]="i.insignia.texto" [tamanho]="36" [apagada]="i.insignia.situacao === 'planejada' || !i.ligada" />
+                        <span class="ins-nome-txt">
+                          <span class="ins-nome-l1"><b>{{ i.insignia.nome }}</b><span class="ins-raro ins-raro-{{ i.insignia.raridade }}">{{ raridades[i.insignia.raridade] }}</span></span>
+                          <span class="ins-muted ins-elipse" [attr.data-dica]="i.insignia.regra">{{ i.insignia.regra }}</span>
+                        </span>
+                      </span>
+                    </td>
+                    <td><span class="selo {{ sit.classe }}">{{ sit.texto }}</span></td>
+                    <td>
+                      @if (!i.pessoas) { <span class="ins-muted">Ninguém ainda</span> }
+                      @else { <span class="ins-quem"><span><b class="num">{{ i.pessoas }}</b> {{ i.pessoas === 1 ? 'pessoa' : 'pessoas' }}</span><small>última em {{ i.ultima | date: 'dd/MM/yyyy' }}</small></span> }
+                    </td>
+                    <td (click)="$event.stopPropagation()">
+                      <div class="ins-acoes">
+                        <button class="ins-ico" type="button" data-dica="Ver em 3D" [attr.aria-label]="'Ver ' + i.insignia.nome + ' em 3D'" (click)="tela.set(previaDe(i.insignia, null))"><of-icone nome="olho" /></button>
+                        @if (podeAdministrar() && i.insignia.situacao === 'apurada') {
+                          <button class="ins-ico" type="button" [attr.data-dica]="i.ligada ? 'Inativar' : 'Ativar'" [attr.aria-label]="(i.ligada ? 'Inativar ' : 'Ativar ') + i.insignia.nome" (click)="ligar(i)"><of-icone [nome]="i.ligada ? 'menos' : 'check'" /></button>
+                        }
+                        @if (podeAdministrar() && i.insignia.origem === 'M') {
+                          <button class="ins-ico" type="button" data-dica="Conceder" [attr.aria-label]="'Conceder ' + i.insignia.nome" (click)="abrir(i, true)"><of-icone nome="mais" /></button>
+                        }
+                        <button class="ins-ico" type="button" data-dica="Abrir" [attr.aria-label]="'Abrir ' + i.insignia.nome" (click)="abrir(i)"><of-icone nome="direita" /></button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            }
+          </table>
+        </div>
+      }
+    </div>
+  } @else {
+    @let d = det()!;
+    @let ins = d.insignia;
+    @let sit = situacao(d);
+    <div class="ins-det">
+      <div class="ins-det-cab">
+        <button class="btn" type="button" (click)="det.set(null)"><of-icone nome="esquerda" />Voltar</button>
+        <div class="ins-det-titulo"><h2>{{ ins.nome }}</h2><span class="ins-raro ins-raro-{{ ins.raridade }}">{{ raridades[ins.raridade] }} · {{ categorias[ins.categoria] }}</span></div>
+        <span class="selo {{ sit.classe }}">{{ sit.texto }}</span>
+        @if (podeAdministrar() && ins.situacao === 'apurada') {
+          <button class="btn" type="button" [disabled]="salvando()" (click)="ligar(d)"><of-icone [nome]="d.ligada ? 'menos' : 'check'" />{{ d.ligada ? 'Inativar' : 'Ativar' }}</button>
+        }
+      </div>
+      <div class="ins-det-corpo">
+        <aside class="ins-vitrine">
+          <div class="ins-palco"><of-medalha-3d [m]="previaDet()!" /></div>
+          <span class="ins-dica"><of-icone nome="restaurar" />arraste para girar · dois cliques mostram o verso</span>
+          @if (ins.niveis) {
+            <div class="ins-vitrine-niveis" role="group" aria-label="Nível da prévia">
+              @for (k of indices(ins.niveis.length); track k) {
+                <button type="button" class="ins-chip ins-chip-{{ metais[k] }}" [class.ins-on]="nivelPrevia() === metais[k]" [attr.aria-pressed]="nivelPrevia() === metais[k]" (click)="nivelPrevia.set(metais[k])">{{ capital(metais[k]) }}</button>
+              }
+            </div>
+          }
+          <button class="btn ins-cheia" type="button" (click)="tela.set(previaDet())"><of-icone nome="olho" />Tela cheia</button>
+        </aside>
+        <div class="ins-det-info">
+          <div class="ins-numeros">
+            <div><span>Quem tem</span><strong class="num">{{ d.pessoas }}</strong><small>{{ d.pessoas === 1 ? 'pessoa' : 'pessoas' }}</small></div>
+            <div><span>Última conquista</span><strong class="num">{{ d.ultima ? (d.ultima | date: 'dd/MM/yyyy') : '—' }}</strong><small>{{ ins.origem === 'M' ? 'concedida à mão' : 'pela apuração diária' }}</small></div>
+          </div>
+          <div class="ins-bloco"><h3><of-icone nome="info" />Por quê</h3><p>{{ ins.porque }}</p></div>
+          <div class="ins-bloco">
+            <h3><of-icone nome="lista" />Como ganhar</h3>
+            <ol>@for (p of ins.passos; track $index) { <li>{{ p }}</li> }</ol>
+            @if (ins.link) { <a class="btn ins-link" [routerLink]="ins.link"><of-icone nome="seta" />Abrir a tela</a> }
+          </div>
+          <div class="ins-bloco ins-bloco-meia">
+            <h3><of-icone nome="check" />Regra</h3>
+            <p>{{ ins.regra }}</p>
+            @if (ins.niveis) {
+              <div class="ins-niveis">
+                @for (k of indices(ins.niveis.length); track k) { <span class="ins-nivel ins-nivel-{{ metais[k] }}"><b>{{ capital(metais[k]) }}</b>a partir de {{ numero(ins.niveis[k]) }}{{ ins.unidade ? ' ' + ins.unidade : '' }}</span> }
+              </div>
+            }
+            @if (ins.falta) { <p class="ins-falta"><of-icone nome="relogio" />{{ ins.falta }}</p> }
+          </div>
+        </div>
+      </div>
+
+      <div class="ins-donos">
+        <div class="ins-donos-cab">
+          <h3>Quem possui</h3>
+          @if (donos()?.length) {
+            <label class="ins-busca"><of-icone nome="lupa" /><input type="search" placeholder="Buscar entre quem possui" aria-label="Buscar entre quem possui" [value]="buscaDono()" (input)="buscaDono.set($any($event.target).value); paginaDono.set(0)" /></label>
+          }
+          @if (podeAdministrar() && ins.origem === 'M') {
+            <button class="btn btn-primario" type="button" (click)="concedendo.set(!concedendo()); erro.set(null)"><of-icone nome="mais" />Conceder</button>
+          }
+        </div>
+        @if (concedendo()) {
+          <div class="ins-conceder">
+            <div class="ins-campo">
+              <label for="ins-pessoa">Pessoa</label>
+              @if (!escolhido()) {
+                <label class="ins-busca"><of-icone nome="lupa" /><input id="ins-pessoa" type="search" placeholder="Nome ou login (mínimo 2 letras)" autocomplete="off" (input)="buscarPessoa($any($event.target).value)" /></label>
+                @if (achados().length) {
+                  <div class="ins-achados" role="listbox">
+                    @for (u of achados(); track u.id) { <button type="button" role="option" (click)="escolhido.set(u); achados.set([])"><span>{{ u.nome }}</span><small>{{ u.login }}</small></button> }
+                  </div>
+                }
+              } @else {
+                <div class="ins-escolhido"><span>{{ escolhido()!.nome }} <small>{{ escolhido()!.login }}</small></span><button type="button" class="ins-ico" aria-label="Trocar pessoa" (click)="escolhido.set(null)"><of-icone nome="x" /></button></div>
+              }
+            </div>
+            <div class="ins-campo">
+              <label for="ins-motivo">Motivo</label>
+              <textarea id="ins-motivo" rows="2" placeholder="Por que esta pessoa recebe a insígnia (fica gravado)" [value]="motivo()" (input)="motivo.set($any($event.target).value)"></textarea>
+            </div>
+            @if (erro()) { <p class="ins-erro">{{ erro() }}</p> }
+            <div class="ins-conceder-acoes">
+              <button class="btn" type="button" (click)="concedendo.set(false); erro.set(null)">Cancelar</button>
+              <button class="btn btn-primario" type="button" [disabled]="!escolhido() || salvando()" (click)="conceder()"><of-icone nome="check" />Conceder insígnia</button>
+            </div>
+          </div>
+        }
+        @if (donos() === null) {
+          <of-carregando />
+        } @else if (!donosFiltrados().length) {
+          <div class="ins-vazio">
+            <of-icone nome="caixa" />
+            <h4>{{ donos()!.length ? 'Ninguém com esse nome entre quem possui' : 'Ninguém tem esta insígnia ainda' }}</h4>
+            <span>{{ donos()!.length ? 'Ajuste a busca.' : ins.situacao === 'planejada' ? 'Ela ainda não é apurada; veja o que falta ao lado da regra.' : ins.origem === 'M' ? 'Use Conceder para dar a primeira.' : 'Rode Apurar agora ou aguarde a apuração das 5h.' }}</span>
+          </div>
+        } @else {
+          <div class="ins-tabela-rolagem">
+            <table class="ins-tabela">
+              <thead><tr><th>Pessoa</th><th>Nível</th><th>Período</th><th>Desde</th><th>Origem</th><th>Motivo</th><th><span class="sr-only">Ações</span></th></tr></thead>
+              <tbody>
+                @for (o of paginaDonos(); track o.id) {
+                  <tr>
+                    <td><span class="ins-pessoa">@if (o.foto) { <img class="ins-pessoa-av" [src]="o.foto" alt="" /> } @else { <span class="ins-pessoa-av">{{ iniciais(o.nomeUsuario) }}</span> }<b class="ins-elipse">{{ o.nomeUsuario }}</b></span></td>
+                    <td>@if (o.nivel) { <span class="ins-chip ins-chip-{{ o.nivel }} ins-on">{{ capital(o.nivel) }}</span> } @else { <span class="ins-muted">—</span> }</td>
+                    <td>{{ o.periodo ?? '—' }}</td>
+                    <td class="num">{{ o.concedidaEm | date: 'dd/MM/yyyy' }}</td>
+                    <td><span class="ins-elipse">{{ o.origem === 'M' ? 'À mão' + (o.concedidaPor ? ' · ' + o.concedidaPor : '') : 'Regra' }}</span></td>
+                    <td><span class="ins-muted ins-elipse" [attr.data-dica]="o.motivo">{{ o.motivo ?? '—' }}</span></td>
+                    <td>@if (podeAdministrar() && o.origem === 'M') { <button class="ins-ico" type="button" data-dica="Revogar" [attr.aria-label]="'Revogar de ' + o.nomeUsuario" (click)="revogar(o)"><of-icone nome="lixo" /></button> }</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="ins-pager">
+            <span class="ins-muted num">{{ paginaDono() * 10 + 1 }}–{{ fimPagina() }} de {{ donosFiltrados().length }}</span>
+            <span class="ins-espaco"></span>
+            <button type="button" class="ins-ico" aria-label="Página anterior" [disabled]="paginaDono() === 0" (click)="paginaDono.set(paginaDono() - 1)"><of-icone nome="esquerda" /></button>
+            <button type="button" class="ins-ico" aria-label="Próxima página" [disabled]="fimPagina() >= donosFiltrados().length" (click)="paginaDono.set(paginaDono() + 1)"><of-icone nome="direita" /></button>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</section>
+
+@if (tela(); as m) { <of-previa-medalha [m]="m" (fechado)="tela.set(null)" /> }

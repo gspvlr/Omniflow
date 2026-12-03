@@ -132,6 +132,7 @@ public class AuthRepository(NpgsqlDataSource dataSource, CacheSessoes sessoes) :
         var carimbo = await conexao.ExecuteScalarAsync<Guid>(
             "UPDATE ger_usuario SET senha_hash = @senhaHash, trocar_senha = FALSE, carimbo = gen_random_uuid() WHERE id = @idUsuario RETURNING carimbo",
             new { idUsuario, senhaHash });
+        await conexao.ExecuteAsync("INSERT INTO ger_usuario_evento (id_usuario, tipo) VALUES (@idUsuario, 'SENHA') ON CONFLICT DO NOTHING", new { idUsuario });
         sessoes.Esquecer(idUsuario);
         return carimbo;
     }

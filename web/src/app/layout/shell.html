@@ -7,7 +7,7 @@
       <button type="button" class="shl-marca-btn" [attr.aria-pressed]="!ehMovel() ? fixo() : null"
         [attr.aria-label]="rotuloLogo()"
         [attr.data-dica]="dicaLogo()" (click)="alternarLogo()">
-        <of-marca [altura]="26" [soSimbolo]="compacto()" />
+        <of-marca [altura]="compacto() ? 26 : 38" [soSimbolo]="compacto()" />
       </button>
     </div>
     <div class="shl-ferramentas">
@@ -91,11 +91,16 @@
                   @if (ondeTrabalha()) { <small>{{ ondeTrabalha() }}</small> }
                 </div>
               </div>
-              @if (insignias.conquistadas().length) {
-                <button type="button" class="shl-medalhas" aria-label="Ver minhas conquistas" (click)="abrirConquistas()">
-                  @for (m of medalhasMenu(); track m.chave) { <of-medalha [insignia]="m" [tamanho]="30" [mostrarNivel]="false" [attr.data-dica]="m.nome" /> }
-                  @if (insignias.conquistadas().length > 4) { <span class="shl-medalhas-mais num">+{{ insignias.conquistadas().length - 4 }}</span> }
-                </button>
+              @if (insignias.destaques().length) {
+                @let todas = insignias.destaques();
+                <div class="shl-faixa" [class.shl-faixa-aberta]="faixaAberta()">
+                  @for (m of faixaAberta() ? todas : todas.slice(0, medalhasNoMenu); track m.id) {
+                    <button type="button" class="shl-md" [attr.data-dica]="m.nome + ' · ' + m.linha" [attr.aria-label]="'Ver a medalha ' + m.nome" (click)="previa.set(m)"><of-medalha [m]="m" [tamanho]="34" /></button>
+                  }
+                  @if (todas.length > medalhasNoMenu) {
+                    <button type="button" class="shl-faixa-mais num" [attr.aria-expanded]="faixaAberta()" [attr.data-dica]="faixaAberta() ? 'Mostrar menos' : 'Mostrar todas em destaque'" (click)="faixaAberta.set(!faixaAberta())">{{ faixaAberta() ? '−' : '+' + (todas.length - medalhasNoMenu) }}</button>
+                  }
+                </div>
               }
               <dl class="shl-dados">
                 <div><dt aria-label="E-mail"><of-icone nome="email" /></dt><dd>{{ usuario.email }}</dd></div>
@@ -103,17 +108,13 @@
                   <dd>{{ p?.celular ? telefone(p?.celular) : p?.telefone ? telefone(p?.telefone) : 'Sem telefone cadastrado' }}</dd></div>
               </dl>
               <button type="button" role="menuitem" class="shl-opcao" (click)="abrirConfig('conta')"><of-icone nome="usuario" /> Meu perfil</button>
-              <button type="button" role="menuitem" class="shl-opcao" (click)="abrirConquistas()"><of-icone nome="estrela" /> Minhas conquistas</button>
+              <button type="button" role="menuitem" class="shl-opcao" (click)="abrirConquistas()"><of-icone nome="trofeu" /> Minhas conquistas</button>
               <button type="button" role="menuitem" class="shl-opcao" (click)="abrirConfig('geral')"><of-icone nome="engrenagem" /> Configurações</button>
               <button type="button" role="menuitem" class="shl-opcao shl-sair" (click)="auth.sair()"><of-icone nome="sair" /> Sair</button>
             </div>
           }
         </span>
       }
-      <button type="button" class="btn btn-icone shl-tema" [attr.aria-label]="tema.tema() === 'claro' ? 'Usar tema escuro' : 'Usar tema claro'"
-        [attr.data-dica]="tema.tema() === 'claro' ? 'Tema escuro' : 'Tema claro'" (click)="tema.alternar()">
-        <of-icone [nome]="tema.tema() === 'claro' ? 'lua' : 'sol'" />
-      </button>
     </footer>
   </aside>
   </div>
@@ -121,10 +122,26 @@
 
   <div class="shl-principal">
     <header class="shl-topo">
-      <button type="button" class="btn btn-icone shl-abrir" aria-label="Abrir menu" (click)="menuAberto.set(true)">
+      <button type="button" class="tpo-alternar" [attr.aria-label]="rotuloLogo()" [attr.data-dica]="dicaLogo()" (click)="alternarLogo()">
+        <of-icone nome="alternar-menu" />
+      </button>
+      <button type="button" class="tpo-alternar shl-abrir" aria-label="Abrir menu" (click)="menuAberto.set(true)">
         <of-icone nome="menu" />
       </button>
-      <of-marca [altura]="22" />
+      <of-trilha-topo />
+      <span class="tpo-espaco"></span>
+      <div class="tpo-barra">
+        <button type="button" class="tpo-bt" aria-label="Buscar tela (Ctrl + K)" data-dica="Buscar tela&#10;Ctrl + K" (click)="abrirBusca()"><of-icone nome="lupa" /></button>
+        <i aria-hidden="true"></i>
+        <of-checkin (previa)="previa.set($event)" />
+        <i aria-hidden="true"></i>
+        <button type="button" class="tpo-bt" [attr.aria-label]="tema.tema() === 'claro' ? 'Usar tema escuro' : 'Usar tema claro'"
+          [attr.data-dica]="tema.tema() === 'claro' ? 'Ativar modo escuro' : 'Ativar modo claro'" (click)="alternarTema()">
+          <of-icone [nome]="tema.tema() === 'claro' ? 'lua' : 'sol'" />
+        </button>
+        <i aria-hidden="true"></i>
+        <of-notificacoes />
+      </div>
     </header>
     <main class="shl-conteudo">
       <router-outlet />
@@ -165,22 +182,9 @@
   </of-dialogo>
 }
 
-@if (mostrandoNovas() && insignias.novas()[indiceNova()]; as n) {
-  <of-dialogo titulo="Nova insígnia" [aberto]="true" (fechado)="fecharNovas()">
-    <div class="shl-nova">
-      @for (x of [n]; track x.chave) {
-        <div class="shl-nova-vitrine"><of-medalha [insignia]="x" [tamanho]="140" /></div>
-      }
-      <span class="shl-nova-selo">Parabéns!</span>
-      <p class="shl-nova-txt">Você conquistou a insígnia <b>{{ n.nome }}</b></p>
-      <small class="shl-nova-meta">{{ raridades[n.raridade] }}@if (n.nivel > 0) { · {{ niveisInsignia[n.nivel] }} }</small>
-      @if (n.porque) { <p class="shl-nova-porque">{{ n.porque }}</p> }
-    </div>
-    <div rodape class="shl-nova-rodape">
-      <button type="button" class="btn btn-fantasma" (click)="fecharNovas(); abrirConquistas()">Ver conquistas</button>
-      <button type="button" class="btn btn-primario" (click)="proximaNova()">
-        @if (indiceNova() < insignias.novas().length - 1) { Próxima ({{ indiceNova() + 1 }} de {{ insignias.novas().length }}) <of-icone nome="direita" /> } @else { <of-icone nome="check" /> Fechar }
-      </button>
-    </div>
-  </of-dialogo>
+@if (novasParaMostrar().length) {
+  <of-insignia-nova [novas]="novasParaMostrar()" [quem]="auth.usuario()?.nome ?? null" (fechado)="novasParaMostrar.set([])" />
+}
+@if (previa(); as m) {
+  <of-previa-medalha [m]="m" [quem]="auth.usuario()?.nome ?? null" (fechado)="previa.set(null)" />
 }

@@ -255,3 +255,6 @@ td, th { font-variant-numeric: tabular-nums; }
 :root[data-fonte='roboto'] { --fonte: 'Roboto', system-ui, sans-serif; }
 :root.sem-animacao { --atraso: 0ms; --dur-micro: 0s; --dur-pop: 0s; --dur-transicao: 0s; --dur-painel: 0s; --t-1: 0s; --t-2: 0s; --t-3: 0s; }
 :root.sem-animacao *, :root.sem-animacao *::before, :root.sem-animacao *::after, :root.sem-animacao *::backdrop { animation-duration: 0s !important; animation-delay: 0s !important; transition-duration: 0s !important; transition-delay: 0s !important; }
+
+.tpo-bt { position: relative; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--tinta-2); font-size: 17px; cursor: pointer; transition: background var(--t-2) var(--curva), color var(--t-2) var(--curva); }
+.tpo-bt:hover, .tpo-bt[aria-expanded="true"] { background: var(--hover); color: var(--tinta); }
