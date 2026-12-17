@@ -20,10 +20,12 @@ public class AlcadasRepository(NpgsqlDataSource dataSource) : IAlcadasRepository
           JOIN ger_filial f ON f.id = a.id_filial
         """;
 
-    public async Task<IEnumerable<AlcadaDto>> ListarAsync()
+    public async Task<IEnumerable<AlcadaDto>> ListarAsync(long[] filiais)
     {
         await using var conexao = await dataSource.OpenConnectionAsync();
-        return await conexao.QueryAsync<AlcadaDto>($"{SqlSelect} ORDER BY d.nome, f.nome, a.valor_alcada, u.nome");
+        return await conexao.QueryAsync<AlcadaDto>(
+            $"{SqlSelect} WHERE a.id_filial = ANY(@filiais) ORDER BY d.nome, f.nome, a.valor_alcada, u.nome",
+            new { filiais });
     }
 
     public async Task<AlcadaDto?> ObterAsync(long id)

@@ -35,9 +35,11 @@ public class LoginCommandHandler(IAuthRepository repository) : IRequestHandler<L
             return null;
         }
 
-        if (await repository.BloqueadoAteAsync(usuario.Id, request.Ip) is { } ate)
-            throw new RegraNegocioException(
-                $"Muitas tentativas com senha errada. Tente de novo em {Math.Max(1, (int)Math.Ceiling((ate - DateTime.UtcNow).TotalMinutes))} min ou use \"Esqueci minha senha\".");
+        if (await repository.BloqueadoAteAsync(usuario.Id, request.Ip) is not null)
+        {
+            SenhaHasher.Verificar(request.Senha, HashFicticio);
+            return null;
+        }
 
         if (!SenhaHasher.Verificar(request.Senha, usuario.SenhaHash))
         {
@@ -45,7 +47,18 @@ public class LoginCommandHandler(IAuthRepository repository) : IRequestHandler<L
             return null;
         }
 
+        if (SenhaHasher.PrecisaAtualizar(usuario.SenhaHash))
+            await repository.AtualizarHashSenhaAsync(usuario.Id, SenhaHasher.Gerar(request.Senha));
+
         await repository.RegistrarAcessoAsync(usuario.Id, request.Ip);
         return new UsuarioAutenticadoDto(usuario.Id, usuario.Nome, usuario.TrocarSenha, usuario.Carimbo);
     }
+}
+
+public record SairCommand(long IdUsuario) : IRequest;
+
+public class SairCommandHandler(IAuthRepository repository) : IRequestHandler<SairCommand>
+{
+    public Task Handle(SairCommand request, CancellationToken cancellationToken) =>
+        repository.EncerrarSessaoAsync(request.IdUsuario);
 }

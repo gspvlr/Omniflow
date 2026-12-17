@@ -2,6 +2,7 @@ using System.Text;
 using System.Threading.RateLimiting;
 using Carter;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.IdentityModel.Tokens;
 using Omniflow.API.Infra;
@@ -10,8 +11,36 @@ using Omniflow.Application.Comum;
 using Omniflow.Application.Interfaces.Auth;
 using Omniflow.Application.Ordens;
 using Omniflow.Infrastructure;
+using Omniflow.Infrastructure.Data.Base;
 
 var builder = WebApplication.CreateBuilder(args);
+
+if (args.Contains("--migrar"))
+{
+    var conexao = builder.Configuration.GetConnectionString("Omniflow");
+    if (string.IsNullOrWhiteSpace(conexao))
+        throw new InvalidOperationException("Configure ConnectionStrings:Omniflow para executar --migrar.");
+
+    int? linhaBase = null;
+    string? pastaInformada = null;
+    foreach (var arg in args)
+    {
+        if (arg.StartsWith("--linha-base=", StringComparison.Ordinal))
+        {
+            if (!int.TryParse(arg["--linha-base=".Length..], out var n) || n < 0)
+                throw new InvalidOperationException($"Valor inválido em {arg}.");
+            linhaBase = n;
+        }
+        else if (arg.StartsWith("--pasta=", StringComparison.Ordinal))
+        {
+            pastaInformada = arg["--pasta=".Length..];
+        }
+    }
+
+    var aplicadas = await AplicadorMigracoes.AplicarAsync(conexao, AplicadorMigracoes.LocalizarPasta(pastaInformada), linhaBase);
+    Console.WriteLine($"Migrações concluídas: {aplicadas} aplicadas.");
+    return;
+}
 
 var chaveJwt = builder.Configuration["Jwt:Key"] ?? "";
 if (Encoding.UTF8.GetByteCount(chaveJwt) < 32)
@@ -24,8 +53,10 @@ builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<TratadorExcecoes>();
 builder.Services.AddSingleton<TokenService>();
-if (builder.Configuration.GetValue("BackgroundServices:ApuracaoInsignias", true)) builder.Services.AddHostedService<ApuracaoInsigniasJob>();
-builder.Services.AddAuthorization();
+if (builder.Configuration.GetValue("BackgroundServices:ApuracaoInsignias", builder.Environment.IsProduction()))
+    builder.Services.AddHostedService<ApuracaoInsigniasJob>();
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(o =>
     {
@@ -52,13 +83,22 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             }
         };
     });
-if (builder.Configuration.GetValue("Proxy:Confiavel", false))
+
+var redesConfiaveis = (builder.Configuration["Proxy:RedesConfiaveis"] ?? "")
+    .Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    .Select(System.Net.IPNetwork.Parse)
+    .ToArray();
+if (redesConfiaveis.Length > 0)
     builder.Services.Configure<ForwardedHeadersOptions>(o =>
     {
         o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        o.ForwardLimit = 1;
         o.KnownIPNetworks.Clear();
         o.KnownProxies.Clear();
+        foreach (var rede in redesConfiaveis)
+            o.KnownIPNetworks.Add(rede);
     });
+
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -68,6 +108,9 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("publico", contexto => RateLimitPartition.GetFixedWindowLimiter(
         contexto.Connection.RemoteIpAddress?.ToString() ?? "",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+    o.AddPolicy("anexo", contexto => RateLimitPartition.GetFixedWindowLimiter(
+        contexto.User.IdUsuarioOuNulo() ?? contexto.Connection.RemoteIpAddress?.ToString() ?? "",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = builder.Configuration.GetValue("Limites:AnexosPorHora", 30), Window = TimeSpan.FromHours(1) }));
 });
 builder.Services.AddSingleton(new ConfiguracaoApp(builder.Configuration["App:UrlFront"]!));
 builder.Services.AddSingleton(new ConfiguracaoFornecedor(
@@ -76,18 +119,18 @@ builder.Services.AddSingleton(new ConfiguracaoFornecedor(
 
 var app = builder.Build();
 
-if (app.Configuration.GetValue("Proxy:Confiavel", false))
+if (redesConfiaveis.Length > 0)
     app.UseForwardedHeaders();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 
-app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapCarter();
 
 app.Run();

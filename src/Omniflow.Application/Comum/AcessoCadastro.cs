@@ -11,6 +11,9 @@ public class AcessoCadastro(IGeralRepository geral)
             throw new AcessoNegadoException($"Você não tem acesso ao cadastro de {cadastro}.");
     }
 
+    public Task<IEnumerable<long>> FiliaisPermitidasAsync(long idUsuario, long idModulo) =>
+        geral.IdsFiliaisDoModuloAsync(idUsuario, idModulo);
+
     public async Task GarantirFiliaisAsync(long idUsuario, long idModulo, IEnumerable<long> filiais, string mensagem)
     {
         var permitidas = (await geral.IdsFiliaisDoModuloAsync(idUsuario, idModulo)).ToHashSet();

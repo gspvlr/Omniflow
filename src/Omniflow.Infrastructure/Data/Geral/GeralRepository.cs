@@ -154,4 +154,16 @@ public class GeralRepository(NpgsqlDataSource dataSource) : IGeralRepository
              WHERE id = @id
             """, new { id });
     }
+
+    public async Task<(long UsuarioHoje, long Total)> UsoAnexosAsync(long idUsuario)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        return await conexao.QuerySingleAsync<(long UsuarioHoje, long Total)>("""
+            SELECT
+                coalesce((SELECT sum(anexo_tamanho)::bigint FROM cmp_solicitacao_mensagem WHERE id_usuario = @idUsuario AND anexo_tamanho IS NOT NULL AND data_criacao >= now() - interval '24 hours'), 0)
+              + coalesce((SELECT sum(anexo_tamanho)::bigint FROM ger_chat_mensagem WHERE id_usuario = @idUsuario AND anexo_tamanho IS NOT NULL AND data_criacao >= now() - interval '24 hours'), 0) AS usuario_hoje,
+                coalesce((SELECT sum(anexo_tamanho)::bigint FROM cmp_solicitacao_mensagem WHERE anexo_tamanho IS NOT NULL), 0)
+              + coalesce((SELECT sum(anexo_tamanho)::bigint FROM ger_chat_mensagem WHERE anexo_tamanho IS NOT NULL), 0) AS total
+            """, new { idUsuario });
+    }
 }

@@ -5,7 +5,7 @@ namespace Omniflow.Application.Interfaces.Alcadas;
 
 public interface IAlcadasRepository
 {
-    Task<IEnumerable<AlcadaDto>> ListarAsync();
+    Task<IEnumerable<AlcadaDto>> ListarAsync(long[] filiais);
     Task<AlcadaDto?> ObterAsync(long id);
     Task<AlcadaReferenciasDto> ConferirReferenciasAsync(long idUsuario, long[] departamentos, long[] filiais);
     Task<bool?> SituacaoDoTrioAsync(long idUsuario, long idDepartamento, long idFilial);

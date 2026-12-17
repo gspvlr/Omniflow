@@ -10,6 +10,7 @@ namespace Omniflow.Application.Auth.Commands;
 public record TrocarSenhaCommand(string SenhaAtual, string NovaSenha) : IRequest<UsuarioAutenticadoDto>
 {
     public long IdUsuario { get; init; }
+    public string Ip { get; init; } = "";
 }
 
 public class TrocarSenhaCommandValidator : AbstractValidator<TrocarSenhaCommand>
@@ -29,8 +30,14 @@ public class TrocarSenhaCommandHandler(IAuthRepository repository) : IRequestHan
         var usuario = await repository.ObterCredencialPorIdAsync(request.IdUsuario)
             ?? throw new NaoEncontradoException("Usuário não encontrado.");
 
+        if (await repository.BloqueadoAteAsync(request.IdUsuario, request.Ip) is not null)
+            throw new RegraNegocioException("Muitas tentativas com senha incorreta. Aguarde antes de tentar novamente.");
+
         if (!SenhaHasher.Verificar(request.SenhaAtual, usuario.SenhaHash))
+        {
+            await repository.RegistrarFalhaAsync(request.IdUsuario, request.Ip, LoginCommandHandler.TentativasAntesDoBloqueio, LoginCommandHandler.Bloqueio);
             throw new RegraNegocioException("Senha atual incorreta.");
+        }
 
         var carimbo = await repository.AlterarSenhaAsync(request.IdUsuario, SenhaHasher.Gerar(request.NovaSenha));
         return new UsuarioAutenticadoDto(usuario.Id, usuario.Nome, false, carimbo);

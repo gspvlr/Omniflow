@@ -25,10 +25,16 @@ public class UsuariosRepository(NpgsqlDataSource dataSource, CacheSessoes sessoe
           LEFT JOIN ger_usuario s ON s.id = u.id_supervisor
         """;
 
-    public async Task<IEnumerable<UsuarioResumoDto>> ListarAsync()
+    public async Task<IEnumerable<UsuarioResumoDto>> ListarAsync(long idEditor, long[] filiais)
     {
         await using var conexao = await dataSource.OpenConnectionAsync();
-        return await conexao.QueryAsync<UsuarioResumoDto>($"{SqlSelect} ORDER BY u.nome");
+        return await conexao.QueryAsync<UsuarioResumoDto>($"""
+            {SqlSelect}
+             WHERE u.id = @idEditor
+                OR EXISTS (SELECT 1 FROM ger_usuario_modulo um WHERE um.id_usuario = u.id AND um.id_filial = ANY(@filiais))
+                OR (NOT EXISTS (SELECT 1 FROM ger_usuario_modulo um WHERE um.id_usuario = u.id) AND u.id_filial = ANY(@filiais))
+             ORDER BY u.nome
+            """, new { idEditor, filiais });
     }
 
     public async Task<UsuarioDto?> ObterAsync(long id)
@@ -94,7 +100,7 @@ public class UsuariosRepository(NpgsqlDataSource dataSource, CacheSessoes sessoe
         return id;
     }
 
-    public async Task<bool> EditarAsync(long id, UsuarioDadosInput dados, long idUsuarioLogado)
+    public async Task<bool> EditarAsync(long id, UsuarioDadosInput dados, long idUsuarioLogado, bool girarCarimbo = false)
     {
         await using var conexao = await dataSource.OpenConnectionAsync();
         await using var transacao = await conexao.BeginTransactionAsync();
@@ -102,22 +108,30 @@ public class UsuariosRepository(NpgsqlDataSource dataSource, CacheSessoes sessoe
         var parametros = Parametros(dados);
         parametros.Add("id", id);
 
-        var alteradas = await conexao.ExecuteAsync("""
+        var sqlCarimbo = girarCarimbo ? ", carimbo = gen_random_uuid()" : "";
+        var alteradas = await conexao.ExecuteAsync($"""
             UPDATE ger_usuario
                SET nome = @Nome, cpf = @Cpf, email = @Email, login = @Login, matricula = @Matricula, telefone = @Telefone,
                    celular = @Celular, cargo = @Cargo, data_admissao = @DataAdmissao, id_departamento = @IdDepartamento,
                    id_filial = @IdFilial, id_gestor = @IdGestor, id_supervisor = @IdSupervisor, e_gestor = @EGestor,
-                   data_alteracao = now()
+                   data_alteracao = now(){sqlCarimbo}
              WHERE id = @id
             """, parametros, transacao);
 
         if (alteradas == 0)
             return false;
 
+        if (girarCarimbo)
+            await conexao.ExecuteAsync(
+                "UPDATE ger_usuario_token SET expira_em = now() WHERE id_usuario = @id AND usado_em IS NULL AND expira_em > now()",
+                new { id }, transacao);
+
         await conexao.ExecuteAsync("DELETE FROM ger_usuario_modulo WHERE id_usuario = @id", new { id }, transacao);
         await SalvarPermissoesAsync(conexao, transacao, id, dados.Permissoes);
-        await Auditoria.RegistrarAsync(conexao, transacao, Entidade, id, "ALTERACAO", idUsuarioLogado);
+        await Auditoria.RegistrarAsync(conexao, transacao, Entidade, id, "ALTERACAO", idUsuarioLogado, girarCarimbo ? "E-mail alterado" : null);
         await transacao.CommitAsync();
+        if (girarCarimbo)
+            sessoes.Esquecer(id);
         return true;
     }
 

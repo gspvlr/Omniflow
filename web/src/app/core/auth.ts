@@ -79,7 +79,11 @@ export class AuthService {
       .map(p => ({ id: p.idFilial, nome: p.filial }));
   }
 
-  sair(): void {
+  sair(notificarServidor = true): void {
+    const token = this.token();
+    if (notificarServidor && token) {
+      this.http.post(`${API}/auth/sair`, {}, { headers: { Authorization: `Bearer ${token}` } }).subscribe({ error: () => {} });
+    }
     this.token.set(null);
     this.usuario.set(null);
     try {
@@ -108,7 +112,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((erro: HttpErrorResponse) => {
       if (erro.status === 401 && token) {
         avisos.info('Sua sessão expirou. Entre de novo para continuar.');
-        auth.sair();
+        auth.sair(false);
       }
       return throwError(() => erro);
     })
@@ -123,7 +127,7 @@ export const autenticadoGuard: CanActivateFn = async () => {
     await auth.carregarUsuario();
     return true;
   } catch {
-    auth.sair();
+    auth.sair(false);
     return false;
   }
 };

@@ -61,8 +61,8 @@ public class ObterPermissoesUsuarioQueryHandler(AcessoUsuarios acesso, IPermisso
     public async Task<PermissoesUsuarioDto> Handle(ObterPermissoesUsuarioQuery request, CancellationToken cancellationToken)
     {
         await acesso.GarantirAsync(request.IdUsuario);
-        if (await usuarios.ObterAsync(request.Id) is null)
-            throw new NaoEncontradoException("Usuário não encontrado.");
+        var alvo = await usuarios.ObterAsync(request.Id) ?? throw new NaoEncontradoException("Usuário não encontrado.");
+        await acesso.GarantirPodeVerAsync(request.IdUsuario, alvo);
         return await repository.ObterAsync(request.Id);
     }
 }

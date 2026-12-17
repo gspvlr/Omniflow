@@ -120,6 +120,7 @@ public class ConversaTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NotFound, (await carla.GetAsync($"/solicitacoes/{id}/conversa/{idMensagem}/anexo")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await carla.PostAsync($"/solicitacoes/{id}/conversa/anexo", Anexo("a.pdf", conteudo))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await ana.PostAsync($"/solicitacoes/{id}/conversa/anexo", Anexo("pagina.html", conteudo, "veja"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await ana.PostAsync($"/solicitacoes/{id}/conversa/anexo", Anexo("disfarcado.pdf", "<html><script>alert(1)</script></html>"u8.ToArray()))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await ana.PostAsync($"/solicitacoes/{id}/conversa/anexo", Anexo("vazio.pdf", []))).StatusCode);
     }
 

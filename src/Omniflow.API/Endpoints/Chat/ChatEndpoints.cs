@@ -6,6 +6,7 @@ using Omniflow.API.Infra;
 using Omniflow.Application.Chat;
 using Omniflow.Application.Dtos.Chat;
 using Omniflow.Application.Dtos.Solicitacoes;
+using Omniflow.Application.Solicitacoes;
 
 namespace Omniflow.API.Endpoints.Chat;
 
@@ -39,6 +40,8 @@ public class ChatEndpoints : ICarterModule
 
         grupo.MapPost("/{id:long}/conversa/anexo", async (long id, IFormFile arquivo, [FromForm] string? texto, [FromForm] string? mencionados, ClaimsPrincipal usuario, ISender sender) =>
         {
+            if (arquivo.Length > AnexosConversa.TamanhoMaximo)
+                return Results.Problem(title: "Arquivo muito grande", detail: "O anexo pode ter até 20 MB.", statusCode: StatusCodes.Status400BadRequest);
             using var memoria = new MemoryStream();
             await arquivo.CopyToAsync(memoria);
             var idMensagem = await sender.Send(new EnviarChatCommand(id, texto ?? "")
@@ -49,6 +52,7 @@ public class ChatEndpoints : ICarterModule
             });
             return Results.Created($"/chat/{id}/conversa", new { id = idMensagem });
         })
+            .RequireRateLimiting("anexo")
             .DisableAntiforgery()
             .WithSummary("Envia um anexo (documento, foto ou vídeo de até 20 MB) com legenda opcional");
 

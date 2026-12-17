@@ -118,12 +118,21 @@ public class AlcadasTests(ApiFixture api)
         var gil = await api.ClienteAsync($"gil.{sufixo}");
 
         var daFilial = await CriarAsync(admin, Carla, departamento, 2, 1000);
+        Assert.Equal(HttpStatusCode.Forbidden, (await gil.GetAsync($"/alcadas/{daFilial}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await PostarAsync(gil, Carla, departamento, 2, 5000)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await LoteAsync(gil, [departamento], [Matriz, 2], 5000)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await gil.PutAsJsonAsync($"/alcadas/{daFilial}", new { valor = 5000 })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await gil.PutAsJsonAsync($"/alcadas/{daFilial}/situacao", new { ativo = false })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await gil.DeleteAsync($"/alcadas/{daFilial}")).StatusCode);
-        Assert.Equal(HttpStatusCode.Created, (await PostarAsync(gil, Carla, departamento, Matriz, 5000)).StatusCode);
+        var daMatriz = await CriarAsync(gil, Carla, departamento, Matriz, 5000);
+
+        var visiveis = (await (await gil.GetAsync("/alcadas")).JsonAsync()).EnumerateArray().Select(a => a.GetProperty("id").GetInt64()).ToList();
+        Assert.Contains(daMatriz, visiveis);
+        Assert.DoesNotContain(daFilial, visiveis);
+
+        var apoio = await (await gil.GetAsync("/alcadas/apoio")).JsonAsync();
+        var filiaisApoio = apoio.GetProperty("filiais").EnumerateArray().Select(f => f.GetProperty("id").GetInt64()).ToList();
+        Assert.Equal([Matriz], filiaisApoio);
     }
 
     [Fact]

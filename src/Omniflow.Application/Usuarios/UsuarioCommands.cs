@@ -2,8 +2,10 @@ using System.Security.Cryptography;
 using FluentValidation;
 using MediatR;
 using Omniflow.Application.Auth;
+using Omniflow.Application.Comum;
 using Omniflow.Application.Dtos.Usuarios;
 using Omniflow.Application.Exceptions;
+using Omniflow.Application.Interfaces.Geral;
 using Omniflow.Application.Interfaces.Usuarios;
 using Omniflow.Domain;
 
@@ -28,6 +30,9 @@ public class CriarUsuarioCommandHandler(AcessoUsuarios acesso, IUsuariosReposito
         var dados = RegrasUsuario.Normalizar(request.Dados);
         await acesso.GarantirPodeConcederAsync(request.IdUsuario, dados.Permissoes);
 
+        if (dados.IdGestor == request.IdUsuario || dados.IdSupervisor == request.IdUsuario)
+            throw new RegraNegocioException("Você não pode se definir como gestor ou supervisor de outro usuário. Peça a outro administrador.");
+
         if (await repository.CampoEmConflitoAsync(null, dados.Cpf, dados.Email, dados.Login) is { } campo)
             throw new RegraNegocioException($"Já existe um usuário com este {campo}.");
 
@@ -48,7 +53,8 @@ public class EditarUsuarioCommandValidator : AbstractValidator<EditarUsuarioComm
     public EditarUsuarioCommandValidator() => RuleFor(x => x.Dados).NotNull().SetValidator(new UsuarioDadosValidator());
 }
 
-public class EditarUsuarioCommandHandler(AcessoUsuarios acesso, IUsuariosRepository repository) : IRequestHandler<EditarUsuarioCommand>
+public class EditarUsuarioCommandHandler(AcessoUsuarios acesso, IUsuariosRepository repository, IEmailService email, ConfiguracaoApp app)
+    : IRequestHandler<EditarUsuarioCommand>
 {
     public async Task Handle(EditarUsuarioCommand request, CancellationToken cancellationToken)
     {
@@ -58,7 +64,12 @@ public class EditarUsuarioCommandHandler(AcessoUsuarios acesso, IUsuariosReposit
         await acesso.GarantirPodeGerenciarAsync(request.IdUsuario, alvo);
         AcessoUsuarios.GarantirSemAutoPromocao(request.IdUsuario, alvo, dados);
         if (alvo.Id != request.IdUsuario)
+        {
             await acesso.GarantirPodeConcederAsync(request.IdUsuario, dados.Permissoes);
+            if ((dados.IdGestor == request.IdUsuario && alvo.IdGestor != request.IdUsuario)
+                || (dados.IdSupervisor == request.IdUsuario && alvo.IdSupervisor != request.IdUsuario))
+                throw new RegraNegocioException("Você não pode se definir como gestor ou supervisor de outro usuário. Peça a outro administrador.");
+        }
 
         if (dados.IdGestor == request.Id || dados.IdSupervisor == request.Id)
             throw new RegraNegocioException("O usuário não pode ser gestor ou supervisor de si mesmo.");
@@ -69,8 +80,26 @@ public class EditarUsuarioCommandHandler(AcessoUsuarios acesso, IUsuariosReposit
         if (await repository.CampoEmConflitoAsync(request.Id, dados.Cpf, dados.Email, dados.Login) is { } campo)
             throw new RegraNegocioException($"Já existe um usuário com este {campo}.");
 
-        if (!await repository.EditarAsync(request.Id, dados, request.IdUsuario))
+        var trocouEmail = !string.Equals(alvo.Email, dados.Email, StringComparison.OrdinalIgnoreCase);
+        if (!await repository.EditarAsync(request.Id, dados, request.IdUsuario, trocouEmail))
             throw new NaoEncontradoException("Usuário não encontrado.");
+
+        if (trocouEmail)
+        {
+            var html = ModeloEmail.Montar(
+                $"Olá, {alvo.Nome.Split(' ')[0]}.",
+                "O e-mail cadastrado na sua conta do Omniflow foi alterado e suas sessões abertas foram encerradas.",
+                "Acessar Omniflow",
+                app.UrlFront.TrimEnd('/'),
+                "Se você não solicitou esta alteração, avise imediatamente um administrador.");
+            try
+            {
+                await email.EnviarAsync(alvo.Email, "Seu e-mail foi alterado · Omniflow", html);
+            }
+            catch (Exception)
+            {
+            }
+        }
     }
 }
 

@@ -137,6 +137,19 @@ public class AuthRepository(NpgsqlDataSource dataSource, CacheSessoes sessoes) :
         return carimbo;
     }
 
+    public async Task AtualizarHashSenhaAsync(long idUsuario, string senhaHash)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        await conexao.ExecuteAsync("UPDATE ger_usuario SET senha_hash = @senhaHash WHERE id = @idUsuario", new { idUsuario, senhaHash });
+    }
+
+    public async Task EncerrarSessaoAsync(long idUsuario)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync();
+        await conexao.ExecuteAsync("UPDATE ger_usuario SET carimbo = gen_random_uuid() WHERE id = @idUsuario", new { idUsuario });
+        sessoes.Esquecer(idUsuario);
+    }
+
     public async Task<UsuarioLogadoDto?> ObterUsuarioLogadoAsync(long idUsuario)
     {
         await using var conexao = await dataSource.OpenConnectionAsync();

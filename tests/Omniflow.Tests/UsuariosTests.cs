@@ -184,7 +184,7 @@ public partial class UsuariosTests(ApiFixture api)
         for (var i = 0; i < 5; i++)
             Assert.Equal(HttpStatusCode.Unauthorized, (await publico.PostAsJsonAsync("/auth/login", new { login, senha = "Errada2026x" })).StatusCode);
 
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await publico.PostAsJsonAsync("/auth/login", new { login, senha = SenhaNova })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await publico.PostAsJsonAsync("/auth/login", new { login, senha = SenhaNova })).StatusCode);
 
         await publico.PostAsJsonAsync("/auth/esqueci-senha", new { identificacao = login });
         Assert.Equal(HttpStatusCode.NoContent, (await publico.PostAsJsonAsync("/auth/definir-senha", new { token = TokenDoUltimoEmail(email), novaSenha = SenhaNova + "!" })).StatusCode);
@@ -221,5 +221,113 @@ public partial class UsuariosTests(ApiFixture api)
 
         Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync($"/usuarios/{id}/situacao", new { ativo = false })).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await renovada.GetAsync("/auth/eu")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Escopo_de_filial_mascara_cpf_protege_alvo_sem_acesso_e_bloqueia_auto_gestor()
+    {
+        var admin = await api.ClienteAsync("admin");
+        var sufixo1 = Guid.NewGuid().ToString("N")[..8];
+        var sufixo2 = Guid.NewGuid().ToString("N")[..8];
+
+        var semAcessoFilial2 = await admin.PostAsJsonAsync("/usuarios", new
+        {
+            nome = "Sem Acesso Filial 2",
+            cpf = NovoCpf(),
+            email = $"sem2.{sufixo2}@omniflow.local",
+            login = $"sem2.{sufixo2}",
+            idDepartamento = 3,
+            idFilial = 2,
+            eGestor = false,
+            permissoes = Array.Empty<object>()
+        });
+        Assert.Equal(HttpStatusCode.Created, semAcessoFilial2.StatusCode);
+        var idSemAcessoFilial2 = (await semAcessoFilial2.JsonAsync()).GetProperty("id").GetInt64();
+
+        var (idFilial1, loginFilial1, emailFilial1) = await CriarAsync();
+        await api.SqlAsync<int>("INSERT INTO ger_usuario_modulo (id_usuario, id_filial, id_modulo) VALUES (4, 1, 10) ON CONFLICT DO NOTHING");
+        try
+        {
+            var carla = await api.ClienteAsync("carla");
+            var lista = (await (await carla.GetAsync("/usuarios")).JsonAsync()).EnumerateArray().ToList();
+            Assert.Contains(lista, u => u.GetProperty("id").GetInt64() == idFilial1);
+            Assert.DoesNotContain(lista, u => u.GetProperty("id").GetInt64() == idSemAcessoFilial2);
+            var resumo = lista.First(u => u.GetProperty("id").GetInt64() == idFilial1);
+            Assert.Matches(@"^\*\*\*\.\d{3}\.\d{3}-\*\*$", resumo.GetProperty("cpf").GetString()!);
+
+            Assert.Equal(HttpStatusCode.Forbidden, (await carla.GetAsync($"/usuarios/{idSemAcessoFilial2}")).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await carla.PutAsJsonAsync($"/usuarios/{idSemAcessoFilial2}", Dados(NovoCpf(), sufixo1))).StatusCode);
+
+            var detalhe = await (await carla.GetAsync($"/usuarios/{idFilial1}")).JsonAsync();
+            var cpfOriginal = detalhe.GetProperty("cpf").GetString()!;
+            var sufixoOriginal = loginFilial1.Split('.')[1];
+
+            Assert.Equal(HttpStatusCode.UnprocessableEntity,
+                (await carla.PutAsJsonAsync($"/usuarios/{idFilial1}", Dados(cpfOriginal, sufixoOriginal, idGestor: 4))).StatusCode);
+
+            var publico = api.CreateClient();
+            await publico.PostAsJsonAsync("/auth/definir-senha", new { token = TokenDoUltimoEmail(emailFilial1), novaSenha = SenhaNova });
+            var tokenAlvo = (await (await publico.PostAsJsonAsync("/auth/login", new { login = loginFilial1, senha = SenhaNova })).JsonAsync()).GetProperty("token").GetString();
+            var sessaoAlvo = api.CreateClient();
+            sessaoAlvo.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", tokenAlvo);
+            Assert.Equal(HttpStatusCode.OK, (await sessaoAlvo.GetAsync("/auth/eu")).StatusCode);
+
+            var novoEmail = $"novo.{sufixo1}@omniflow.local";
+            var editarEmail = await carla.PutAsJsonAsync($"/usuarios/{idFilial1}", new
+            {
+                nome = "Fernanda Teste Silva",
+                cpf = cpfOriginal,
+                email = novoEmail,
+                login = loginFilial1,
+                idDepartamento = 3,
+                idFilial = 1,
+                idGestor = (long?)null,
+                idSupervisor = 5L,
+                eGestor = false,
+                permissoes = new[] { new { idFilial = 1, idModulo = 1 } }
+            });
+            Assert.Equal(HttpStatusCode.NoContent, editarEmail.StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await sessaoAlvo.GetAsync("/auth/eu")).StatusCode);
+            Assert.Contains(api.Emails.Enviados, e => e.Para == emailFilial1 && e.Assunto.Contains("e-mail", StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            await api.SqlAsync<int>("DELETE FROM ger_usuario_modulo WHERE id_usuario = 4 AND id_filial = 1 AND id_modulo = 10");
+        }
+    }
+
+    [Fact]
+    public async Task Sair_revoga_token_saude_vivo_responde_e_login_rehash_600k_e_trocar_senha_bloqueia()
+    {
+        var publico = api.CreateClient();
+        Assert.Equal(HttpStatusCode.OK, (await publico.GetAsync("/saude/vivo")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await publico.GetAsync("/saude")).StatusCode);
+
+        var (id, login, email) = await CriarAsync();
+        await publico.PostAsJsonAsync("/auth/definir-senha", new { token = TokenDoUltimoEmail(email), novaSenha = SenhaNova });
+        var sal = System.Security.Cryptography.RandomNumberGenerator.GetBytes(16);
+        var hash100k = $"PBKDF2-SHA256$100000${Convert.ToBase64String(sal)}${Convert.ToBase64String(System.Security.Cryptography.Rfc2898DeriveBytes.Pbkdf2(ApiFixture.Senha, sal, 100_000, System.Security.Cryptography.HashAlgorithmName.SHA256, 32))}";
+        await api.SqlAsync<int>("UPDATE ger_usuario SET senha_hash = @hash100k WHERE id = @id", new { id, hash100k });
+
+        var loginOk = await publico.PostAsJsonAsync("/auth/login", new { login, senha = ApiFixture.Senha });
+        Assert.Equal(HttpStatusCode.OK, loginOk.StatusCode);
+        var hashAtual = await api.SqlAsync<string>("SELECT senha_hash FROM ger_usuario WHERE id = @id", new { id });
+        Assert.StartsWith("PBKDF2-SHA256$600000$", hashAtual);
+
+        var token = (await loginOk.JsonAsync()).GetProperty("token").GetString();
+        var sessao = api.CreateClient();
+        sessao.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        Assert.Equal(HttpStatusCode.OK, (await sessao.GetAsync("/auth/eu")).StatusCode);
+
+        for (var i = 0; i < 5; i++)
+            Assert.Equal(HttpStatusCode.UnprocessableEntity,
+                (await sessao.PostAsJsonAsync("/auth/trocar-senha", new { senhaAtual = "Errada2026x", novaSenha = SenhaNova + "!" })).StatusCode);
+
+        var bloqueada = await sessao.PostAsJsonAsync("/auth/trocar-senha", new { senhaAtual = ApiFixture.Senha, novaSenha = SenhaNova + "!" });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, bloqueada.StatusCode);
+        Assert.Contains("Muitas tentativas", (await bloqueada.JsonAsync()).GetProperty("detail").GetString());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await sessao.PostAsync("/auth/sair", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await sessao.GetAsync("/auth/eu")).StatusCode);
     }
 }

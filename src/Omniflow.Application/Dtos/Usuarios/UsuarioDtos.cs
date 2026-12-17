@@ -8,7 +8,7 @@ public class UsuarioResumoDto
     public string Nome { get; init; } = "";
     public string Login { get; init; } = "";
     public string Email { get; init; } = "";
-    public string? Cpf { get; init; }
+    public string? Cpf { get; set; }
     public string? Cargo { get; init; }
     public long? IdDepartamento { get; init; }
     public string? Departamento { get; init; }

@@ -18,4 +18,5 @@ public interface IGeralRepository
     Task<FichaUsuarioDto?> FichaUsuarioAsync(long id);
     Task<FichaDepartamentoDto?> FichaDepartamentoAsync(long id);
     Task<FichaFilialDto?> FichaFilialAsync(long id);
+    Task<(long UsuarioHoje, long Total)> UsoAnexosAsync(long idUsuario);
 }

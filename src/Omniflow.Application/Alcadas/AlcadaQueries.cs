@@ -16,7 +16,8 @@ public class ListarAlcadasQueryHandler(AcessoCadastro acesso, IAlcadasRepository
     public async Task<IEnumerable<AlcadaDto>> Handle(ListarAlcadasQuery request, CancellationToken cancellationToken)
     {
         await acesso.GarantirAsync(request.IdUsuario, Modulos.Alcadas, "alçadas");
-        return await repository.ListarAsync();
+        var filiais = (await acesso.FiliaisPermitidasAsync(request.IdUsuario, Modulos.Alcadas)).ToArray();
+        return await repository.ListarAsync(filiais);
     }
 }
 
@@ -27,7 +28,10 @@ public class ObterAlcadaQueryHandler(AcessoCadastro acesso, IAlcadasRepository r
     public async Task<AlcadaDto> Handle(ObterAlcadaQuery request, CancellationToken cancellationToken)
     {
         await acesso.GarantirAsync(request.IdUsuario, Modulos.Alcadas, "alçadas");
-        return await repository.ObterAsync(request.Id) ?? throw new NaoEncontradoException("Alçada não encontrada.");
+        var alcada = await repository.ObterAsync(request.Id) ?? throw new NaoEncontradoException("Alçada não encontrada.");
+        await acesso.GarantirFiliaisAsync(request.IdUsuario, Modulos.Alcadas, [alcada.IdFilial],
+            "Você só pode ver alçadas das filiais em que administra alçadas.");
+        return alcada;
     }
 }
 
@@ -42,6 +46,6 @@ public class ObterApoioAlcadasQueryHandler(AcessoCadastro acesso, IAlcadasReposi
         return new ApoioAlcadasDto(
             await repository.ListarUsuariosAtivosAsync(),
             await geral.ListarDepartamentosAsync(),
-            await repository.ListarFiliaisAtivasAsync());
+            await geral.ListarFiliaisDoModuloAsync(request.IdUsuario, Modulos.Alcadas));
     }
 }

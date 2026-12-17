@@ -12,6 +12,8 @@ public interface IAuthRepository
     Task RegistrarFalhaAsync(long idUsuario, string ip, int limite, TimeSpan bloqueio);
     Task<bool> SessaoValidaAsync(long idUsuario, Guid carimbo);
     Task<Guid> AlterarSenhaAsync(long idUsuario, string senhaHash);
+    Task AtualizarHashSenhaAsync(long idUsuario, string senhaHash);
+    Task EncerrarSessaoAsync(long idUsuario);
     Task<UsuarioLogadoDto?> ObterUsuarioLogadoAsync(long idUsuario);
     Task CriarTokenSenhaAsync(long idUsuario, char finalidade, string tokenHash, DateTime expiraEm);
     Task<TokenSenhaInfo?> ObterTokenSenhaAsync(string tokenHash);

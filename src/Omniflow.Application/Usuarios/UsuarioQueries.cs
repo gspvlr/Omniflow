@@ -1,4 +1,5 @@
 using MediatR;
+using Omniflow.Application.Comum;
 using Omniflow.Application.Dtos.Usuarios;
 using Omniflow.Application.Exceptions;
 using Omniflow.Application.Interfaces.Geral;
@@ -14,7 +15,11 @@ public class ListarUsuariosQueryHandler(AcessoUsuarios acesso, IUsuariosReposito
     public async Task<IEnumerable<UsuarioResumoDto>> Handle(ListarUsuariosQuery request, CancellationToken cancellationToken)
     {
         await acesso.GarantirAsync(request.IdUsuario);
-        return await repository.ListarAsync();
+        var filiais = (await acesso.FiliaisAdministradasAsync(request.IdUsuario)).ToArray();
+        var lista = (await repository.ListarAsync(request.IdUsuario, filiais)).ToList();
+        foreach (var item in lista)
+            item.Cpf = Documentos.MascararCpf(item.Cpf);
+        return lista;
     }
 }
 
@@ -25,7 +30,9 @@ public class ObterUsuarioQueryHandler(AcessoUsuarios acesso, IUsuariosRepository
     public async Task<UsuarioDto> Handle(ObterUsuarioQuery request, CancellationToken cancellationToken)
     {
         await acesso.GarantirAsync(request.IdUsuario);
-        return await repository.ObterAsync(request.Id) ?? throw new NaoEncontradoException("Usuário não encontrado.");
+        var usuario = await repository.ObterAsync(request.Id) ?? throw new NaoEncontradoException("Usuário não encontrado.");
+        await acesso.GarantirPodeVerAsync(request.IdUsuario, usuario);
+        return usuario;
     }
 }
 

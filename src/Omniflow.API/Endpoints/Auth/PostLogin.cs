@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Carter;
 using MediatR;
 using Omniflow.API.Infra;
@@ -13,8 +14,18 @@ public class PostLogin : ICarterModule
             await sender.Send(command with { Ip = contexto.Connection.RemoteIpAddress?.ToString() ?? "" }) is { } usuario
                 ? Results.Ok(tokenService.Gerar(usuario))
                 : Results.Problem(title: "Não autorizado", detail: "Login ou senha inválidos.", statusCode: StatusCodes.Status401Unauthorized))
+            .AllowAnonymous()
             .RequireRateLimiting("login")
             .WithTags("Auth")
             .WithSummary("Autentica e devolve o token JWT");
+
+        app.MapPost("/auth/sair", async (ClaimsPrincipal usuario, ISender sender) =>
+        {
+            await sender.Send(new SairCommand(usuario.IdUsuario()));
+            return Results.NoContent();
+        })
+            .RequireAuthorization()
+            .WithTags("Auth")
+            .WithSummary("Encerra a sessão no servidor invalidando tokens anteriores");
     }
 }

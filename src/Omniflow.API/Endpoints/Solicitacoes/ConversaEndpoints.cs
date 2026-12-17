@@ -31,6 +31,8 @@ public class ConversaEndpoints : ICarterModule
 
         grupo.MapPost("/{id:long}/conversa/anexo", async (long id, IFormFile arquivo, [FromForm] string? texto, [FromForm] string? mencionados, ClaimsPrincipal usuario, ISender sender) =>
         {
+            if (arquivo.Length > AnexosConversa.TamanhoMaximo)
+                return Results.Problem(title: "Arquivo muito grande", detail: "O anexo pode ter até 20 MB.", statusCode: StatusCodes.Status400BadRequest);
             using var memoria = new MemoryStream();
             await arquivo.CopyToAsync(memoria);
             var idMensagem = await sender.Send(new EnviarMensagemCommand(id, texto ?? "")
@@ -41,6 +43,7 @@ public class ConversaEndpoints : ICarterModule
             });
             return Results.Created($"/solicitacoes/{id}/conversa", new { id = idMensagem });
         })
+            .RequireRateLimiting("anexo")
             .DisableAntiforgery()
             .WithSummary("Envia um anexo (documento, foto ou vídeo de até 20 MB) com legenda opcional");
 

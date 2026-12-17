@@ -4,6 +4,7 @@ using Omniflow.Application.Dtos.Chat;
 using Omniflow.Application.Dtos.Solicitacoes;
 using Omniflow.Application.Exceptions;
 using Omniflow.Application.Interfaces.Chat;
+using Omniflow.Application.Interfaces.Geral;
 using Omniflow.Application.Solicitacoes;
 
 namespace Omniflow.Application.Chat;
@@ -95,16 +96,22 @@ public class EnviarChatCommandValidator : AbstractValidator<EnviarChatCommand>
                 .Must(nome => AnexosConversa.TipoDe(nome) is not null).WithMessage("Esse tipo de arquivo não pode ser anexado.");
             RuleFor(x => x.Anexo!.Conteudo.Length).GreaterThan(0).WithMessage("O arquivo está vazio.")
                 .LessThanOrEqualTo(AnexosConversa.TamanhoMaximo).WithMessage("O anexo pode ter até 20 MB.");
+            RuleFor(x => x.Anexo!).Must(a => a.Conteudo.Length == 0 || AnexosConversa.ConteudoCombina(a.Nome, a.Conteudo))
+                .WithMessage("O conteúdo do arquivo não corresponde à extensão informada.");
         });
     }
 }
 
-public class EnviarChatCommandHandler(IChatRepository repository) : IRequestHandler<EnviarChatCommand, long>
+public class EnviarChatCommandHandler(IChatRepository repository, IGeralRepository geral) : IRequestHandler<EnviarChatCommand, long>
 {
     public async Task<long> Handle(EnviarChatCommand request, CancellationToken cancellationToken)
     {
         await AcessoChat.GarantirAsync(repository, request.IdChat, request.IdUsuario);
-        if (request.Anexo is not null) request.Anexo.Tipo = AnexosConversa.TipoDe(request.Anexo.Nome)!;
+        if (request.Anexo is not null)
+        {
+            await AnexosConversa.GarantirCotaAsync(geral, request.IdUsuario, request.Anexo.Conteudo.Length);
+            request.Anexo.Tipo = AnexosConversa.TipoDe(request.Anexo.Nome)!;
+        }
         return await repository.EnviarAsync(request.IdChat, request.IdUsuario, request.Texto.Trim(), request.Mencionados.Where(id => id != request.IdUsuario).Distinct().ToList(), request.Anexo);
     }
 }

@@ -1,7 +1,9 @@
+using System.Text;
 using FluentValidation;
 using MediatR;
 using Omniflow.Application.Exceptions;
 using Omniflow.Application.Dtos.Solicitacoes;
+using Omniflow.Application.Interfaces.Geral;
 using Omniflow.Application.Interfaces.Solicitacoes;
 
 namespace Omniflow.Application.Solicitacoes;
@@ -42,16 +44,22 @@ public class EnviarMensagemCommandValidator : AbstractValidator<EnviarMensagemCo
                 .Must(nome => AnexosConversa.TipoDe(nome) is not null).WithMessage("Esse tipo de arquivo não pode ser anexado.");
             RuleFor(x => x.Anexo!.Conteudo.Length).GreaterThan(0).WithMessage("O arquivo está vazio.")
                 .LessThanOrEqualTo(AnexosConversa.TamanhoMaximo).WithMessage("O anexo pode ter até 20 MB.");
+            RuleFor(x => x.Anexo!).Must(a => a.Conteudo.Length == 0 || AnexosConversa.ConteudoCombina(a.Nome, a.Conteudo))
+                .WithMessage("O conteúdo do arquivo não corresponde à extensão informada.");
         });
     }
 }
 
-public class EnviarMensagemCommandHandler(AcessoSolicitacao acesso, IConversasRepository repository) : IRequestHandler<EnviarMensagemCommand, long>
+public class EnviarMensagemCommandHandler(AcessoSolicitacao acesso, IConversasRepository repository, IGeralRepository geral) : IRequestHandler<EnviarMensagemCommand, long>
 {
     public async Task<long> Handle(EnviarMensagemCommand request, CancellationToken cancellationToken)
     {
         await acesso.ObterVisivelAsync(request.Id, request.IdUsuario);
-        if (request.Anexo is not null) request.Anexo.Tipo = AnexosConversa.TipoDe(request.Anexo.Nome)!;
+        if (request.Anexo is not null)
+        {
+            await AnexosConversa.GarantirCotaAsync(geral, request.IdUsuario, request.Anexo.Conteudo.Length);
+            request.Anexo.Tipo = AnexosConversa.TipoDe(request.Anexo.Nome)!;
+        }
         return await repository.EnviarAsync(request.Id, request.IdUsuario, request.Texto.Trim(), request.Mencionados.Where(id => id != request.IdUsuario).Distinct().ToList(), request.Anexo);
     }
 }
@@ -59,6 +67,8 @@ public class EnviarMensagemCommandHandler(AcessoSolicitacao acesso, IConversasRe
 public static class AnexosConversa
 {
     public const int TamanhoMaximo = 20 * 1024 * 1024;
+    public const long CotaDiariaUsuario = 100L * 1024 * 1024;
+    public const long CotaTotal = 2L * 1024 * 1024 * 1024;
 
     private static readonly Dictionary<string, string> Tipos = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -71,6 +81,44 @@ public static class AnexosConversa
     };
 
     public static string? TipoDe(string? nome) => Tipos.GetValueOrDefault(Path.GetExtension(nome ?? ""));
+
+    public static async Task GarantirCotaAsync(IGeralRepository geral, long idUsuario, int tamanho)
+    {
+        var (usuarioHoje, total) = await geral.UsoAnexosAsync(idUsuario);
+        if (usuarioHoje + tamanho > CotaDiariaUsuario)
+            throw new RegraNegocioException("Você atingiu o limite diário de envio de anexos.");
+        if (total + tamanho > CotaTotal)
+            throw new RegraNegocioException("Limite total de armazenamento de anexos atingido.");
+    }
+
+    public static bool ConteudoCombina(string? nome, byte[] dados)
+    {
+        var ext = Path.GetExtension(nome ?? "").ToLowerInvariant();
+        return ext switch
+        {
+            ".jpg" or ".jpeg" => ComecaCom(dados, 0xFF, 0xD8, 0xFF),
+            ".png" => ComecaCom(dados, 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A),
+            ".gif" => ComecaCom(dados, 0x47, 0x49, 0x46, 0x38),
+            ".webp" => dados.Length >= 12 && ComecaCom(dados, 0x52, 0x49, 0x46, 0x46) && dados[8] == 0x57 && dados[9] == 0x45 && dados[10] == 0x42 && dados[11] == 0x50,
+            ".pdf" => ComecaCom(dados, 0x25, 0x50, 0x44, 0x46, 0x2D),
+            ".zip" or ".docx" or ".xlsx" or ".pptx" => ComecaCom(dados, 0x50, 0x4B, 0x03, 0x04) || ComecaCom(dados, 0x50, 0x4B, 0x05, 0x06) || ComecaCom(dados, 0x50, 0x4B, 0x07, 0x08),
+            ".doc" or ".xls" or ".ppt" => ComecaCom(dados, 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1),
+            ".mp4" => dados.Length >= 8 && dados[4] == 0x66 && dados[5] == 0x74 && dados[6] == 0x79 && dados[7] == 0x70,
+            ".mov" => dados.Length >= 8 && (
+                (dados[4] == 0x66 && dados[5] == 0x74 && dados[6] == 0x79 && dados[7] == 0x70) ||
+                (dados[4] == 0x6D && dados[5] == 0x6F && dados[6] == 0x6F && dados[7] == 0x76) ||
+                (dados[4] == 0x6D && dados[5] == 0x64 && dados[6] == 0x61 && dados[7] == 0x74) ||
+                (dados[4] == 0x77 && dados[5] == 0x69 && dados[6] == 0x64 && dados[7] == 0x65) ||
+                (dados[4] == 0x66 && dados[5] == 0x72 && dados[6] == 0x65 && dados[7] == 0x65)),
+            ".webm" => ComecaCom(dados, 0x1A, 0x45, 0xDF, 0xA3),
+            ".txt" or ".csv" => !dados.Contains((byte)0),
+            ".xml" => !dados.Contains((byte)0) && Encoding.UTF8.GetString(dados, 0, Math.Min(dados.Length, 64)).TrimStart('\uFEFF', ' ', '\t', '\r', '\n').StartsWith('<'),
+            _ => false
+        };
+    }
+
+    private static bool ComecaCom(byte[] dados, params byte[] assinatura) =>
+        dados.Length >= assinatura.Length && dados.AsSpan(0, assinatura.Length).SequenceEqual(assinatura);
 }
 
 public record ObterAnexoQuery(long Id, long IdMensagem, long IdUsuario) : IRequest<AnexoDto>;

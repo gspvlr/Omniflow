@@ -3,6 +3,7 @@ export function digitos(valor: string | null | undefined): string {
 }
 
 export function formatarCpf(valor: string | null | undefined): string {
+  if (valor?.includes('*')) return valor;
   const d = digitos(valor).slice(0, 11);
   return d
     .replace(/^(\d{3})(\d)/, '$1.$2')

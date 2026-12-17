@@ -25,6 +25,12 @@ public static class Documentos
     public static bool DocumentoValido(string? valor) =>
         Digitos(valor).Length == 11 ? CpfValido(valor) : CnpjValido(valor);
 
+    public static string? MascararCpf(string? valor)
+    {
+        var cpf = Digitos(valor);
+        return cpf.Length == 11 ? $"***.{cpf[3..6]}.{cpf[6..9]}-**" : valor;
+    }
+
     public static bool TelefoneValido(string? valor) => Digitos(valor).Length is 0 or 10 or 11;
 
     private static char Verificador(string numeros)
