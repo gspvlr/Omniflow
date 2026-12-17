@@ -45,7 +45,7 @@
           <tbody>
             @for (a of paginaAtual(); track a.idUsuario) {
               <tr tabindex="0" [class.alc-inativo]="a.ativas === 0" (click)="abrir(a)" (keydown.enter)="abrir(a)">
-                <td>
+                <td class="alc-c-pessoa">
                   <span class="alc-pessoa">
                     <span class="alc-avatar">{{ iniciais(a.nome) }}</span>
                     <span class="alc-texto">
@@ -54,19 +54,19 @@
                     </span>
                   </span>
                 </td>
-                <td>
+                <td class="alc-c-cobertura">
                   <span class="alc-texto">
                     <strong class="num">{{ a.regras.length }} {{ a.regras.length === 1 ? 'alçada' : 'alçadas' }}</strong>
                     <small>{{ a.departamentos }} {{ a.departamentos === 1 ? 'departamento' : 'departamentos' }} · {{ a.filiais }} {{ a.filiais === 1 ? 'filial' : 'filiais' }}</small>
                   </span>
                 </td>
-                <td class="alc-direita">
+                <td class="alc-direita alc-c-teto">
                   <span class="alc-texto">
                     <strong class="num">{{ moeda(a.teto) }}</strong>
                     @if (a.piso !== a.teto) { <small class="num">a partir de {{ moeda(a.piso) }}</small> }
                   </span>
                 </td>
-                <td class="alc-nowrap">
+                <td class="alc-nowrap alc-c-sit">
                   @if (a.ativas === a.regras.length) { <span class="selo selo-sucesso">Todas ativas</span> }
                   @else if (a.ativas === 0) { <span class="selo selo-neutro">Todas inativas</span> }
                   @else { <span class="selo selo-atencao">{{ a.ativas }} de {{ a.regras.length }} ativas</span> }
@@ -250,10 +250,10 @@
       <ul class="alc-combos">
         @for (c of combinacoes(); track c.idDepartamento + '-' + c.idFilial) {
           <li>
-            <span class="alc-combo-nome">{{ c.departamento }}<small>{{ c.filial }}</small></span>
+            <span class="alc-combo-nome">{{ c.departamento }}<small>{{ c.filial }}@if (c.atual) { · hoje {{ moeda(c.atual.valor) }} }</small></span>
             @if (!c.atual) { <span class="alc-tag alc-tag-nova">Nova</span> }
-            @else if (substituir()) { <span class="alc-tag alc-tag-atualiza" [attr.data-dica]="'Hoje: ' + moeda(c.atual.valor)">Atualiza</span> }
-            @else { <span class="alc-tag" [attr.data-dica]="'Fica em ' + moeda(c.atual.valor)">Mantém</span> }
+            @else if (substituir()) { <span class="alc-tag alc-tag-atualiza">Atualiza</span> }
+            @else { <span class="alc-tag">Mantém</span> }
           </li>
         }
       </ul>

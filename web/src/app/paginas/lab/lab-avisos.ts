@@ -49,6 +49,7 @@ const exemplos: Aviso[] = [
     </section>
   `,
   styles: `
+    :host { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; overflow-y: auto; }
     .lab { display: flex; flex-direction: column; gap: 20px; padding: 24px; max-width: 1280px; }
     .lab-topo { display: flex; flex-direction: column; gap: 4px; }
     .lab-sub { color: var(--tinta-2); }

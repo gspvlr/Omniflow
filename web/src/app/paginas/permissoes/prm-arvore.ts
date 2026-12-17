@@ -74,6 +74,13 @@ export interface GrupoArvore {
     .pa-on::after { content: ''; width: 8px; height: 4px; margin-top: -2px; border: solid var(--primario-texto); border-width: 0 0 2px 2px; rotate: -45deg; }
     .pa-mix { border-color: var(--primario); }
     .pa-mix::after { content: ''; width: 8px; height: 2px; border-radius: 1px; background: var(--primario); }
+    @media (max-width: 600px) {
+      .pa-grupo { padding: 0 10px; gap: 8px; }
+      .pa-item { padding: 4px 8px 4px 28px; gap: 8px; min-height: 40px; }
+      .pa-item::before { left: 14px; }
+      .pa-item::after { left: 14px; width: 9px; }
+      .pa-nome small { display: block; margin: 2px 0 0; }
+    }
   `,
 })
 export class PrmArvore {

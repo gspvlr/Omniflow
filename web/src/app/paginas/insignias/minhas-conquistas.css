@@ -22,7 +22,7 @@
 .mcq-semana i.mcq-dia-escudo { border-color: var(--atencao); color: var(--atencao); }
 .mcq-semana i.mcq-dia-hoje { border-color: var(--acao); color: var(--acao); }
 .mcq-corpo { flex: 1; min-height: 0; display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 14px; }
-.mcq-mural, .mcq-colecao { min-height: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--borda); border-radius: 18px; background: var(--superficie-solida); box-shadow: var(--sombra); }
+.mcq-mural, .mcq-colecao { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--borda); border-radius: 18px; background: var(--superficie-solida); box-shadow: var(--sombra); }
 .mcq-mural h3 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 14px 16px 10px; font-size: 13.5px; }
 .mcq-mural h3 of-icone { color: var(--acao); font-size: 16px; }
 .mcq-mural-lista { position: relative; flex: 1; min-height: 0; padding: 0 12px; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 6%, #000 92%, transparent); mask-image: linear-gradient(transparent, #000 6%, #000 92%, transparent); }
@@ -37,10 +37,10 @@
 .mcq-post-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12.5px; line-height: 1.35; }
 .mcq-post-ins { color: var(--acao); }
 .mcq-post-txt small { color: var(--tinta-2); font-size: 11.5px; }
-.mcq-colecao-cab { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--borda); }
-.mcq-filtros { display: flex; align-items: center; gap: 10px; }
-.mcq-busca { flex: 1; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--campo-fundo); color: var(--tinta-2); }
-.mcq-busca input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--tinta); font: inherit; font-size: 14px; outline: none; }
+.mcq-colecao-cab { min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--borda); }
+.mcq-filtros { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.mcq-busca { flex: 1; min-width: 0; max-width: 100%; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--campo-fundo); color: var(--tinta-2); }
+.mcq-busca input { flex: 1; width: 0; min-width: 0; border: 0; background: transparent; color: var(--tinta); font: inherit; font-size: 14px; outline: none; }
 .mcq-area { width: 220px; }
 .mcq-lista { flex: 1; min-height: 0; overflow: auto; padding: 4px 16px 18px; }
 .mcq-vazio { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 48px 16px; color: var(--tinta-2); text-align: center; }
@@ -66,7 +66,7 @@
 .mcq-nv.mcq-on.mcq-nv-ouro { border-color: #e2a520; background: #e2a520; }
 .mcq-vis { color: var(--tinta-2); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .mcq-vis-p { color: var(--atencao); }
-.mcq-det { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 18px; padding: 16px 18px; overflow: auto; border: 1px solid var(--borda); border-radius: 18px; background: var(--superficie-solida); box-shadow: var(--sombra); }
+.mcq-det { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 18px; padding: 16px 18px; overflow: auto; border: 1px solid var(--borda); border-radius: 18px; background: var(--superficie-solida); box-shadow: var(--sombra); }
 .mcq-det-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .mcq-det-titulo { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .mcq-det-titulo h2 { margin: 0; font-size: 17px; }
@@ -81,7 +81,7 @@
 .mcq-vitrine.mcq-off { filter: grayscale(.85); }
 .mcq-palco { width: 100%; max-width: 280px; }
 .mcq-dica { display: flex; align-items: center; gap: 6px; font-size: 11.5px; }
-.mcq-det-info { display: flex; flex-direction: column; gap: 12px; }
+.mcq-det-info { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .ins-bloco { padding: 14px 16px; border: 1px solid var(--borda); border-radius: 12px; }
 .ins-bloco h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 13.5px; }
 .ins-bloco h3 of-icone { color: var(--acao); }
@@ -97,5 +97,32 @@
 .mcq-degrau b { font-size: 12.5px; }
 .mcq-degrau small { color: var(--tinta-2); font-size: 11px; }
 .mcq-telas { display: flex; flex-wrap: wrap; gap: 8px; }
-@media (max-width: 1000px) { .mcq-corpo, .mcq-det-corpo { grid-template-columns: 1fr; } .mcq-mural { max-height: 320px; } .mcq-area { width: 160px; } }
+@media (max-width: 1000px) {
+  .mcq { overflow-y: auto; }
+  .mcq-corpo, .mcq-det-corpo { flex: none; grid-template-columns: minmax(0, 1fr); }
+  .mcq-mural { max-height: 260px; }
+  .mcq-colecao, .mcq-lista { overflow: visible; }
+  .mcq-area { width: 160px; }
+}
+@media (hover: none) {
+  .mcq-rolo.mcq-rodando { animation: none; }
+  .mcq-post[aria-hidden="true"] { display: none; }
+  .mcq-mural-lista { overflow-y: auto; -webkit-mask-image: none; mask-image: none; }
+}
+@media (max-width: 640px) {
+  .mcq-perfil { padding: 14px; gap: 12px; }
+  .mcq-perfil-quem { flex: 1 1 100%; }
+  .mcq-perfil-foto { width: 46px; height: 46px; font-size: 16px; }
+  .mcq-perfil-id strong { font-size: 17px; }
+  .mcq-perfil-nums { gap: 14px; flex-wrap: wrap; }
+  .mcq-perfil-fogo { flex-wrap: wrap; width: 100%; justify-content: space-between; }
+  .mcq-filtros { flex-wrap: wrap; }
+  .mcq-busca { flex: 1 1 100%; }
+  .mcq-area { width: 100%; }
+  .mcq-grade { grid-template-columns: repeat(auto-fill, minmax(min(132px, 100%), 1fr)); gap: 8px; }
+  .mcq-lista { padding: 4px 10px 14px; }
+  .mcq-det { padding: 12px; }
+  .mcq-palco { max-width: 200px; }
+  .mcq-escada { grid-template-columns: 1fr; }
+}
 @media (prefers-reduced-motion: reduce) { .mcq-rolo.mcq-rodando { animation-duration: 240s !important; } }

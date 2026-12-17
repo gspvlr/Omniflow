@@ -53,7 +53,7 @@
 .prm-sub { margin: 0 0 6px 42px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; color: var(--tinta-2); font-size: 12.5px; }
 .prm-sub b { color: var(--tinta); font-weight: 600; }
 .prm-rodape .btn { flex: none; white-space: nowrap; }
-.prm-rodape { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 10px 16px; border-top: 1px solid var(--borda); }
+.prm-rodape { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 12px; min-height: 58px; padding: 10px 16px; border-top: 1px solid var(--borda); }
 .prm-resumo { color: var(--tinta-2); font-size: 13px; }
 .prm-resumo b { color: var(--tinta); }
 
@@ -82,21 +82,36 @@
 .prm-rev .prm-secao:first-child { margin-top: 0; }
 .prm-rev-it { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 40px; padding: 4px 6px; border-bottom: 1px solid var(--borda); }
 .prm-rev-it:last-child { border-bottom: 0; }
-.prm-rev-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.prm-rev-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 12px; }
 .prm-rev-card { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--borda); border-radius: 14px; }
 .prm-rev-card header { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; font-size: 14px; }
-.prm-rev-tela { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13.5px; }
+.prm-rev-tela { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin: 0; font-size: 13.5px; }
 .prm-rev-tela small { color: var(--tinta-2); font-size: 12px; }
 .prm-rev-ja { margin: 0; color: var(--tinta-2); font-size: 13px; }
-.prm-dlg-rodape { display: flex; gap: 10px; margin-left: auto; }
+.prm-dlg-rodape { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-left: auto; }
 
 @media (max-width: 1280px) {
   .prm-ws-cfg { grid-template-columns: 260px minmax(0, 1fr) 260px; }
   .prm-ws-3 { grid-template-columns: 240px 240px minmax(0, 1fr); }
 }
 @media (max-width: 900px) {
-  .prm-ws-cfg, .prm-ws-3, .prm-ws-2 { grid-template-columns: 1fr; grid-auto-rows: minmax(260px, auto); overflow-y: auto; }
+  .prm { padding-bottom: 76px; }
+  .prm-ws-cfg, .prm-ws-3, .prm-ws-2 { grid-template-columns: 1fr; grid-auto-rows: auto; overflow-y: visible; }
+  .prm-ws of-prm-lista { max-height: 260px; }
+  .prm-ws .prm-card { min-height: 280px; }
+  .prm-ws .prm-lado { min-height: 180px; max-height: 280px; }
   .prm .escopo { flex-wrap: wrap; }
+}
+@media (max-width: 640px) {
+  .prm .escopo { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .prm .escopo button { justify-content: center; padding: 0 8px; font-size: 12.5px; }
+  .prm-ferr { padding: 10px 12px 8px; gap: 8px; }
+  .prm-busca { flex: 1 1 100%; }
+  .prm-barra { position: fixed; left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); translate: none; z-index: 60; flex-wrap: wrap; justify-content: space-between; border-radius: 14px; padding: 10px 12px; gap: 8px; animation: none; }
+  .prm-pessoa { grid-template-columns: 16px 26px minmax(0, 1fr); gap: 8px; padding: 6px 8px; }
+  .prm-pessoa .selo { grid-column: 3; justify-self: start; }
+  .prm-rodape { padding: 10px 12px; }
+  .prm-rodape .btn { width: 100%; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { .prm-barra { animation: none; } }
 .prm-busca[busca] { flex: none; }

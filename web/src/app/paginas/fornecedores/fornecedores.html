@@ -52,14 +52,14 @@
           <tbody>
             @for (f of paginaAtual(); track f.id) {
               <tr tabindex="0" [class.frn-inativo]="!f.ativo" (click)="abrir(f)" (keydown.enter)="abrir(f)">
-                <td>
+                <td class="frn-c-nome">
                   <span class="frn-nome">{{ f.nomeFantasia || f.razaoSocial }}</span>
                   <span class="frn-sub">{{ f.nomeFantasia ? f.razaoSocial : '' }}{{ f.nomeFantasia && f.cidade ? ' · ' : '' }}{{ f.cidade ? f.cidade + (f.uf ? '/' + f.uf : '') : '' }}</span>
                 </td>
-                <td>
+                <td class="frn-c-cat">
                   @if (f.categoria) { <span class="frn-categoria"><of-icone nome="etiqueta" /> {{ f.categoria }}</span> } @else { <span class="frn-sub">—</span> }
                 </td>
-                <td class="codigo frn-opcional frn-nowrap">{{ formatarDocumento(f.documento) }}</td>
+                <td class="codigo frn-opcional frn-nowrap frn-c-doc">{{ formatarDocumento(f.documento) }}</td>
                 <td class="frn-opcional">
                   <span class="frn-nome">{{ f.contato || '—' }}</span>
                   <span class="frn-sub num">{{ f.telefone ? formatarTelefone(f.telefone) : f.email || '' }}</span>

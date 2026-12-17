@@ -26,6 +26,7 @@ export class Grafico {
   private readonly alvo = viewChild.required<ElementRef<HTMLDivElement>>('alvo');
   protected readonly pronto = signal(false);
   private readonly tema = signal(0);
+  private readonly estreito = signal(false);
   private grafico: ECharts | null = null;
   private montado: Montado | null = null;
   private anterior = '';
@@ -53,8 +54,12 @@ export class Grafico {
         evento.stopPropagation();
         this.menu.emit({ evento, filtro: this.montado?.clique?.(p as Parameters<NonNullable<Montado['clique']>>[0]) ?? null });
       });
-      ro = new ResizeObserver(() => this.grafico?.resize());
+      ro = new ResizeObserver(() => {
+        if (el.clientWidth > 0) this.estreito.set(el.clientWidth < 380);
+        this.grafico?.resize();
+      });
       ro.observe(el);
+      if (el.clientWidth > 0) this.estreito.set(el.clientWidth < 380);
       this.pronto.set(true);
     });
 
@@ -62,10 +67,11 @@ export class Grafico {
       const cfg = this.config();
       const ctx = this.contexto();
       const mini = this.mini();
+      const est = this.estreito();
       this.tema();
       if (!this.pronto() || !this.grafico) return;
-      this.montado = montarGrafico(cfg, ctx, mini);
-      const forma = `${cfg.tipo}|${cfg.medida}|${cfg.dim}|${cfg.periodo}`;
+      this.montado = montarGrafico(cfg, ctx, mini, est);
+      const forma = `${cfg.tipo}|${cfg.medida}|${cfg.dim}|${cfg.periodo}|${est ? 1 : 0}`;
       this.grafico.setOption(this.montado.opcao, forma === this.anterior ? { replaceMerge: ['series', 'graphic', 'xAxis', 'yAxis'] } : { notMerge: true });
       this.anterior = forma;
     });

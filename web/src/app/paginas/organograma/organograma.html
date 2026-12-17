@@ -37,7 +37,7 @@
     </div>
 
     <div #vp class="org-vp" [class.org-arrastando]="arrastando()" [class.org-animando]="animando()"
-      (pointerdown)="iniciarArrasto($event)" (pointermove)="arrastar($event)" (pointerup)="soltar()" (pointercancel)="soltar()"
+      (pointerdown)="iniciarArrasto($event)" (pointermove)="arrastar($event)" (pointerup)="soltar($event)" (pointercancel)="soltar($event)"
       (wheel)="rodar($event)" (click)="cliqueFundo($event)">
       <div #mundo class="org-mundo" [style.transform]="'translate(' + posicao().x + 'px, ' + posicao().y + 'px) scale(' + zoom() + ')'">
         @if (raizes().length) {
@@ -100,7 +100,9 @@
         <button type="button" class="org-bt" aria-label="Diminuir zoom" (click)="mudarZoom(1 / 1.2)"><of-icone nome="menos" /></button>
         <button type="button" class="org-bt org-pct num" aria-label="Ajustar à tela" data-dica="Ajustar à tela" (click)="ajustar(true)">{{ (zoom() * 100).toFixed(0) }}%</button>
         <button type="button" class="org-bt" aria-label="Aumentar zoom" (click)="mudarZoom(1.2)"><of-icone nome="mais" /></button>
-        <button type="button" class="org-bt" aria-label="Tela cheia" data-dica="Tela cheia" (click)="telaCheia()"><of-icone nome="monitor" /></button>
+        @if (podeTelaCheia) {
+          <button type="button" class="org-bt" aria-label="Tela cheia" data-dica="Tela cheia" (click)="telaCheia()"><of-icone nome="monitor" /></button>
+        }
       </div>
     </div>
   </div>

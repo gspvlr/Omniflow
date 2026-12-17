@@ -260,7 +260,7 @@ const destino = (l: LinhaPainel) =>
   emitida(l) ? (l.situacaoOrdem === 'R' ? 'Recebida' : 'Comprada') : l.situacao === 'X' ? 'Reprovada' : l.situacao === 'K' ? 'Cancelada' : 'Em andamento';
 const corDestino = (c: Cores): Record<string, string> => ({ 'Em andamento': c.lavanda, Comprada: c.primario, Recebida: c.sucesso, Reprovada: c.erro, Cancelada: c.tinta2 });
 
-interface Contexto { i: Intervalo; cats: Map<number, string>; c: Cores; m: boolean; anim: boolean; filtros: Filtro[]; tetoMensal: number }
+interface Contexto { i: Intervalo; cats: Map<number, string>; c: Cores; m: boolean; e: boolean; anim: boolean; filtros: Filtro[]; tetoMensal: number }
 
 export interface Montado {
   opcao: EChartsOption;
@@ -292,12 +292,12 @@ const grade = (x: Contexto, extra: object = {}) => (x.m ? { left: 2, right: 2, t
 
 const eixoCat = (x: Contexto, nomes: string[], extra: object = {}) => ({
   type: 'category' as const, data: nomes, axisLine: { show: !x.m, lineStyle: { color: x.c.borda } }, axisTick: { show: false },
-  axisLabel: { show: !x.m, color: x.c.tinta2, fontSize: 11, hideOverlap: true, width: 76, overflow: 'truncate' as const }, ...extra,
+  axisLabel: { show: !x.m, color: x.c.tinta2, fontSize: x.e ? 10 : 11, hideOverlap: true, width: x.e ? 56 : 76, overflow: 'truncate' as const }, ...extra,
 });
 
 const eixoVal = (x: Contexto, medida: Medida, extra: object = {}) => ({
   type: 'value' as const, splitLine: { show: !x.m, lineStyle: { color: x.c.borda, type: 'dashed' as const } },
-  axisLabel: { show: !x.m, color: x.c.tinta2, fontSize: 11, formatter: (v: number) => eixo(medida, v) }, ...extra,
+  axisLabel: { show: !x.m, color: x.c.tinta2, fontSize: x.e ? 10 : 11, formatter: (v: number) => eixo(medida, v) }, ...extra,
 });
 
 const legenda = (x: Contexto, extra: object = {}) =>
@@ -338,8 +338,8 @@ const B: Record<TipoGrafico, Construtor> = {
     if (!d.length) return { opcao: vazio(x, 'Nada neste recorte.') };
     return {
       opcao: {
-        ...base(x), grid: grade(x, { left: 12, right: 86, top: 10, bottom: 6 }), tooltip: dica(x, { trigger: 'axis', axisPointer: { type: 'none' }, valueFormatter: fmtTip(cfg.medida) }),
-        yAxis: eixoCat(x, d.map(g => g.nome), { inverse: true, axisLine: { show: false }, axisLabel: { show: !x.m, color: x.c.tinta, fontSize: 11, width: 150, overflow: 'truncate' } }),
+        ...base(x), grid: grade(x, { left: x.e ? 6 : 12, right: x.e ? 58 : 86, top: 10, bottom: 6 }), tooltip: dica(x, { trigger: 'axis', axisPointer: { type: 'none' }, valueFormatter: fmtTip(cfg.medida) }),
+        yAxis: eixoCat(x, d.map(g => g.nome), { inverse: true, axisLine: { show: false }, axisLabel: { show: !x.m, color: x.c.tinta, fontSize: x.e ? 10.5 : 11, width: x.e ? 88 : 150, overflow: 'truncate' } }),
         xAxis: eixoVal(x, cfg.medida, { splitLine: { show: false }, axisLabel: { show: false } }),
         series: [{
           type: 'bar', name: MEDIDAS[cfg.medida].rotulo, barMaxWidth: 14, showBackground: !x.m, backgroundStyle: { color: x.c.neutro, borderRadius: 99 },
@@ -378,7 +378,7 @@ const B: Record<TipoGrafico, Construtor> = {
       opcao: {
         ...base(x),
         polar: { radius: [x.m ? '14%' : '20%', x.m ? '96%' : '84%'], center: ['50%', '52%'] }, angleAxis: { max: max * 1.34, startAngle: 90, show: false },
-        radiusAxis: { type: 'category', data: d.map(g => g.nome), axisLine: { show: false }, axisTick: { show: false }, axisLabel: { show: !x.m, color: x.c.tinta2, fontSize: 10, interval: 0, width: 90, overflow: 'truncate' }, z: 10 },
+        radiusAxis: { type: 'category', data: d.map(g => g.nome), axisLine: { show: false }, axisTick: { show: false }, axisLabel: { show: !x.m, color: x.c.tinta2, fontSize: 10, interval: 0, width: x.e ? 62 : 90, overflow: 'truncate' }, z: 10 },
         tooltip: dica(x, { trigger: 'item', formatter: (p: { name: string; value: number }) => `<b>${esc(p.name)}</b><br>${formatar(cfg.medida, p.value)}` }),
         series: [{
           type: 'bar', coordinateSystem: 'polar', roundCap: true, barWidth: '62%', emphasis: { focus: 'self' }, blur: { itemStyle: { opacity: .35 } },
@@ -487,7 +487,7 @@ const B: Record<TipoGrafico, Construtor> = {
         ...base(x), tooltip: dica(x, { formatter: (p: { value: [string, number] }) => `<b>${p.value[0].split('-').reverse().join('/')}</b><br>${formatar(cfg.medida, p.value[1])}` }),
         visualMap: { show: !x.m, min: 0, max, orient: 'horizontal', left: 'center', bottom: 0, itemWidth: 10, itemHeight: 110, calculable: false, text: ['mais', 'menos'], textStyle: { color: x.c.tinta2, fontSize: 11 }, inRange: { color: [x.c.neutro, hexA(x.c.primario, .55), x.c.primario] } },
         calendar: {
-          range: [ini, ultimo.toLocaleDateString('sv-SE')], orient: 'horizontal', left: x.m ? 4 : 34, right: x.m ? 4 : 12, top: x.m ? 4 : 20, bottom: x.m ? 4 : 42, cellSize: ['auto', 'auto'],
+          range: [ini, ultimo.toLocaleDateString('sv-SE')], orient: 'horizontal', left: x.m ? 4 : x.e ? 24 : 34, right: x.m ? 4 : x.e ? 6 : 12, top: x.m ? 4 : 20, bottom: x.m ? 4 : 42, cellSize: ['auto', 'auto'],
           splitLine: { show: false }, yearLabel: { show: false }, monthLabel: { show: !x.m, nameMap: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], color: x.c.tinta2, fontSize: 11 },
           dayLabel: { show: !x.m, firstDay: 1, nameMap: ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'], color: x.c.tinta2, fontSize: 11 }, itemStyle: { color: x.c.neutro, borderColor: x.c.superficie, borderWidth: x.m ? 1 : 3 },
         },
@@ -514,7 +514,7 @@ const B: Record<TipoGrafico, Construtor> = {
     const xs = Array.from({ length: total }, (_, s) => new Date(ini.getTime() + (s * 7 - seg0) * 864e5).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }));
     return {
       opcao: {
-        ...base(x), grid: x.m ? { left: 2, right: 2, top: 2, bottom: 2 } : { left: 38, right: 8, top: 4, bottom: 44 },
+        ...base(x), grid: x.m ? { left: 2, right: 2, top: 2, bottom: 2 } : { left: x.e ? 30 : 38, right: 8, top: 4, bottom: 44 },
         tooltip: dica(x, { formatter: (p: { value: [number, number, number] }) => `<b>${SEMANA[p.value[1]]}, semana de ${xs[p.value[0]]}</b><br>${formatar(cfg.medida, p.value[2])}` }),
         visualMap: { show: !x.m, min: 0, max, orient: 'horizontal', left: 'center', bottom: 0, itemWidth: 10, itemHeight: 110, calculable: false, text: ['mais', 'menos'], textStyle: { color: x.c.tinta2, fontSize: 11 }, dimension: 2, inRange: { color: [x.c.neutro, hexA(x.c.primario, .55), x.c.primario] } },
         xAxis: eixoCat(x, xs, { axisLine: { show: false } }), yAxis: eixoCat(x, SEMANA, { inverse: true, axisLine: { show: false } }),
@@ -668,9 +668,9 @@ const B: Record<TipoGrafico, Construtor> = {
         ...base(x),
         tooltip: dica(x, { trigger: 'item', formatter: (p: { dataType: string; data: { source: string; target: string }; name: string; value: number }) => p.dataType === 'edge' ? `<b>${esc(p.data.source)} → ${esc(p.data.target)}</b><br>${formatar(cfg.medida, p.value)}` : `<b>${esc(p.name)}</b><br>${formatar(cfg.medida, p.value)}` }),
         series: [{
-          type: 'sankey', left: x.m ? 2 : 4, right: x.m ? 2 : 92, top: x.m ? 2 : 6, bottom: x.m ? 2 : 6, nodeWidth: x.m ? 5 : 12, nodeGap: x.m ? 3 : 8, draggable: false, layoutIterations: 32,
+          type: 'sankey', left: x.m ? 2 : 4, right: x.m ? 2 : x.e ? 68 : 92, top: x.m ? 2 : 6, bottom: x.m ? 2 : 6, nodeWidth: x.m ? 5 : 12, nodeGap: x.m ? 3 : 8, draggable: false, layoutIterations: 32,
           data: [...gs.map((g, k) => ({ name: g.nome, itemStyle: { color: x.c.paleta[k % x.c.paleta.length] } })), ...DESTINOS.filter(s => links.some(l => l.target === s)).map(s => ({ name: s, itemStyle: { color: cor[s] } }))],
-          links, label: { show: !x.m, color: x.c.tinta, fontSize: 11, width: 110, overflow: 'truncate' }, lineStyle: { color: 'gradient', curveness: .5, opacity: .28 }, itemStyle: { borderWidth: 0 },
+          links, label: { show: !x.m, color: x.c.tinta, fontSize: x.e ? 10 : 11, width: x.e ? 68 : 110, overflow: 'truncate' }, lineStyle: { color: 'gradient', curveness: .5, opacity: .28 }, itemStyle: { borderWidth: 0 },
           emphasis: { focus: 'adjacency', lineStyle: { opacity: .6 } },
         }],
       },
@@ -692,8 +692,8 @@ const B: Record<TipoGrafico, Construtor> = {
         xAxis: { type: 'category', show: false, boundaryGap: false, data: d.map(g => g.nome) }, yAxis: { type: 'value', show: false, scale: true },
         tooltip: dica(x, { trigger: 'axis', valueFormatter: fmtTip(cfg.medida) }),
         graphic: [
-          { type: 'text', left: x.m ? 2 : 4, top: x.m ? 0 : 2, style: { text: formatar(cfg.medida, v), fill: x.c.tinta, fontSize: x.m ? 15 : 30, fontWeight: 700, fontFamily: FONTE } },
-          ...(x.m || d.length < 2 ? [] : [{ type: 'text' as const, left: 4, top: 42, style: { text: `${sobe ? '▲ subindo' : '▼ caindo'} no fim do período`, fill: bom ? x.c.sucesso : x.c.atencao, fontSize: 12, fontWeight: 600, fontFamily: FONTE } }]),
+          { type: 'text', left: x.m ? 2 : 4, top: x.m ? 0 : 2, style: { text: formatar(cfg.medida, v), fill: x.c.tinta, fontSize: x.m ? 15 : x.e ? 24 : 30, fontWeight: 700, fontFamily: FONTE } },
+          ...(x.m || d.length < 2 ? [] : [{ type: 'text' as const, left: 4, top: x.e ? 34 : 42, style: { text: `${sobe ? '▲ subindo' : '▼ caindo'} no fim do período`, fill: bom ? x.c.sucesso : x.c.atencao, fontSize: x.e ? 11 : 12, fontWeight: 600, fontFamily: FONTE } }]),
         ],
         series: [{ type: 'line', name: MEDIDAS[cfg.medida].rotulo, data: d.map(g => g.valor), smooth: .4, showSymbol: false, lineStyle: { width: 2, color: x.c.primario }, areaStyle: { color: gradiente(x.c.primario, .3) } }],
       },
@@ -718,10 +718,10 @@ const B: Record<TipoGrafico, Construtor> = {
           progress: { show: true, width: x.m ? 6 : 14, roundCap: true, itemStyle: { color: cor } },
           axisLine: { roundCap: true, lineStyle: { width: x.m ? 6 : 14, color: [[100 / 150, x.c.neutro], [1, hexA(x.c.erro, .18)]] } },
           title: { show: !x.m, offsetCenter: [0, '30%'], color: x.c.tinta2, fontSize: 11.5 },
-          detail: { valueAnimation: x.anim, offsetCenter: [0, x.m ? '-4%' : '0%'], formatter: (v: number) => `${Math.round(v)}%`, color: x.c.tinta, fontSize: x.m ? 14 : 28, fontFamily: FONTE, fontWeight: 700 },
+          detail: { valueAnimation: x.anim, offsetCenter: [0, x.m ? '-4%' : '0%'], formatter: (v: number) => `${Math.round(v)}%`, color: x.c.tinta, fontSize: x.m ? 14 : x.e ? 22 : 28, fontFamily: FONTE, fontWeight: 700 },
           data: [{ value: Math.round(p), name: 'do orçamento' }],
         }],
-        graphic: x.m ? [] : [{ type: 'text', left: 'center', bottom: 2, style: { text: `Projeção ${eixo('gasto', proj)} · orçamento ${eixo('gasto', teto)} no período`, fill: x.c.tinta2, fontSize: 11.5, fontFamily: FONTE } }],
+        graphic: x.m ? [] : [{ type: 'text', left: 'center', bottom: 2, style: { text: `Projeção ${eixo('gasto', proj)} · orçamento ${eixo('gasto', teto)}`, fill: x.c.tinta2, fontSize: x.e ? 10 : 11.5, fontFamily: FONTE } }],
       },
     };
   },
@@ -736,7 +736,7 @@ const B: Record<TipoGrafico, Construtor> = {
           progress: { show: true, overlap: false, roundCap: true, clip: false, width: x.m ? 6 : 14, itemStyle: { color: x.c.primario } },
           axisLine: { lineStyle: { width: x.m ? 6 : 14, color: [[1, x.c.neutro]] } }, splitLine: { show: false }, axisTick: { show: false }, axisLabel: { show: false },
           title: { show: !x.m, offsetCenter: [0, '28%'], color: x.c.tinta2, fontSize: 12 },
-          detail: { offsetCenter: [0, x.m ? '0%' : '-6%'], formatter: (n: number) => `${num(n, 1)}%`, color: x.c.tinta, fontSize: x.m ? 12 : 26, fontFamily: FONTE, fontWeight: 700, valueAnimation: x.anim },
+          detail: { offsetCenter: [0, x.m ? '0%' : '-6%'], formatter: (n: number) => `${num(n, 1)}%`, color: x.c.tinta, fontSize: x.m ? 12 : x.e ? 20 : 26, fontFamily: FONTE, fontWeight: 700, valueAnimation: x.anim },
           data: [{ value: Math.round(v * 10) / 10, name: MEDIDAS[cfg.medida].rotulo }],
         }],
       },
@@ -764,14 +764,22 @@ function serie(rows: LinhaPainel[], cfg: ConfigGrafico, x: Contexto, area: boole
 function pizza(rows: LinhaPainel[], cfg: ConfigGrafico, x: Contexto, tipo: 'pie' | 'donut' | 'rose'): Bruto {
   const d = comOutros(agrupar(rows, cfg.dim!, cfg.medida, x), 6).filter(g => g.valor > 0);
   if (!d.length) return { opcao: vazio(x, 'Nada neste recorte.') };
-  const raio = tipo === 'pie' ? [0, x.m ? '88%' : '70%'] : tipo === 'donut' ? [x.m ? '50%' : '52%', x.m ? '88%' : '76%'] : [x.m ? '10%' : '14%', x.m ? '92%' : '78%'];
+  const raio = tipo === 'pie'
+    ? [0, x.m ? '88%' : x.e ? '64%' : '70%']
+    : tipo === 'donut'
+      ? [x.m ? '50%' : x.e ? '42%' : '52%', x.m ? '88%' : x.e ? '66%' : '76%']
+      : [x.m ? '10%' : '14%', x.m ? '92%' : x.e ? '68%' : '78%'];
   return {
     opcao: {
       ...base(x),
       tooltip: dica(x, { trigger: 'item', formatter: (p: { marker: string; name: string; value: number; percent: number }) => `${p.marker}<b>${esc(p.name)}</b><br>${formatar(cfg.medida, p.value)} · ${num(p.percent, 1)}%` }),
-      legend: x.m ? { show: false } : { type: 'scroll', orient: 'vertical', right: 0, top: 'middle', icon: 'circle', itemWidth: 8, itemHeight: 8, itemGap: 9, pageTextStyle: { color: x.c.tinta2 }, textStyle: { color: x.c.tinta2, fontSize: 11, width: 120, overflow: 'truncate' } },
+      legend: x.m
+        ? { show: false }
+        : x.e
+          ? { type: 'scroll', orient: 'horizontal', bottom: 0, left: 'center', icon: 'circle', itemWidth: 8, itemHeight: 8, itemGap: 8, pageTextStyle: { color: x.c.tinta2 }, textStyle: { color: x.c.tinta2, fontSize: 10.5, width: 84, overflow: 'truncate' } }
+          : { type: 'scroll', orient: 'vertical', right: 0, top: 'middle', icon: 'circle', itemWidth: 8, itemHeight: 8, itemGap: 9, pageTextStyle: { color: x.c.tinta2 }, textStyle: { color: x.c.tinta2, fontSize: 11, width: 120, overflow: 'truncate' } },
       series: [{
-        type: 'pie', radius: raio, center: [x.m ? '50%' : '34%', '52%'], roseType: tipo === 'rose' ? 'area' : undefined,
+        type: 'pie', radius: raio, center: [x.m || x.e ? '50%' : '34%', x.e && !x.m ? '41%' : '52%'], roseType: tipo === 'rose' ? 'area' : undefined,
         data: d.map(g => ({ name: g.nome, value: g.valor, itemStyle: opac(x, cfg.dim, g.nome) })),
         itemStyle: { borderColor: x.c.superficie, borderWidth: x.m ? 1 : 2, borderRadius: tipo === 'donut' ? 5 : 3 },
         label: tipo === 'donut' ? { show: false, position: 'center' } : { show: false }, labelLine: { show: false },
@@ -804,9 +812,9 @@ function animacoes(): boolean {
   return !matchMedia('(prefers-reduced-motion: reduce)').matches && !document.documentElement.classList.contains('sem-animacao');
 }
 
-export function montarGrafico(cfg: ConfigGrafico, ctx: ContextoGrafico, mini: boolean): Montado {
+export function montarGrafico(cfg: ConfigGrafico, ctx: ContextoGrafico, mini: boolean, estreito = false): Montado {
   const i = intervalo(cfg.periodo ?? ctx.periodo);
-  const x: Contexto = { i, cats: ctx.categorias, c: lerCores(), m: mini, anim: !mini && animacoes(), filtros: ctx.filtros, tetoMensal: ctx.tetoMensal };
+  const x: Contexto = { i, cats: ctx.categorias, c: lerCores(), m: mini, e: !mini && estreito, anim: !mini && animacoes(), filtros: ctx.filtros, tetoMensal: ctx.tetoMensal };
   try {
     const def = TIPO.get(cfg.tipo);
     if (!def) return { opcao: vazio(x, 'Tipo de gráfico desconhecido.') };

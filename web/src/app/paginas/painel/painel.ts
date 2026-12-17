@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { ApplicationRef, ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { telaSemZoom, zoomTela } from '../../core/aparencia';
 import { API } from '../../core/auth';
 import { AvisosService } from '../../core/avisos';
 import { PreferenciasService } from '../../core/preferencias';
@@ -517,7 +518,13 @@ export class PainelCompras implements OnInit {
 
   protected menuGrafico(e: { evento: MouseEvent; filtro: Filtro | null }): void {
     if (this.editando()) return;
-    this.contexto.set({ x: Math.min(e.evento.clientX, innerWidth - 260), y: Math.min(e.evento.clientY, innerHeight - 120), filtro: e.filtro });
+    const z = zoomTela();
+    const t = telaSemZoom();
+    this.contexto.set({
+      x: Math.max(8, Math.min(e.evento.clientX / z, t.largura - 278)),
+      y: Math.max(8, Math.min(e.evento.clientY / z, t.altura - 120)),
+      filtro: e.filtro,
+    });
   }
 
   protected remover(chave: string): void {
@@ -554,7 +561,13 @@ export class PainelCompras implements OnInit {
     if (this.editando()) return;
     evento.preventDefault();
     evento.stopPropagation();
-    this.contexto.set({ x: Math.min(evento.clientX, innerWidth - 260), y: Math.min(evento.clientY, innerHeight - 120), filtro: dim && valor ? { dim, valor } : null });
+    const z = zoomTela();
+    const t = telaSemZoom();
+    this.contexto.set({
+      x: Math.max(8, Math.min(evento.clientX / z, t.largura - 278)),
+      y: Math.max(8, Math.min(evento.clientY / z, t.altura - 120)),
+      filtro: dim && valor ? { dim, valor } : null,
+    });
   }
 
   protected verNaAnalise(extra: Filtro | null = null): void {
@@ -606,13 +619,6 @@ export class PainelCompras implements OnInit {
 
   protected compacto(valor: number): string {
     return valor >= 1000 ? `R$ ${(valor / 1000).toLocaleString('pt-BR', { maximumFractionDigits: valor >= 100000 ? 0 : 1 })} mil` : formatarMoeda(valor);
-  }
-
-  protected holofote(evento: PointerEvent): void {
-    const el = evento.currentTarget as HTMLElement;
-    const caixa = el.getBoundingClientRect();
-    el.style.setProperty('--mx', `${evento.clientX - caixa.left}px`);
-    el.style.setProperty('--my', `${evento.clientY - caixa.top}px`);
   }
 
   protected pct(valor: number | null | undefined): string {

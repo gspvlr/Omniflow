@@ -67,7 +67,10 @@ export class OrganogramaPagina implements OnInit {
   protected readonly posicao = signal({ x: 0, y: 0 });
   protected readonly arrastando = signal(false);
   protected readonly animando = signal(false);
+  protected readonly podeTelaCheia = typeof document !== 'undefined' && !!document.fullscreenEnabled;
+  private readonly ponteiros = new Map<number, { x: number; y: number }>();
   private arrasto: { x: number; y: number; px: number; py: number; moveu: boolean } | null = null;
+  private pinca: { dist: number; zoom: number; px: number; py: number; mx: number; my: number } | null = null;
 
   protected readonly alcadas = computed(() => this.aba() === 'alcadas');
   protected readonly porId = computed(() => new Map((this.dados()?.colaboradores ?? []).map(c => [c.id, c])));
@@ -299,16 +302,55 @@ export class OrganogramaPagina implements OnInit {
   }
 
   protected iniciarArrasto(evento: PointerEvent): void {
-    if (evento.button !== 0 || (evento.target as HTMLElement).closest('.org-ctrl, .org-info')) return;
+    if ((evento.pointerType === 'mouse' && evento.button !== 0) || (evento.target as HTMLElement).closest('.org-ctrl, .org-info')) return;
     const z = zoomTela();
-    const p = this.posicao();
-    this.arrasto = { x: evento.clientX / z, y: evento.clientY / z, px: p.x, py: p.y, moveu: false };
+    const x = evento.clientX / z;
+    const y = evento.clientY / z;
+    this.ponteiros.set(evento.pointerId, { x, y });
+    if (this.ponteiros.size === 2) {
+      const [a, b] = [...this.ponteiros.values()];
+      const vp = caixaSemZoom(this.vp()!.nativeElement);
+      const p = this.posicao();
+      this.arrasto = null;
+      this.pinca = {
+        dist: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)),
+        zoom: this.zoom(),
+        px: p.x,
+        py: p.y,
+        mx: (a.x + b.x) / 2 - vp.left,
+        my: (a.y + b.y) / 2 - vp.top,
+      };
+      this.animando.set(false);
+      this.arrastando.set(true);
+      (evento.currentTarget as HTMLElement).setPointerCapture(evento.pointerId);
+      return;
+    }
+    if (this.ponteiros.size === 1) {
+      const p = this.posicao();
+      this.arrasto = { x, y, px: p.x, py: p.y, moveu: false };
+    }
   }
 
   protected arrastar(evento: PointerEvent): void {
-    if (!this.arrasto) return;
+    if (!this.ponteiros.has(evento.pointerId)) return;
     const z = zoomTela();
-    const dx = evento.clientX / z - this.arrasto.x, dy = evento.clientY / z - this.arrasto.y;
+    const x = evento.clientX / z;
+    const y = evento.clientY / z;
+    this.ponteiros.set(evento.pointerId, { x, y });
+    if (this.ponteiros.size === 2 && this.pinca) {
+      const [a, b] = [...this.ponteiros.values()];
+      const vp = caixaSemZoom(this.vp()!.nativeElement);
+      const dist = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
+      const novo = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, this.pinca.zoom * (dist / this.pinca.dist)));
+      const mx = (a.x + b.x) / 2 - vp.left;
+      const my = (a.y + b.y) / 2 - vp.top;
+      const k = novo / this.pinca.zoom;
+      this.zoom.set(novo);
+      this.posicao.set({ x: mx - (this.pinca.mx - this.pinca.px) * k, y: my - (this.pinca.my - this.pinca.py) * k });
+      return;
+    }
+    if (!this.arrasto) return;
+    const dx = x - this.arrasto.x, dy = y - this.arrasto.y;
     if (!this.arrasto.moveu && Math.hypot(dx, dy) < 4) return;
     if (!this.arrasto.moveu) {
       this.arrasto.moveu = true;
@@ -318,7 +360,15 @@ export class OrganogramaPagina implements OnInit {
     this.posicao.set({ x: this.arrasto.px + dx, y: this.arrasto.py + dy });
   }
 
-  protected soltar(): void {
+  protected soltar(evento?: PointerEvent): void {
+    if (evento) this.ponteiros.delete(evento.pointerId);
+    if (this.ponteiros.size < 2) this.pinca = null;
+    if (this.ponteiros.size === 1) {
+      const [resto] = [...this.ponteiros.values()];
+      const p = this.posicao();
+      this.arrasto = { x: resto.x, y: resto.y, px: p.x, py: p.y, moveu: true };
+      return;
+    }
     const moveu = this.arrasto?.moveu;
     this.arrastando.set(false);
     if (moveu) setTimeout(() => (this.arrasto = null));
@@ -340,7 +390,18 @@ export class OrganogramaPagina implements OnInit {
     const vp = this.vp()?.nativeElement, mundo = this.mundo()?.nativeElement;
     if (!vp || !mundo) return;
     const w = mundo.offsetWidth, h = mundo.offsetHeight;
+    if (!w || !h || !vp.clientWidth || !vp.clientHeight) return;
     const z = Math.min(1, Math.max(ZOOM_MIN, Math.min((vp.clientWidth - 48) / w, (vp.clientHeight - 48) / h)));
+    if (!animar && vp.clientWidth < 600 && z < 0.65) {
+      const focoId = this.eu() !== null && this.porId().has(this.eu()!) && vp.querySelector(`[data-id="${this.eu()!}"]`)
+        ? this.eu()!
+        : this.raizes()[0]?.id ?? null;
+      if (focoId !== null) {
+        this.mover({ x: 24, y: 24 }, 0.78, false);
+        this.depois(() => this.centrar(focoId, false));
+        return;
+      }
+    }
     this.mover({ x: Math.max(24, (vp.clientWidth - w * z) / 2), y: 24 }, z, animar);
   }
 

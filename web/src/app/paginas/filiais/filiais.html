@@ -45,12 +45,12 @@
           <tbody>
             @for (f of paginaAtual(); track f.id) {
               <tr tabindex="0" [class.fil-inativo]="!f.ativo" (click)="abrir(f)" (keydown.enter)="abrir(f)">
-                <td>
+                <td class="fil-c-nome">
                   <span class="fil-nome">{{ f.nome }}</span>
                   <span class="fil-sub">{{ f.razaoSocial }}</span>
                 </td>
-                <td class="codigo fil-opcional fil-nowrap">{{ formatarCnpj(f.cnpj) }}</td>
-                <td>
+                <td class="codigo fil-opcional fil-nowrap fil-c-cnpj">{{ formatarCnpj(f.cnpj) }}</td>
+                <td class="fil-c-cidade">
                   @if (f.cidade) {
                     <span class="fil-nome">{{ f.cidade }}{{ f.uf ? '/' + f.uf : '' }}</span>
                     @if (f.bairro) { <span class="fil-sub">{{ f.bairro }}</span> }

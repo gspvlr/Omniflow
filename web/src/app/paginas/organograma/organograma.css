@@ -98,10 +98,17 @@ img.org-av { padding: 0; }
 @keyframes org-abre { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
 @keyframes org-pulso { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--acao) 14%, transparent); } }
 
+@media (max-width: 760px), (max-height: 540px) {
+  .org-vp { min-height: 360px; }
+}
 @media (max-width: 700px) {
+  .org-barra { padding: 8px 10px; gap: 8px; }
   .org-busca { max-width: none; }
+  .org-resultados { max-height: 40dvh; overflow-y: auto; }
   .org-chips { max-width: 100%; margin-left: 0; overflow-x: auto; scrollbar-width: none; }
-  .org-info { left: 14px; width: auto; top: auto; bottom: 64px; max-height: 55%; }
+  .org-ctrl { left: 8px; bottom: 8px; max-width: calc(100% - 16px); overflow-x: auto; }
+  .org-bt { min-width: 34px; height: 34px; }
+  .org-info { position: fixed; z-index: 65; top: auto; left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); width: auto; max-height: min(58dvh, calc(var(--vvh, 100dvh) / var(--zoom, 1) - 64px)); box-shadow: var(--sombra-elevada); }
 }
 @media (prefers-reduced-motion: reduce) {
   .org-arvore, .org-arvore ul ul, .org-pilha-caixa, .org-info, .org-sel { animation: none; }

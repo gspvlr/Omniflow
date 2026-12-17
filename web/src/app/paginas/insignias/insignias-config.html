@@ -33,7 +33,7 @@
                 @for (i of g.itens; track i.insignia.chave) {
                   @let sit = situacao(i);
                   <tr class="ins-linha" tabindex="0" role="button" [attr.aria-label]="'Abrir ' + i.insignia.nome" (click)="abrir(i)" (keydown.enter)="abrir(i)">
-                    <td>
+                    <td class="ins-c-nome">
                       <span class="ins-nome">
                         <of-medalha-plana [raridade]="i.insignia.raridade" [icone]="i.insignia.icone" [texto]="i.insignia.texto" [tamanho]="36" [apagada]="i.insignia.situacao === 'planejada' || !i.ligada" />
                         <span class="ins-nome-txt">
@@ -42,12 +42,12 @@
                         </span>
                       </span>
                     </td>
-                    <td><span class="selo {{ sit.classe }}">{{ sit.texto }}</span></td>
-                    <td>
+                    <td class="ins-c-sit"><span class="selo {{ sit.classe }}">{{ sit.texto }}</span></td>
+                    <td class="ins-c-pessoas">
                       @if (!i.pessoas) { <span class="ins-muted">Ninguém ainda</span> }
                       @else { <span class="ins-quem"><span><b class="num">{{ i.pessoas }}</b> {{ i.pessoas === 1 ? 'pessoa' : 'pessoas' }}</span><small>última em {{ i.ultima | date: 'dd/MM/yyyy' }}</small></span> }
                     </td>
-                    <td (click)="$event.stopPropagation()">
+                    <td class="ins-c-acoes" (click)="$event.stopPropagation()">
                       <div class="ins-acoes">
                         <button class="ins-ico" type="button" data-dica="Ver em 3D" [attr.aria-label]="'Ver ' + i.insignia.nome + ' em 3D'" (click)="tela.set(previaDe(i.insignia, null))"><of-icone nome="olho" /></button>
                         @if (podeAdministrar() && i.insignia.situacao === 'apurada') {
@@ -82,8 +82,8 @@
       </div>
       <div class="ins-det-corpo">
         <aside class="ins-vitrine">
-          <div class="ins-palco"><of-medalha-3d [m]="previaDet()!" /></div>
-          <span class="ins-dica"><of-icone nome="restaurar" />arraste para girar · dois cliques mostram o verso</span>
+          <div class="ins-palco"><of-medalha-3d #m3d [m]="previaDet()!" /></div>
+          <span class="ins-dica"><of-icone nome="restaurar" />arraste para girar</span>
           @if (ins.niveis) {
             <div class="ins-vitrine-niveis" role="group" aria-label="Nível da prévia">
               @for (k of indices(ins.niveis.length); track k) {
@@ -91,6 +91,7 @@
               }
             </div>
           }
+          <button class="btn ins-cheia" type="button" (click)="m3d.virar()"><of-icone nome="restaurar" />Virar medalha</button>
           <button class="btn ins-cheia" type="button" (click)="tela.set(previaDet())"><of-icone nome="olho" />Tela cheia</button>
         </aside>
         <div class="ins-det-info">
@@ -163,18 +164,18 @@
           </div>
         } @else {
           <div class="ins-tabela-rolagem">
-            <table class="ins-tabela">
+            <table class="ins-tabela ins-tabela-donos">
               <thead><tr><th>Pessoa</th><th>Nível</th><th>Período</th><th>Desde</th><th>Origem</th><th>Motivo</th><th><span class="sr-only">Ações</span></th></tr></thead>
               <tbody>
                 @for (o of paginaDonos(); track o.id) {
                   <tr>
-                    <td><span class="ins-pessoa">@if (o.foto) { <img class="ins-pessoa-av" [src]="o.foto" alt="" /> } @else { <span class="ins-pessoa-av">{{ iniciais(o.nomeUsuario) }}</span> }<b class="ins-elipse">{{ o.nomeUsuario }}</b></span></td>
-                    <td>@if (o.nivel) { <span class="ins-chip ins-chip-{{ o.nivel }} ins-on">{{ capital(o.nivel) }}</span> } @else { <span class="ins-muted">—</span> }</td>
-                    <td>{{ o.periodo ?? '—' }}</td>
-                    <td class="num">{{ o.concedidaEm | date: 'dd/MM/yyyy' }}</td>
-                    <td><span class="ins-elipse">{{ o.origem === 'M' ? 'À mão' + (o.concedidaPor ? ' · ' + o.concedidaPor : '') : 'Regra' }}</span></td>
-                    <td><span class="ins-muted ins-elipse" [attr.data-dica]="o.motivo">{{ o.motivo ?? '—' }}</span></td>
-                    <td>@if (podeAdministrar() && o.origem === 'M') { <button class="ins-ico" type="button" data-dica="Revogar" [attr.aria-label]="'Revogar de ' + o.nomeUsuario" (click)="revogar(o)"><of-icone nome="lixo" /></button> }</td>
+                    <td class="ins-d-pessoa"><span class="ins-pessoa">@if (o.foto) { <img class="ins-pessoa-av" [src]="o.foto" alt="" /> } @else { <span class="ins-pessoa-av">{{ iniciais(o.nomeUsuario) }}</span> }<b class="ins-elipse">{{ o.nomeUsuario }}</b></span></td>
+                    <td class="ins-d-nivel" data-rotulo="Nível">@if (o.nivel) { <span class="ins-chip ins-chip-{{ o.nivel }} ins-on">{{ capital(o.nivel) }}</span> } @else { <span class="ins-muted">—</span> }</td>
+                    <td class="ins-d-periodo" data-rotulo="Período">{{ o.periodo ?? '—' }}</td>
+                    <td class="ins-d-desde num" data-rotulo="Desde">{{ o.concedidaEm | date: 'dd/MM/yyyy' }}</td>
+                    <td class="ins-d-origem" data-rotulo="Origem"><span class="ins-elipse">{{ o.origem === 'M' ? 'À mão' + (o.concedidaPor ? ' · ' + o.concedidaPor : '') : 'Regra' }}</span></td>
+                    <td class="ins-d-motivo" data-rotulo="Motivo"><span class="ins-muted ins-elipse" [attr.data-dica]="o.motivo">{{ o.motivo ?? '—' }}</span></td>
+                    <td class="ins-d-acoes">@if (podeAdministrar() && o.origem === 'M') { <button class="ins-ico" type="button" data-dica="Revogar" [attr.aria-label]="'Revogar de ' + o.nomeUsuario" (click)="revogar(o)"><of-icone nome="lixo" /></button> }</td>
                   </tr>
                 }
               </tbody>

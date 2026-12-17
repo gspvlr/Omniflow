@@ -109,8 +109,9 @@
           @if (c.revelacao === 's' && !c.concedidaEm) {
             <of-medalha-plana [raridade]="c.raridade" [icone]="c.icone" [texto]="c.iconeTexto" [tamanho]="200" [apagada]="true" />
           } @else {
-            <div class="mcq-palco"><of-medalha-3d [m]="previaDet()!" [quem]="nome()" /></div>
+            <div class="mcq-palco"><of-medalha-3d #m3d [m]="previaDet()!" [quem]="nome()" /></div>
             <span class="mcq-muted mcq-dica"><of-icone nome="restaurar" />arraste para girar</span>
+            <button type="button" class="btn" (click)="m3d.virar()"><of-icone nome="restaurar" /> Virar medalha</button>
           }
         </aside>
         <div class="mcq-det-info">

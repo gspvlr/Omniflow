@@ -46,20 +46,20 @@
           <tbody>
             @for (d of paginaAtual(); track d.id) {
               <tr tabindex="0" [class.dep-inativo]="!d.ativo" (click)="abrir(d)" (keydown.enter)="abrir(d)">
-                <td>
+                <td class="dep-c-nome">
                   <span class="dep-nome">
                     <strong>{{ d.nome }}</strong>
                     @if (d.sigla) { <span class="dep-sigla codigo">{{ d.sigla }}</span> }
                   </span>
                 </td>
-                <td>
+                <td class="dep-c-resp">
                   @if (d.responsavel) {
                     <span class="dep-pessoa"><span class="dep-avatar">{{ iniciais(d.responsavel) }}</span>{{ d.responsavel }}</span>
                   } @else { <span class="dep-nada">Sem responsável</span> }
                 </td>
-                <td class="codigo dep-opcional">{{ d.centroCusto || '—' }}</td>
-                <td class="num dep-direita">{{ d.pessoas }}</td>
-                <td class="num dep-direita dep-opcional">{{ d.orcamentoMensal ? moeda(d.orcamentoMensal) : '—' }}</td>
+                <td class="codigo dep-opcional" data-rotulo="Centro de custo">{{ d.centroCusto || '—' }}</td>
+                <td class="num dep-direita dep-c-pessoas">{{ d.pessoas }}</td>
+                <td class="num dep-direita dep-opcional" data-rotulo="Orçamento">{{ d.orcamentoMensal ? moeda(d.orcamentoMensal) : '—' }}</td>
                 <td class="dep-c-situacao">
                   <span [class]="d.ativo ? 'selo selo-sucesso' : 'selo selo-neutro'">{{ d.ativo ? 'Ativo' : 'Inativo' }}</span>
                 </td>

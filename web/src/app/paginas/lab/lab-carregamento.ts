@@ -40,7 +40,8 @@ const modelos: { id: ModeloCarregamento; nome: string; descricao: string }[] = [
     </section>
   `,
   styles: `
-    .lab { display: flex; flex-direction: column; gap: 20px; padding: 24px; max-width: 1280px; overflow: auto; }
+    :host { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; overflow-y: auto; }
+    .lab { display: flex; flex-direction: column; gap: 20px; padding: 24px; max-width: 1280px; }
     .lab-topo { display: flex; flex-direction: column; gap: 4px; }
     .lab-sub, .lab-dica { color: var(--tinta-2); }
     .lab-modelos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
