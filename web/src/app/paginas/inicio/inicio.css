@@ -4,8 +4,8 @@
 .ini-abas button { display: inline-flex; align-items: center; gap: 6px; }
 .ini-abas button[aria-selected="true"] { color: var(--acao); }
 .ini-ancora { position: relative; display: inline-flex; }
-.ini-fora { position: fixed; inset: 0; z-index: 40; }
-.ini-pop { position: absolute; z-index: 41; top: calc(100% + 6px); right: 0; width: 250px; display: flex; flex-direction: column; gap: 2px; padding: 6px; border: 1px solid var(--borda-forte); border-radius: 12px; background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); }
+.ini-fora { position: fixed; inset: 0; z-index: 67; }
+.ini-pop { position: absolute; z-index: 68; top: calc(100% + 6px); right: 0; width: 250px; display: flex; flex-direction: column; gap: 2px; padding: 6px; border: 1px solid var(--borda-forte); border-radius: 12px; background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); }
 .ini-pop > button { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta); font: inherit; font-size: 14.5px; text-align: left; cursor: pointer; transition: background var(--t-2) var(--curva); }
 .ini-pop > button:hover:not(:disabled) { background: var(--hover); }
 .ini-pop > button:disabled { opacity: .45; cursor: default; }
@@ -169,8 +169,8 @@ button.ini-barra:hover, .ini-barra-clique:hover { background: var(--hover); }
 
 .ini-tar { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
 .ini-tar-topo { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
-.ini-tar-abas { display: inline-flex; padding: 3px; border: 1px solid var(--borda); border-radius: 10px; background: var(--neutro-fundo); }
-.ini-tar-abas button { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--tinta-2); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background var(--t-2) var(--curva), color var(--t-2) var(--curva); }
+.ini-tar-abas { display: inline-flex; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 3px; border: 1px solid var(--borda); border-radius: 10px; background: var(--neutro-fundo); }
+.ini-tar-abas button { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--tinta-2); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background var(--t-2) var(--curva), color var(--t-2) var(--curva); }
 .ini-tar-abas button[aria-selected="true"] { background: var(--superficie-solida); color: var(--tinta); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
 .ini-tar-abas b { min-width: 20px; padding: 0 5px; border-radius: 999px; background: var(--superficie-solida); font-size: 12.5px; text-align: center; }
 .ini-tar-alerta { background: var(--erro-fundo) !important; color: var(--erro); }
@@ -223,12 +223,27 @@ button.ini-barra:hover, .ini-barra-clique:hover { background: var(--hover); }
 .ini-an-reg small { font-size: 12.5px; font-weight: 700; color: var(--tinta-2); }
 
 @media (max-width: 900px) {
-  .ini-an-opc, .ini-an-barra-col { display: none; }
-  .ini-grade { grid-template-columns: 1fr; grid-auto-rows: auto; }
+  .ini-an-opc, .ini-an-barra-col, .ini-alca, .ini-redim, .ini-redim-x, .ini-redim-y { display: none; }
+  .ini-area { container-type: inline-size; }
+  .ini-grade { height: auto; overflow: visible; grid-template-columns: 1fr; grid-auto-rows: auto; gap: 10px; }
   .ini-bloco { grid-column: 1 / -1 !important; grid-row: auto !important; min-height: 104px; }
-  .ini-bloco:not(.ini-bloco-numero) { min-height: 240px; }
-  .ini-alca, .ini-mais { opacity: 1; }
-  .ini-redim, .ini-redim-x, .ini-redim-y { display: none; }
+  .ini-bloco:not(.ini-bloco-numero) { min-height: 220px; }
+  .ini-bloco-topo { cursor: default; touch-action: auto; }
+  .ini-bloco-corpo { container-type: inline-size; }
+  .ini-mais { opacity: 1; }
+  .ini-kpi b { font-size: clamp(22px, 8cqw, 38px); }
+  .ini-kpi span { font-size: 13.5px; white-space: normal; }
+  .ini-item { font-size: 14px; }
+  .ini-cal-grade { min-height: 210px; }
+  .ini-cal-dia { min-height: 30px; font-size: 13px; }
+  .ini-dias-grafico { min-height: 110px; }
+}
+@media (max-width: 600px) {
+  .ini-abas { margin-left: 0; }
+  .ini-tar-quem { display: none; }
+  .ini-pop { position: fixed; left: 10px; right: 10px; top: auto; bottom: max(10px, env(safe-area-inset-bottom)); width: auto; }
+  .ini-an-topo { padding: 8px 10px; gap: 6px; }
+  .ini-an-tabela th, .ini-an-tabela td { padding: 8px 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ini-carregando, .ini-bloco { animation: none; }

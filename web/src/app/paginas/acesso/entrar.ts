@@ -1,5 +1,6 @@
 import { afterNextRender, Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { zoomTela } from '../../core/aparencia';
 import { AuthService } from '../../core/auth';
 import { AvisosService } from '../../core/avisos';
 import { Carregando } from '../../shared/carregando';
@@ -16,12 +17,12 @@ import { TelaAcesso } from './tela-acesso';
       @if (fase() !== 'login') {
         <div class="ent-abertura" aria-hidden="true">
           <div class="ent-revelar" [class.ent-revelar-ativo]="fase() === 'abertura'">
-            <div #marcaAbertura><of-marca [altura]="72" /></div>
+            <div #marcaAbertura><of-marca [altura]="alturaAbertura" /></div>
           </div>
         </div>
       }
 
-      <section class="acs-cartao ent-cartao" [class.ent-visivel]="fase() !== 'abertura'">
+      <section class="acs-cartao ent-cartao" [class.ent-visivel]="fase() !== 'abertura'" [attr.inert]="fase() === 'abertura' ? '' : null">
         <header class="acs-cabecalho">
           <div #marcaCartao class="ent-marca-cartao" [class.ent-visivel]="fase() === 'login'"><of-marca [altura]="40" /></div>
           <h1 class="acs-titulo">Bem-vindo de volta!</h1>
@@ -54,7 +55,7 @@ import { TelaAcesso } from './tela-acesso';
   styleUrls: ['./acesso.css'],
   styles: `
     .ent-abertura { position: absolute; inset: 0; display: grid; place-items: center; z-index: 3; pointer-events: none; }
-    .ent-revelar { padding: 28px; }
+    .ent-revelar { padding: 16px; max-width: 100%; }
     .ent-revelar-ativo {
       -webkit-mask-image: linear-gradient(90deg, #000 42%, transparent 58%);
       mask-image: linear-gradient(90deg, #000 42%, transparent 58%);
@@ -80,6 +81,7 @@ export class Entrar {
   private readonly avisos = inject(AvisosService);
   private readonly router = inject(Router);
 
+  protected readonly alturaAbertura = typeof innerWidth !== 'undefined' && innerWidth < 480 ? 44 : 72;
   protected readonly fase = signal<'abertura' | 'voo' | 'login'>(this.deveAbrir() ? 'abertura' : 'login');
   protected readonly login = signal('');
   protected readonly senha = signal('');
@@ -117,11 +119,12 @@ export class Entrar {
       this.fase.set('login');
       return;
     }
+    const z = zoomTela();
     const de = origem.getBoundingClientRect();
     const para = destino.getBoundingClientRect();
     const escala = para.height / de.height;
-    const dx = para.left + para.width / 2 - (de.left + de.width / 2);
-    const dy = para.top + para.height / 2 - (de.top + de.height / 2);
+    const dx = (para.left + para.width / 2 - (de.left + de.width / 2)) / z;
+    const dy = (para.top + para.height / 2 - (de.top + de.height / 2)) / z;
     const voo = origem.animate(
       [{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${escala})` }],
       { duration: 1100, easing: 'cubic-bezier(.65, 0, .35, 1)', fill: 'forwards' }

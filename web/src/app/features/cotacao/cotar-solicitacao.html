@@ -62,15 +62,15 @@
                 <tbody>
                   @for (l of f.linhas; track l.idSolicitacaoItem; let i = $index) {
                     <tr [class.ctr-indisponivel]="!l.disponivel">
-                      <td><input type="checkbox" [checked]="l.disponivel" [attr.aria-label]="'Fornecedor tem ' + l.descricao" (change)="alterarLinha(i, 'disponivel', $any($event.target).checked)" /></td>
+                      <td class="ctr-c-tem"><label class="ctr-tem-rot"><input type="checkbox" [checked]="l.disponivel" [attr.aria-label]="'Fornecedor tem ' + l.descricao" (change)="alterarLinha(i, 'disponivel', $any($event.target).checked)" /><span>Disponível</span></label></td>
                       <td class="ctr-item">
                         <b>{{ l.descricao }}</b><small class="num">Pedido: {{ l.pedido }} {{ l.unidade }}</small>
                         <input class="campo-mini" maxlength="150" placeholder="Marca, modelo ou item equivalente" [attr.aria-label]="'Item ofertado para ' + l.descricao" [disabled]="!l.disponivel" [value]="l.marcaModelo" (input)="alterarLinha(i, 'marcaModelo', $any($event.target).value)" />
                       </td>
-                      <td><input class="campo-mini num" inputmode="decimal" [attr.aria-label]="'Quantidade de ' + l.descricao" [disabled]="!l.disponivel" [value]="l.quantidade" (input)="alterarLinha(i, 'quantidade', $any($event.target).value)" /></td>
-                      <td><input ofMoeda class="campo-mini num" placeholder="0,00" [attr.aria-label]="'Valor unitário de ' + l.descricao" [disabled]="!l.disponivel" [value]="l.valorUnitario" (moeda)="alterarLinha(i, 'valorUnitario', $event)" /></td>
-                      <td><input ofMoeda class="campo-mini num" placeholder="0,00" [attr.aria-label]="'Desconto de ' + l.descricao" [disabled]="!l.disponivel" [value]="l.valorDesconto" (moeda)="alterarLinha(i, 'valorDesconto', $event)" /></td>
-                      <td class="ctr-dir num">{{ l.disponivel ? formatarMoeda(totalItem(l)) : 'Não tem' }}</td>
+                      <td data-rotulo="Qtd"><input class="campo-mini num" inputmode="decimal" [attr.aria-label]="'Quantidade de ' + l.descricao" [disabled]="!l.disponivel" [value]="l.quantidade" (input)="alterarLinha(i, 'quantidade', $any($event.target).value)" /></td>
+                      <td data-rotulo="Valor unit."><input ofMoeda class="campo-mini num" placeholder="0,00" [attr.aria-label]="'Valor unitário de ' + l.descricao" [disabled]="!l.disponivel" [value]="l.valorUnitario" (moeda)="alterarLinha(i, 'valorUnitario', $event)" /></td>
+                      <td data-rotulo="Desconto"><input ofMoeda class="campo-mini num" placeholder="0,00" [attr.aria-label]="'Desconto de ' + l.descricao" [disabled]="!l.disponivel" [value]="l.valorDesconto" (moeda)="alterarLinha(i, 'valorDesconto', $event)" /></td>
+                      <td class="ctr-dir num ctr-c-total" data-rotulo="Total">{{ l.disponivel ? formatarMoeda(totalItem(l)) : 'Não tem' }}</td>
                     </tr>
                   }
                 </tbody>

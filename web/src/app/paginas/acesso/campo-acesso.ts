@@ -52,8 +52,8 @@ const medeCampo = typeof CSS !== 'undefined' && CSS.supports('field-sizing', 'co
     </div>
   `,
   styles: `
-    .cac { display: flex; flex-direction: column; gap: 6px; }
-    .cac-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .cac { display: flex; flex-direction: column; gap: 6px; overflow-x: clip; }
+    .cac-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
     .cac-rotulo { font-size: 12.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); transition: color .45s var(--curva); }
     .cac:focus-within .cac-rotulo { color: var(--acao); }
     .cac-caixa { position: relative; display: flex; align-items: center; }
@@ -97,7 +97,7 @@ export class CampoAcesso {
   readonly autofocus = input(false);
   readonly erro = input<string | null>(null);
   readonly valor = model('');
-  protected readonly nativo = !medeCampo;
+  protected readonly nativo = !medeCampo || (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches);
   protected readonly visivel = signal(false);
   protected readonly focado = signal(false);
   protected readonly selecionando = signal(false);

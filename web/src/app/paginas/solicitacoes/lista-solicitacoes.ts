@@ -141,7 +141,22 @@ function lerAba(chave: string): string {
     .lsl-sem { color: var(--tinta-2); font-size: 13.5px; }
     .lsl-agir { height: 30px; padding: 0 12px; font-size: 13px; }
     @media (max-width: 1100px) { .lsl-opcional { display: none; } }
-    @media (max-width: 640px) { .lsl-c-sit { width: 130px; } .lsl-c-valor { width: 100px; } .lsl-c-num { width: 96px; } }
+    @media (max-width: 720px) {
+      .lsl-visoes { padding: 8px 10px; }
+      .lsl-tabela, .lsl-tabela tbody { display: block; table-layout: auto; }
+      .lsl-tabela thead { display: none; }
+      .lsl-tabela tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "num sit" "tit tit" "val acao"; gap: 6px 10px; padding: 12px; border-bottom: 1px solid var(--borda); }
+      .lsl-tabela td { display: block; width: auto !important; padding: 0; border: 0; }
+      .lsl-c-num { grid-area: num; display: flex !important; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+      .lsl-c-num small { margin-top: 0; }
+      .lsl-c-sit { grid-area: sit; text-align: right; }
+      .lsl-c-titulo { grid-area: tit; overflow: visible; }
+      .lsl-titulo { flex-wrap: wrap; gap: 4px 6px; }
+      .lsl-elipse { white-space: normal; overflow-wrap: anywhere; }
+      .lsl-c-valor { grid-area: val; text-align: left !important; align-self: center; }
+      .lsl-c-acao { grid-area: acao; align-self: center; }
+      .lsl-agir { min-height: 36px; }
+    }
   `,
 })
 export class ListaSolicitacoes {

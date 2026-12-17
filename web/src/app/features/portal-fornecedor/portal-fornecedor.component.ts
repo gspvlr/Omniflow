@@ -70,23 +70,29 @@ export class PortalFornecedorComponent implements OnInit {
     }
   }
 
+  protected valorNumerico(n: number): string {
+    return Number.isFinite(n) ? String(n) : '';
+  }
+
   protected atualizarQuantidade(idItem: number, valorBruto: string): void {
-    const numero = Number(valorBruto);
+    const vazio = valorBruto.trim() === '';
+    const numero = vazio ? Number.NaN : Number(valorBruto.replace(',', '.'));
     this.itens.update(lista =>
       lista.map(item =>
         item.id === idItem
-          ? { ...item, quantidadeConfirmada: Number.isFinite(numero) && numero >= 0 ? numero : 0 }
+          ? { ...item, quantidadeConfirmada: Number.isFinite(numero) && numero >= 0 ? numero : Number.NaN }
           : item
       )
     );
   }
 
   protected atualizarPrazo(idItem: number, valorBruto: string): void {
-    const numero = Math.trunc(Number(valorBruto));
+    const vazio = valorBruto.trim() === '';
+    const numero = vazio ? Number.NaN : Math.trunc(Number(valorBruto));
     this.itens.update(lista =>
       lista.map(item =>
         item.id === idItem
-          ? { ...item, prazoEntregaDias: Number.isFinite(numero) && numero >= 0 ? numero : 0 }
+          ? { ...item, prazoEntregaDias: Number.isFinite(numero) && numero >= 0 ? numero : Number.NaN }
           : item
       )
     );

@@ -53,15 +53,33 @@
 .apr-motivo { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .apr-btn-reprovar, .apr-btn-reprovar:hover { background: var(--erro); border-color: var(--erro); color: var(--primario-texto); }
 
+.apr-decisao-troca { margin-top: 12px; width: 100%; }
+.apr-decisao-troca button { flex: 1; }
+.apr-decisao-movel { display: none; }
+.apr-titulo .apr-quem, .apr-titulo .apr-quem-motivo { display: none; font-size: 13px; font-weight: 400; color: var(--tinta-2); }
+.apr-titulo .apr-quem-motivo { overflow-wrap: anywhere; }
+@media (hover: none), (pointer: coarse) { .apr-acoes { opacity: 1; } }
 @media (max-width: 900px) {
   .apr-opcional { display: none; }
   .apr-acoes { opacity: 1; }
   .apr-chips { margin-left: 0; justify-content: flex-start; }
 }
-.apr-titulo .apr-quem { display: none; font-size: 13.5px; font-weight: 400; color: var(--tinta-2); }
-@media (max-width: 600px) {
-  .apr-largo, .apr-acoes-col { display: none; }
-  .apr-titulo .apr-quem { display: block; }
-  .apr-tabela th, .apr-tabela td { padding-left: 12px; padding-right: 12px; }
+@media (max-width: 720px) {
+  .apr-visoes { padding: 8px 10px; }
+  .apr-filtros { padding: 8px 10px; gap: 8px; }
+  .apr-filtros of-filtro-busca { flex: 1 1 100%; max-width: none; }
+  .apr-largo, .apr-opcional { display: none; }
+  .apr-titulo .apr-quem, .apr-titulo .apr-quem-motivo { display: block; }
+  .apr-decisao-movel { display: inline-flex; }
+  .apr-tabela, .apr-tabela tbody { display: block; }
+  .apr-tabela thead { display: none; }
+  .apr-tabela tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; padding: 12px; border-bottom: 1px solid var(--borda); }
+  .apr-tabela td { display: block; width: auto; padding: 0; border: 0; }
+  .apr-tabela .apr-largo, .apr-tabela .apr-opcional { display: none; }
+  .apr-tabela td:first-child { grid-column: 1 / -1; }
+  .apr-tabela .apr-direita { text-align: left; }
+  .apr-texto.apr-direita { align-items: flex-start; }
+  .apr-acoes-col { display: block; width: auto; justify-self: end; align-self: center; }
+  .apr-rapido { width: 38px; height: 38px; }
 }
 @media (max-width: 520px) { .apr-resumo { grid-template-columns: 1fr; } }

@@ -107,7 +107,7 @@
                       inputmode="decimal"
                       min="0"
                       step="any"
-                      [value]="item.quantidadeConfirmada"
+                      [value]="valorNumerico(item.quantidadeConfirmada)"
                       (input)="atualizarQuantidade(item.id, $any($event.target).value)"
                     />
                   </label>
@@ -120,7 +120,7 @@
                       inputmode="numeric"
                       min="0"
                       step="1"
-                      [value]="item.prazoEntregaDias"
+                      [value]="valorNumerico(item.prazoEntregaDias)"
                       (input)="atualizarPrazo(item.id, $any($event.target).value)"
                     />
                   </label>

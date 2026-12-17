@@ -29,4 +29,21 @@
 .ocp-pessoa { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .ocp-avatar { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ciano-fundo); color: var(--acao); font-size: 11px; font-weight: 700; }
 @media (max-width: 1100px) { .ocp-opcional { display: none; } }
-@media (max-width: 700px) { .ocp-c-fornecedor { display: none; } .ocp-c-situacao { width: 130px; } .ocp-c-total { width: 104px; } .ocp-c-numero { width: 96px; } }
+@media (max-width: 720px) {
+  .ocp-visoes { padding: 8px 10px; }
+  .ocp-filtros { padding: 0 10px 8px; gap: 8px; }
+  .ocp-filtros of-filtro-busca { flex: 1 1 100%; max-width: none; }
+  .ocp-chips { width: 100%; margin-left: 0; justify-content: flex-start; }
+  .ocp-tabela, .ocp-tabela tbody { display: block; table-layout: auto; }
+  .ocp-tabela thead { display: none; }
+  .ocp-tabela tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "num sit" "tit tit" "forn tot"; gap: 6px 10px; padding: 12px; border-bottom: 1px solid var(--borda); }
+  .ocp-tabela td { display: block; width: auto !important; padding: 0; border: 0; }
+  .ocp-tabela .ocp-opcional { display: none; }
+  .ocp-c-numero { grid-area: num; display: flex !important; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+  .ocp-c-numero small { margin-top: 0; }
+  .ocp-c-situacao { grid-area: sit; text-align: right; }
+  .ocp-c-titulo { grid-area: tit; overflow: visible; }
+  .ocp-tabela .ocp-c-fornecedor { grid-area: forn; display: block; color: var(--tinta-2); font-size: 13.5px; align-self: center; }
+  .ocp-c-total { grid-area: tot; text-align: right !important; align-self: center; }
+  .ocp-elipse { white-space: normal; overflow-wrap: anywhere; }
+}

@@ -69,6 +69,7 @@ export class Tarefas implements OnInit {
   protected readonly dialogoAberto = signal(false);
   protected readonly prazoInicial = signal<string | null>(null);
   protected readonly mes = signal(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  protected readonly diaSelecionado = signal(diaDe(new Date()));
 
   protected readonly qtdFiltros = computed(() => (this.periodo() !== 'todos' ? 1 : 0) + (this.filtroTipo() ? 1 : 0) + (this.filtroResponsavel() ? 1 : 0));
   protected readonly responsaveis = computed(() => [...new Map(this.servico.lista().map(t => [t.idResponsavel, t.responsavel])).entries()].map(([id, nome]) => ({ id, nome })));
@@ -130,6 +131,11 @@ export class Tarefas implements OnInit {
       return { chave, dia: data.getDate(), doMes: data.getMonth() === primeiro.getMonth(), hoje: chave === hoje, tarefas: porDia.get(chave) ?? [] };
     });
   });
+  protected readonly tarefasDiaSelecionado = computed(() => this.calendario().find(d => d.chave === this.diaSelecionado())?.tarefas ?? []);
+  protected readonly rotuloDiaSelecionado = computed(() => {
+    const [a, m, d] = this.diaSelecionado().split('-').map(Number);
+    return new Date(a, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'long' });
+  });
 
   constructor() {
     effect(() => {
@@ -189,7 +195,9 @@ export class Tarefas implements OnInit {
   }
 
   protected irHoje(): void {
-    this.mes.set(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+    const hoje = new Date();
+    this.mes.set(new Date(hoje.getFullYear(), hoje.getMonth(), 1));
+    this.diaSelecionado.set(diaDe(hoje));
   }
 
   protected limparFiltros(): void {

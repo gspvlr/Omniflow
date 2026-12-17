@@ -60,8 +60,10 @@ import { diaDe, Tarefa, TarefasService, TipoTarefa, TIPOS } from './tarefas.serv
             <button type="button" class="btn btn-fantasma trd-excluir" (click)="confirmando.set(true)"><of-icone nome="lixo" /> Excluir</button>
           }
         }
-        <button type="button" class="btn btn-fantasma" (click)="fechado.emit()">Cancelar</button>
-        <button type="button" class="btn btn-primario" [disabled]="ocupado()" (click)="salvar()"><of-icone nome="check" /> {{ tarefa() ? 'Salvar alterações' : 'Criar tarefa' }}</button>
+        @if (!confirmando()) {
+          <button type="button" class="btn btn-fantasma" (click)="fechado.emit()">Cancelar</button>
+          <button type="button" class="btn btn-primario" [disabled]="ocupado()" (click)="salvar()"><of-icone nome="check" /> {{ tarefa() ? 'Salvar alterações' : 'Criar tarefa' }}</button>
+        }
       </ng-container>
     </of-dialogo>
   `,

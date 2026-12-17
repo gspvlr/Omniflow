@@ -136,7 +136,7 @@ function diaDe(data: string): string {
         @if (mencao() && sugestoes().length) {
           <ul class="cnv-sugestoes pop-entrar" role="listbox" aria-label="Mencionar alguém da conversa">
             @for (p of sugestoes(); track p.id; let i = $index) {
-              <li role="option" [class.cnv-sugestao-ativa]="i === ativa()" [attr.aria-selected]="i === ativa()" (mousedown)="$event.preventDefault(); mencionar(p)" (mouseenter)="ativa.set(i)">
+              <li role="option" [class.cnv-sugestao-ativa]="i === ativa()" [attr.aria-selected]="i === ativa()" (pointerdown)="$event.preventDefault()" (click)="mencionar(p)" (mouseenter)="ativa.set(i)">
                 <span class="cnv-avatar" aria-hidden="true">{{ iniciais(p.nome) }}</span>
                 <span class="cnv-sugestao-nome">{{ p.nome }}</span>
                 <span class="cnv-papel">{{ p.papel }}</span>
@@ -196,8 +196,8 @@ function diaDe(data: string): string {
     </div>
   `,
   styles: `
-    :host { display: flex; flex: 1; min-height: 0; }
-    .cnv { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    :host { display: flex; flex: 1; min-height: 0; min-width: 0; }
+    .cnv { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
     .cnv-pessoas { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 0 0 12px; }
     .cnv-pessoas-rotulo { margin-right: 4px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); }
     .cnv-pessoa { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 3px; border: 1px solid var(--borda); border-radius: 999px; background: var(--superficie-solida); font-size: 14px; }
@@ -208,8 +208,8 @@ function diaDe(data: string): string {
     .cnv-avatar { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 30%; background: var(--ciano-fundo); color: var(--acao); font-size: 10.5px; font-weight: 700; }
     .cnv-avatar-msg { width: 24px; height: 24px; align-self: flex-start; }
     .cnv-avatar-espaco { width: 24px; flex: none; }
-    .cnv-lista { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 3px; margin: 0 -16px; padding: 12px 20px; border-top: 1px solid var(--borda); border-bottom: 1px solid var(--borda); background: url('/papel-conversa-claro.png') 0 0 / 520px, url('/papel-conversa-claro.svg') 0 0 / 600px, #F4F9FD; scrollbar-width: thin; }
-    :host-context(.dark) .cnv-lista { background: url('/papel-conversa-escuro.png') 0 0 / 520px, url('/fundo-conversa-escuro.webp') 0 0 / 760px auto repeat, #0B1820; }
+    .cnv-lista { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 3px; margin: 0 -16px; padding: 12px 20px; border-top: 1px solid var(--borda); border-bottom: 1px solid var(--borda); background: url('/papel-conversa-claro.svg') 0 0 / 600px, #F4F9FD; scrollbar-width: thin; }
+    :host-context(.dark) .cnv-lista { background: url('/fundo-conversa-escuro.webp') 0 0 / 760px auto repeat, #0B1820; }
     .cnv-dia { align-self: center; margin: 12px 0 8px; padding: 3px 12px; border: 1px solid var(--borda); border-radius: 999px; background: var(--superficie-elevada); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); }
     .cnv-msg { display: flex; align-items: flex-start; gap: 7px; max-width: min(72%, 540px); margin-top: 2px; animation: cnv-chegar var(--dur-pop) var(--curva) var(--atraso) backwards; }
     .cnv-novo { margin-top: 8px; }
@@ -232,12 +232,12 @@ function diaDe(data: string): string {
     .cnv-reacao:hover { border-color: var(--acao); }
     .cnv-reacao-minha { border-color: color-mix(in srgb, var(--acao) 55%, var(--borda)); background: var(--ciano-fundo); }
     .cnv-reacao-minha b { color: var(--acao); }
-    .cnv-fora { position: fixed; inset: 0; z-index: 40; }
+    .cnv-fora { position: fixed; inset: 0; z-index: 67; }
     .cnv-reagir-ancora { position: relative; flex: none; align-self: center; }
     .cnv-reagir { width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--borda); border-radius: 50%; background: var(--superficie-elevada); font-size: 14px; line-height: 1; cursor: pointer; opacity: 0; filter: grayscale(1); transition: opacity var(--dur-micro) var(--curva), filter var(--dur-micro) var(--curva), border-color var(--dur-micro) var(--curva); }
     .cnv-msg:hover .cnv-reagir, .cnv-reagir:focus-visible, .cnv-reagir[aria-expanded="true"] { opacity: 1; }
     .cnv-reagir:hover, .cnv-reagir[aria-expanded="true"] { filter: none; border-color: var(--acao); }
-    .cnv-rapidas { position: absolute; z-index: 41; bottom: calc(100% + 6px); left: 50%; translate: -50% 0; display: flex; gap: 2px; padding: 4px 6px; border: 1px solid var(--borda-forte); border-radius: 999px; background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); transform-origin: bottom center; }
+    .cnv-rapidas { position: absolute; z-index: 68; bottom: calc(100% + 6px); left: 50%; translate: -50% 0; display: flex; gap: 2px; padding: 4px 6px; border: 1px solid var(--borda-forte); border-radius: 999px; background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); transform-origin: bottom center; }
     .cnv-minha .cnv-rapidas { left: auto; right: -6px; translate: none; transform-origin: bottom right; }
     .cnv-rapidas button, .cnv-emojis button { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; font-size: 19px; line-height: 1; cursor: pointer; transition: background var(--t-1) var(--curva), scale var(--t-1) var(--curva); }
     .cnv-rapidas button:hover, .cnv-emojis button:hover { background: var(--hover); scale: 1.18; }
@@ -251,11 +251,11 @@ function diaDe(data: string): string {
     .cnv-ferramenta { width: 36px; height: 40px; flex: none; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: var(--tinta-2); font-size: 17px; line-height: 1; cursor: pointer; filter: grayscale(1); transition: background var(--t-2) var(--curva), filter var(--t-2) var(--curva), color var(--t-2) var(--curva); }
     .cnv-ferramenta:hover, .cnv-ferramenta[aria-expanded="true"] { background: var(--hover); color: var(--acao); filter: none; }
     .cnv-arroba { font-size: 18px; font-weight: 600; filter: none; }
-    .cnv-emojis { position: absolute; z-index: 41; left: 0; bottom: calc(100% + 8px); width: min(340px, 100%); max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: 10px; border: 1px solid var(--borda-forte); border-radius: 14px; background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); scrollbar-width: thin; transform-origin: bottom left; }
+    .cnv-emojis { position: absolute; z-index: 68; left: 0; bottom: calc(100% + 8px); width: min(340px, 100%); max-height: min(300px, calc(var(--vvh, 100dvh) - 160px)); overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: 10px; border: 1px solid var(--borda-forte); border-radius: 14px; background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); scrollbar-width: thin; transform-origin: bottom left; }
     .cnv-emojis div { display: grid; grid-template-columns: repeat(auto-fill, 34px); gap: 2px; }
     .cnv-emojis-grupo { margin: 6px 2px 2px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); }
     .cnv-emojis-grupo:first-child { margin-top: 0; }
-    .cnv-sugestoes { position: absolute; z-index: 41; left: 0; bottom: calc(100% + 8px); width: min(340px, 100%); margin: 0; padding: 4px; list-style: none; border: 1px solid var(--borda-forte); border-radius: 12px; background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); transform-origin: bottom left; }
+    .cnv-sugestoes { position: absolute; z-index: 68; left: 0; bottom: calc(100% + 8px); width: min(340px, 100%); margin: 0; padding: 4px; list-style: none; border: 1px solid var(--borda-forte); border-radius: 12px; background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); transform-origin: bottom left; }
     .cnv-sugestoes li { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; cursor: pointer; }
     .cnv-sugestao-ativa { background: var(--hover); }
     .cnv-sugestao-nome { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -267,7 +267,7 @@ function diaDe(data: string): string {
     .cnv-foto { display: grid; place-items: center; min-width: 120px; min-height: 90px; margin: -2px -7px 4px; padding: 0; border: 0; border-radius: 9px; overflow: hidden; background: var(--neutro-fundo); color: var(--tinta-2); font-size: 22px; cursor: zoom-in; }
     .cnv-foto img { display: block; width: 300px; max-width: 100%; max-height: 320px; object-fit: cover; }
     .cnv-video { display: block; max-width: min(100%, 320px); max-height: 320px; margin: -2px -7px 4px; border-radius: 9px; background: #000; }
-    .cnv-arquivo { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 210px; margin: 0 0 4px; padding: 7px 9px; border: 1px solid var(--borda); border-radius: 9px; background: var(--hover); color: var(--tinta); font: inherit; text-align: left; cursor: pointer; transition: border-color var(--t-2) var(--curva); }
+    .cnv-arquivo { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; margin: 0 0 4px; padding: 7px 9px; border: 1px solid var(--borda); border-radius: 9px; background: var(--hover); color: var(--tinta); font: inherit; text-align: left; cursor: pointer; transition: border-color var(--t-2) var(--curva); }
     .cnv-arquivo:hover { border-color: var(--acao); }
     .cnv-arquivo > of-icone { color: var(--tinta-2); font-size: 16px; }
     .cnv-ocupado { opacity: .6; pointer-events: none; }
@@ -280,13 +280,29 @@ function diaDe(data: string): string {
     .cnv-pendentes img { width: 34px; height: 34px; flex: none; border-radius: 7px; object-fit: cover; }
     .cnv-pendentes button { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--tinta-2); font-size: 13px; cursor: pointer; transition: background var(--t-1) var(--curva), color var(--t-1) var(--curva); }
     .cnv-pendentes button:hover { background: var(--hover); color: var(--erro); }
-    .cnv-anexar { position: absolute; z-index: 41; left: 0; bottom: calc(100% + 8px); min-width: 200px; display: flex; flex-direction: column; gap: 2px; padding: 6px; border: 1px solid var(--borda-forte); border-radius: 14px; background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); transform-origin: bottom left; }
+    .cnv-anexar { position: absolute; z-index: 68; left: 0; bottom: calc(100% + 8px); min-width: 200px; display: flex; flex-direction: column; gap: 2px; padding: 6px; border: 1px solid var(--borda-forte); border-radius: 14px; background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); transform-origin: bottom left; }
     .cnv-anexar button { display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; border: 0; border-radius: 9px; background: transparent; color: var(--tinta); font: inherit; font-size: 14.5px; font-weight: 500; text-align: left; cursor: pointer; transition: background var(--t-1) var(--curva); }
     .cnv-anexar button:hover { background: var(--hover); }
     .cnv-camera { display: block; width: 100%; max-height: 60dvh; border-radius: 10px; background: #000; }
     .cnv-foto-grande { display: block; max-width: 100%; max-height: 70dvh; margin: 0 auto; border-radius: 8px; object-fit: contain; }
     @keyframes cnv-reagiu { from { opacity: 0; scale: .6; } }
     @keyframes cnv-chegar { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    @media (hover: none), (pointer: coarse) {
+      .cnv-reagir { opacity: .75; filter: none; }
+      .cnv-dica { display: none; }
+    }
+    @media (max-width: 600px) {
+      .cnv-pessoas { flex-wrap: wrap; gap: 4px; padding: 0 0 8px; }
+      .cnv-pessoa { height: auto; min-height: 24px; padding: 2px 8px 2px 3px; font-size: 12.5px; max-width: 100%; }
+      .cnv-lista { margin: 0 -10px; padding: 10px; }
+      .cnv-msg { max-width: 88%; }
+      .cnv-rapidas { position: fixed; left: 50% !important; right: auto !important; bottom: max(74px, env(safe-area-inset-bottom)); translate: -50% 0 !important; }
+      .cnv-escrever { flex-wrap: nowrap; width: 100%; max-width: 100%; box-sizing: border-box; gap: 2px; margin-top: 8px; padding: 3px; }
+      .cnv-escrever textarea { flex: 1 1 0; width: 0; min-width: 0; field-sizing: fixed; font-size: 16px; padding: 8px 6px; }
+      .cnv-ferramenta { width: 32px; height: 36px; font-size: 16px; }
+      .cnv-arroba { display: none; }
+      .cnv-enviar { width: 38px; height: 38px; }
+    }
     @media (prefers-reduced-motion: reduce) { .cnv-msg, .cnv-ola, .cnv-reacao { animation: none; } }
   `,
 })

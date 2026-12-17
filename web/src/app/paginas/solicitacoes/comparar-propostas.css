@@ -29,3 +29,10 @@
 .cmp-sem-aprovador { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: var(--erro-fundo); color: var(--erro); }
 .cmp-sem-aprovador of-icone { flex: none; font-size: 20px; }
 .cmp-acoes { display: flex; justify-content: flex-end; }
+@media (max-width: 640px) {
+  .cmp-matriz { min-width: 420px; }
+  .cmp-matriz th, .cmp-matriz td { padding: 8px 10px; font-size: 13.5px; }
+  .cmp-matriz tbody th { width: 120px; max-width: 135px; font-size: 13px; overflow-wrap: anywhere; }
+  .cmp-opcao { font-size: 14px; gap: 6px; }
+  .cmp-acoes .btn { width: 100%; }
+}

@@ -49,6 +49,7 @@
 .cpv-n { width: 36px; color: var(--tinta-2); }
 .cpv-dir { text-align: right !important; white-space: nowrap; }
 .cpv-un { width: 1%; color: var(--tinta-2); font-size: 12px; font-weight: 600; text-transform: uppercase; }
+.cpv-un-movel { display: none; }
 .cpv-item { font-weight: 600; }
 .cpv-forte { font-weight: 650; }
 .cpv-resposta { color: var(--sucesso); font-weight: 600; white-space: nowrap; }
@@ -103,16 +104,30 @@
 
 @media (max-width: 1100px) {
   .cpv-grade { grid-template-columns: 1fr; }
+  .cpv-grade aside.cpv-coluna:has(.cpv-reaprovar) { order: -1; }
   .cpv-faixa { grid-template-columns: 1fr; }
   .cpv-destaques > div:first-child { padding-left: 0; border-left: 0; }
   .cpv-dados { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cpv-dados-largo { grid-column: 1 / -1; }
 }
-@media (max-width: 600px) {
+@media (max-width: 640px) {
+  .cpv-faixa, .cpv-bloco-topo, .cpv-rodape-itens, .cpv-dobra-topo, .cpv-dobra-corpo, .cpv-lado { padding: 12px; }
+  .cpv-situacao h3 { font-size: 18px; }
   .cpv-destaques { flex-direction: column; gap: 10px; }
   .cpv-destaques > div { padding: 0; border-left: 0; max-width: none; }
-  .cpv-acao-necessaria { flex-wrap: wrap; }
-  .cpv-acao-quem { padding: 10px 0 0; border-left: 0; border-top: 1px solid var(--borda-forte); }
-  .cpv-edicao-totais { width: 100%; }
-  .cpv-edicao-totais .campo { flex: 1; width: auto; }
+  .cpv-acao-necessaria { flex-wrap: wrap; padding: 12px; }
+  .cpv-acao-quem { padding: 10px 0 0; border-left: 0; border-top: 1px solid var(--borda-forte); min-width: 0; width: 100%; }
+  .cpv-dados { grid-template-columns: 1fr; gap: 10px; }
+  .cpv-edicao-totais { flex-direction: column; width: 100%; }
+  .cpv-edicao-totais .campo { width: 100%; }
+  .cpv-tabela-area { overflow: visible; }
+  .cpv-tabela, .cpv-tabela tbody { display: block; }
+  .cpv-tabela thead, .cpv-tabela .cpv-un { display: none; }
+  .cpv-un-movel { display: inline; }
+  .cpv-tabela tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; padding: 12px; border-top: 1px solid var(--borda); }
+  .cpv-tabela td { display: block; width: auto; padding: 0; border: 0; text-align: left !important; white-space: normal !important; }
+  .cpv-tabela td[data-rotulo]::before { content: attr(data-rotulo) ': '; font-size: 12px; font-weight: 400; color: var(--tinta-2); }
+  .cpv-n { grid-column: 1 / -1; font-size: 12px; font-weight: 600; color: var(--acao); }
+  .cpv-n::before { content: 'Item #'; }
+  .cpv-c-desc, .cpv-c-resp { grid-column: 1 / -1; }
 }

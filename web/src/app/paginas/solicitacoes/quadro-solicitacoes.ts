@@ -31,10 +31,10 @@ function lerFechadas(chave: string): string[] {
   imports: [DatePipe, Icone],
   template: `
     @if (podeVoltar()) {
-      <button type="button" class="qdr-seta qdr-seta-esq" aria-label="Ver etapas anteriores" (click)="rolar(-1)" (mouseenter)="deslizar(-1)" (mouseleave)="parar()"><of-icone nome="esquerda" /></button>
+      <button type="button" class="qdr-seta qdr-seta-esq" aria-label="Ver etapas anteriores" (click)="rolar(-1)" (pointerenter)="deslizar(-1, $event)" (pointerleave)="parar()"><of-icone nome="esquerda" /></button>
     }
     @if (podeAvancar()) {
-      <button type="button" class="qdr-seta qdr-seta-dir" aria-label="Ver próximas etapas" (click)="rolar(1)" (mouseenter)="deslizar(1)" (mouseleave)="parar()"><of-icone nome="direita" /></button>
+      <button type="button" class="qdr-seta qdr-seta-dir" aria-label="Ver próximas etapas" (click)="rolar(1)" (pointerenter)="deslizar(1, $event)" (pointerleave)="parar()"><of-icone nome="direita" /></button>
     }
     <div #trilho class="qdr" role="list" aria-label="Solicitações por etapa">
       @for (c of colunas(); track c.id) {
@@ -106,7 +106,9 @@ function lerFechadas(chave: string): string[] {
                     <span class="qdr-tempo num"><of-icone nome="relogio" /> {{ textoDias(diasNaEtapa(s)) }}</span>
                   }
                   @if (acao(); as rotulo) {
-                    @if (!c.final && rotulo(s)) { <span class="qdr-acao">{{ rotulo(s) }} <of-icone nome="direita" /></span> }
+                    @if (!c.final && rotulo(s)) {
+                      <button type="button" class="qdr-acao" (click)="$event.stopPropagation(); abrir.emit({ id: s.id, aba: 'resumo' })">{{ rotulo(s) }} <of-icone nome="direita" /></button>
+                    }
                   }
                 </article>
               } @empty {
@@ -182,14 +184,16 @@ function lerFechadas(chave: string): string[] {
     .qdr-tempo { display: flex; align-items: center; gap: 5px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--borda); font-size: 12.5px; color: var(--tinta-2); }
     .qdr-rodape-final { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--borda); font-size: 12.5px; color: var(--tinta-2); }
     .qdr-rodape-final span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .qdr-acao { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 6px; font-size: 13.5px; font-weight: 650; color: var(--acao); }
+    .qdr-acao { align-self: flex-end; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 6px; padding: 4px 8px; border: 0; border-radius: 7px; background: transparent; font: inherit; font-size: 13.5px; font-weight: 650; color: var(--acao); cursor: pointer; }
+    .qdr-acao:hover { background: var(--ciano-fundo); }
     .qdr-prioridade { padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: var(--atencao-fundo); color: var(--atencao); }
     .qdr-urgente { background: var(--erro-fundo); color: var(--erro); }
     .qdr-vazia { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 28px 8px; text-align: center; font-size: 13px; color: var(--tinta-2); opacity: .8; }
     .qdr-vazia of-icone { font-size: 18px; }
     .qdr-mais { flex: none; height: 32px; border: 0; border-radius: 8px; background: var(--superficie-solida); color: var(--acao); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
     .qdr-mais:hover { background: var(--ciano-fundo); }
-    @media (max-width: 700px) { .qdr { scroll-snap-type: x mandatory; } .qdr-col { flex-basis: 82%; scroll-snap-align: start; } .qdr-chat { opacity: 1; } }
+    @media (max-width: 700px) { .qdr { padding: 10px; scroll-snap-type: x mandatory; } .qdr-col { flex-basis: 86%; min-height: 260px; scroll-snap-align: start; } .qdr-chat { opacity: 1; } .qdr-seta { display: none; } .qdr-recolher { width: 32px; height: 32px; } }
+    @media (hover: none), (pointer: coarse) { .qdr-seta { display: none; } .qdr-chat { opacity: 1; } }
     @keyframes qdr-entrar { from { opacity: 0; transform: translateY(6px); } }
     @keyframes qdr-seta { from { opacity: 0; scale: .8; } }
     @media (prefers-reduced-motion: reduce) { .qdr-card, .qdr-seta { animation: none; } .qdr-card:hover { translate: none; } }
@@ -299,7 +303,8 @@ export class QuadroSolicitacoes {
     if (this.podeAvancar() !== avancar) this.podeAvancar.set(avancar);
   }
 
-  protected deslizar(sentido: number): void {
+  protected deslizar(sentido: number, evento?: PointerEvent): void {
+    if (evento?.pointerType === 'touch') return;
     this.parar();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('sem-animacao')) return;
     const el = this.trilho().nativeElement;

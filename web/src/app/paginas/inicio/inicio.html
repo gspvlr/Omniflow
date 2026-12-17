@@ -1,8 +1,8 @@
 <section class="ini surgir">
   <of-cabecalho eyebrow="Compras" titulo="Acompanhamento" [selo]="hoje()">
     <div linha class="escopo ini-abas" role="tablist" aria-label="Partes do acompanhamento">
-      <button type="button" role="tab" [attr.aria-checked]="aba() === 'hoje'" [attr.aria-selected]="aba() === 'hoje'" (click)="trocarAba('hoje')"><of-icone nome="calendario" /> Hoje</button>
-      <button type="button" role="tab" [attr.aria-checked]="aba() === 'tarefas'" [attr.aria-selected]="aba() === 'tarefas'" (click)="trocarAba('tarefas')"><of-icone nome="lista" /> Tarefas</button>
+      <button type="button" role="tab" [attr.aria-selected]="aba() === 'hoje'" (click)="trocarAba('hoje')"><of-icone nome="calendario" /> Hoje</button>
+      <button type="button" role="tab" [attr.aria-selected]="aba() === 'tarefas'" (click)="trocarAba('tarefas')"><of-icone nome="lista" /> Tarefas</button>
     </div>
       @if (veOutros() || tarefas.equipe().length) {
         <div class="escopo" role="radiogroup" aria-label="De quem acompanhar">

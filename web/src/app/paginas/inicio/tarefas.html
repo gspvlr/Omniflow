@@ -125,17 +125,36 @@
             <div class="trf-cal-grade">
               @for (d of ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']; track d) { <span class="trf-cal-sem">{{ d }}</span> }
               @for (d of calendario(); track d.chave) {
-                <div class="trf-cal-dia" [class.trf-cal-fora]="!d.doMes" (dblclick)="nova(d.chave)">
+                <div class="trf-cal-dia" [class.trf-cal-fora]="!d.doMes" [class.trf-cal-sel]="diaSelecionado() === d.chave" (click)="diaSelecionado.set(d.chave)" (dblclick)="nova(d.chave)">
                   <span class="trf-cal-num num" [class.trf-cal-hoje]="d.hoje">{{ d.dia }}</span>
                   @for (t of d.tarefas.slice(0, 3); track t.id) {
-                    <button type="button" class="trf-cal-item" [class.trf-feita]="!!t.concluidaEm" [class.trf-atrasada]="atrasada(t)" (click)="abrir(t)">
+                    <button type="button" class="trf-cal-item" [class.trf-feita]="!!t.concluidaEm" [class.trf-atrasada]="atrasada(t)" (click)="$event.stopPropagation(); abrir(t)">
                       <of-icone [nome]="tipo(t).icone" /> {{ t.titulo }}
                     </button>
                   }
                   @if (d.tarefas.length > 3) { <span class="trf-cal-mais">+{{ d.tarefas.length - 3 }}</span> }
-                  <button type="button" class="trf-cal-add" [attr.aria-label]="'Nova tarefa em ' + d.chave" (click)="nova(d.chave)"><of-icone nome="mais" /></button>
+                  <button type="button" class="trf-cal-add" [attr.aria-label]="'Nova tarefa em ' + d.chave" (click)="$event.stopPropagation(); nova(d.chave)"><of-icone nome="mais" /></button>
                 </div>
               }
+            </div>
+            <div class="trf-cal-detalhe" aria-label="Tarefas do dia selecionado">
+              <div class="trf-cal-det-topo">
+                <strong>{{ rotuloDiaSelecionado() }}</strong>
+                <button type="button" class="btn" (click)="nova(diaSelecionado())"><of-icone nome="mais" /> Nova tarefa</button>
+              </div>
+              <div class="trf-cal-det-lista">
+                @for (t of tarefasDiaSelecionado(); track t.id) {
+                  <div class="trf-cal-det-item" [class.trf-feita]="!!t.concluidaEm">
+                    <ng-container [ngTemplateOutlet]="marca" [ngTemplateOutletContext]="{ $implicit: t }" />
+                    <button type="button" class="trf-cal-det-btn" (click)="abrir(t)">
+                      <strong>{{ t.titulo }}</strong>
+                      <small>{{ tipo(t).rotulo }} · {{ prazoTexto(t) }}</small>
+                    </button>
+                  </div>
+                } @empty {
+                  <p class="trf-col-vazia">Nenhuma tarefa neste dia.</p>
+                }
+              </div>
             </div>
           </div>
         }

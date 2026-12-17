@@ -11,12 +11,12 @@
 .ctr-itens a { font-size: 13.5px; font-weight: 600; color: var(--acao); }
 .ctr-foto { width: 52px; height: 52px; flex: none; object-fit: cover; border-radius: 8px; border: 1px solid var(--borda); }
 
-.ctr-propostas-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--borda); }
+.ctr-propostas-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 14px 18px; border-bottom: 1px solid var(--borda); }
 .ctr-editor .ctr-propostas-topo { justify-content: flex-start; padding: 10px 18px 10px 10px; }
 .ctr-editor { display: flex; flex-direction: column; min-width: 0; }
 .ctr-editor-corpo { display: flex; flex-direction: column; gap: 14px; padding: 16px 18px; }
 .ctr-subtitulo { margin: 4px 0 -4px; }
-.ctr-editor-rodape { display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--borda); }
+.ctr-editor-rodape { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--borda); }
 .ctr-btn-perigo { border-color: var(--erro); background: transparent; color: var(--erro); }
 .ctr-btn-perigo:hover { background: var(--erro-fundo); }
 .ctr-confirmar { margin: 0; line-height: 1.5; }
@@ -54,9 +54,27 @@
 .ctr-rodape-total { margin-right: auto; color: var(--tinta-2); font-size: 14px; }
 .ctr-rodape-total b { margin-left: 6px; color: var(--tinta); font-size: 18px; }
 
+.ctr-tem-rot { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.ctr-tem-rot span { display: none; font-size: 13px; color: var(--tinta-2); }
 @media (max-width: 900px) {
   .ctr { grid-template-columns: 1fr; }
+  .ctr-itens { max-height: 220px; overflow-y: auto; }
+}
+@media (max-width: 720px) {
+  .ctr-pedido, .ctr-editor-corpo, .ctr-propostas-topo, .ctr-editor-rodape { padding: 12px; }
+  .ctr-tabela-area { border: 0; overflow: visible; }
+  .ctr-tabela, .ctr-tabela tbody { display: block; }
+  .ctr-tabela thead { display: none; }
+  .ctr-tabela tbody { display: flex; flex-direction: column; gap: 10px; }
+  .ctr-tabela tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; border: 1px solid var(--borda); border-radius: 12px; background: var(--fundo); }
+  .ctr-tabela td { display: flex; flex-direction: column; gap: 4px; width: auto !important; min-width: 0; padding: 0; border: 0; text-align: left !important; }
+  .ctr-tabela td[data-rotulo]::before { content: attr(data-rotulo); font-size: 12px; font-weight: 500; color: var(--tinta-2); }
+  .ctr-c-tem, .ctr-item, .ctr-c-total { grid-column: 1 / -1; }
+  .ctr-tem-rot span { display: inline; }
+  .ctr-tabela td:nth-child(n+3) .campo-mini { max-width: none; margin-left: 0; text-align: left; }
+  .ctr-c-total { flex-direction: row !important; justify-content: space-between; padding-top: 6px !important; border-top: 1px solid var(--borda) !important; font-weight: 700; }
 }
 @media (max-width: 600px) {
-  .ctr-proposta { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "cab acoes" "total total" "info info"; }
+  .ctr-proposta { padding: 12px; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "cab acoes" "total total" "info info"; }
+  .ctr-rodape-total { width: 100%; }
 }

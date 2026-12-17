@@ -103,16 +103,16 @@
                   @for (item of o.itens; track item.id) {
                     <tr>
                       <td class="cpv-n num">{{ item.sequencia }}</td>
-                      <td>
+                      <td class="cpv-c-desc">
                         <span class="cpv-item">{{ item.descricao }}</span>
                         @if (item.marcaModelo) { <small>{{ item.marcaModelo }}</small> }
                       </td>
-                      <td class="cpv-dir num cpv-forte">{{ item.quantidade }}</td>
+                      <td class="cpv-dir num cpv-forte" data-rotulo="Quantidade">{{ item.quantidade }}<span class="cpv-un-movel"> {{ item.unidade }}</span></td>
                       <td class="cpv-un">{{ item.unidade }}</td>
-                      <td class="cpv-dir num">{{ formatarDecimal(item.valorUnitario) }}</td>
-                      <td class="cpv-dir num cpv-forte">{{ formatarDecimal(item.valorTotal) }}</td>
+                      <td class="cpv-dir num" data-rotulo="Unitário">{{ formatarDecimal(item.valorUnitario) }}</td>
+                      <td class="cpv-dir num cpv-forte" data-rotulo="Total">{{ formatarDecimal(item.valorTotal) }}</td>
                       @if (mostraResposta()) {
-                        <td>
+                        <td class="cpv-c-resp" data-rotulo="Fornecedor">
                           @if (item.quantidadeConfirmada !== null) {
                             <span class="cpv-resposta" [class.cpv-divergente]="item.quantidadeConfirmada !== item.quantidade"><span class="num">{{ item.quantidadeConfirmada }}</span> confirmado(s)</span>
                             @if (item.prazoEntrega) { <small class="num">Entrega {{ item.prazoEntrega | date: 'dd/MM/yyyy' }}</small> }

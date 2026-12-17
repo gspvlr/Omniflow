@@ -118,15 +118,17 @@
     </div>
 
     <section class="dts-abas-area">
-      <div #barraAbas class="dts-abas" role="tablist" aria-label="Detalhes">
-        <span class="dts-indicador" aria-hidden="true"></span>
-        <button type="button" role="tab" [class.dts-aba-ativa]="aba() === 'resumo'" [attr.aria-selected]="aba() === 'resumo'" (click)="aba.set('resumo')"><of-icone nome="relatorio" /> Resumo</button>
-        <button type="button" role="tab" [class.dts-aba-ativa]="aba() === 'propostas'" [attr.aria-selected]="aba() === 'propostas'" (click)="aba.set('propostas')">
-          <of-icone nome="balanca" /> Propostas <span class="dts-n num">{{ propostas().length }}</span>
-        </button>
-        <button type="button" role="tab" [class.dts-aba-ativa]="aba() === 'historico'" [attr.aria-selected]="aba() === 'historico'" (click)="aba.set('historico')">
-          <of-icone nome="relogio" /> Histórico <span class="dts-n num">{{ historico().length }}</span>
-        </button>
+      <div class="dts-abas-cab">
+        <div #barraAbas class="dts-abas" role="tablist" aria-label="Detalhes">
+          <span class="dts-indicador" aria-hidden="true"></span>
+          <button type="button" role="tab" [class.dts-aba-ativa]="aba() === 'resumo'" [attr.aria-selected]="aba() === 'resumo'" (click)="aba.set('resumo')"><of-icone nome="relatorio" /> Resumo</button>
+          <button type="button" role="tab" [class.dts-aba-ativa]="aba() === 'propostas'" [attr.aria-selected]="aba() === 'propostas'" (click)="aba.set('propostas')">
+            <of-icone nome="balanca" /> Propostas <span class="dts-n num">{{ propostas().length }}</span>
+          </button>
+          <button type="button" role="tab" [class.dts-aba-ativa]="aba() === 'historico'" [attr.aria-selected]="aba() === 'historico'" (click)="aba.set('historico')">
+            <of-icone nome="relogio" /> Histórico <span class="dts-n num">{{ historico().length }}</span>
+          </button>
+        </div>
         <button type="button" class="dts-abrir-conversa" aria-haspopup="dialog" (click)="conversaAberta.set(true)">
           <of-icone nome="conversa" /> Conversa
           @if (contadorConversa() > 0) { <span class="dts-n dts-n-quente num" [attr.aria-label]="contadorConversa() + ' mensagens não lidas'">{{ contadorConversa() }}</span> }

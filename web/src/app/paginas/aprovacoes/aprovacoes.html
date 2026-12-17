@@ -64,7 +64,8 @@
                     <span class="apr-titulo">
                       <small class="codigo">{{ numeroOc(r.numero) }}</small>
                       <strong>{{ r.titulo }}</strong>
-                      <small class="apr-quem">{{ r.solicitante }} · {{ r.departamento }}</small>
+                      <small class="apr-quem">{{ r.solicitante }} · {{ r.departamento }} · {{ r.fornecedor }}</small>
+                      @if (r.motivo) { <small class="apr-quem-motivo">{{ r.motivo }}</small> }
                     </span>
                     @if (r.comoSuperior) {
                       <span class="apr-marcas"><span class="selo selo-lavanda" [attr.data-dica]="'Como superior\nO aprovador escolhido foi ' + r.aprovador"><of-icone nome="escudo" /> No lugar de {{ r.aprovador.split(' ')[0] }}</span></span>
@@ -129,9 +130,12 @@
                   <span class="apr-titulo">
                     <small class="codigo">{{ numeroSc(a.numero) }}</small>
                     <strong>{{ a.titulo }}</strong>
-                    <small class="apr-quem">{{ a.solicitante }} · {{ a.departamento }}</small>
+                    <small class="apr-quem">{{ a.solicitante }} · {{ a.departamento }} · {{ a.fornecedor }}</small>
                   </span>
                   <span class="apr-marcas">
+                    @if (decisaoDe(a); as gm) {
+                      <span class="selo apr-decisao-movel" [class.selo-sucesso]="gm.decisao === 'A'" [class.selo-erro]="gm.decisao === 'R'" [class.selo-lavanda]="gm.decisao === 'P'">{{ gm.decisao === 'A' ? 'Aprovada' : gm.decisao === 'R' ? 'Reprovada' : 'Com ' + gm.aprovador }}</span>
+                    }
                     @if (a.comoSuperior) {
                       <span class="selo selo-lavanda" [attr.data-dica]="'Como superior\nO aprovador escolhido foi ' + a.aprovador"><of-icone nome="escudo" /> No lugar de {{ a.aprovador.split(' ')[0] }}</span>
                     }
@@ -205,6 +209,10 @@
     @if (r.comoSuperior) {
       <p class="apr-superior"><of-icone nome="escudo" /><span>Você vai decidir no lugar de <b>{{ r.aprovador }}</b>, como superior.</span></p>
     }
+    <div class="escopo apr-decisao-troca" role="radiogroup" aria-label="Decisão da revisão">
+      <button type="button" role="radio" [attr.aria-checked]="decidindo() === 'aprovar'" (click)="decidindo.set('aprovar'); tentou.set(false)">Aprovar revisão</button>
+      <button type="button" role="radio" [attr.aria-checked]="decidindo() === 'reprovar'" (click)="decidindo.set('reprovar'); tentou.set(false)">Reprovar revisão</button>
+    </div>
     <label class="campo apr-justificativa" [class.obrigatorio]="decidindo() === 'reprovar'" [class.invalido]="tentou() && decidindo() === 'reprovar' && !justificativa().trim()">
       <span>{{ decidindo() === 'reprovar' ? 'Justificativa' : 'Comentário' }}</span>
       <textarea rows="3" maxlength="1000" [value]="justificativa()" (input)="justificativa.set($any($event.target).value)"

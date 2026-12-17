@@ -31,20 +31,21 @@ let primeiraEntrada = true;
     </main>
   `,
   styles: `
-    .acs { position: relative; min-height: calc(100dvh / var(--zoom, 1)); display: flex; align-items: center; justify-content: center; padding: 40px 16px; overflow: hidden; }
+    .acs { position: relative; min-height: calc(100dvh / var(--zoom, 1)); display: flex; align-items: center; justify-content: center; padding: max(32px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); overflow: hidden; }
     .acs-luz { position: absolute; inset: 0; pointer-events: none; background:
       radial-gradient(42rem 30rem at 28% 28%, rgba(140, 203, 216, .11), rgba(140, 203, 216, .04) 45%, transparent 72%),
       radial-gradient(40rem 28rem at 72% 74%, rgba(185, 170, 221, .09), rgba(185, 170, 221, .03) 45%, transparent 72%); }
     .acs-luz-entrada { animation: acs-luz 2s var(--curva) both; }
     .acs-fumaca { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-    .acs-tema { position: absolute; top: 16px; right: 16px; z-index: 5; display: flex; gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid var(--borda); background: var(--superficie-solida); box-shadow: var(--sombra); }
+    .acs-tema { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); z-index: 5; display: flex; gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid var(--borda); background: var(--superficie-solida); box-shadow: var(--sombra); }
     .acs-tema button { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--tinta-2); font-size: 16px; cursor: pointer; transition: background .4s var(--curva), color .4s var(--curva); }
     .acs-tema button:hover { color: var(--tinta); }
     .acs-tema .acs-tema-ativo { background: var(--ciano-fundo); color: var(--acao); }
     .acs-centro { position: relative; width: 100%; max-width: 440px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
     .acs-copyright { font-size: 13.5px; color: var(--tinta-2); text-align: center; }
     @keyframes acs-luz { from { opacity: 0; } to { opacity: 1; } }
-    @media (max-width: 560px), (max-height: 640px) { .acs { padding: 72px 16px 28px; } }
+    @media (max-width: 560px), (max-height: 640px) { .acs { padding: calc(56px + env(safe-area-inset-top)) 12px max(20px, env(safe-area-inset-bottom)); } }
+    @media (max-height: 480px) { .acs { align-items: flex-start; padding-top: calc(52px + env(safe-area-inset-top)); } }
   `,
 })
 export class TelaAcesso {
