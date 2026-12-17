@@ -2,6 +2,7 @@ import { Component, computed, input, signal } from '@angular/core';
 
 export type ModeloCarregamento = 'traco' | 'esqueleto' | 'barra';
 const CHAVE = 'omniflow.carregamento';
+let proximoGradiente = 0;
 
 function lerModelo(): ModeloCarregamento {
   try {
@@ -44,14 +45,14 @@ export function definirModeloCarregamento(modelo: ModeloCarregamento): void {
           @if (telaCheia()) { <img class="crg-felino" src="simbolo.png" alt="" aria-hidden="true" /> }
           <svg class="crg-traco" viewBox="0 0 212 40" aria-hidden="true">
             <defs>
-              <linearGradient id="crg-gradiente" x1="0" x2="1">
+              <linearGradient [attr.id]="gradId" x1="0" x2="1">
                 <stop offset="0" stop-color="#55D8F2" />
                 <stop offset=".55" stop-color="#6FE6C1" />
                 <stop offset="1" stop-color="#C3A6F7" />
               </linearGradient>
             </defs>
             <path class="crg-trilho" d="M6 26 C 38 4, 66 40, 104 20 S 170 2, 206 18" pathLength="100" />
-            <path class="crg-linha" d="M6 26 C 38 4, 66 40, 104 20 S 170 2, 206 18" pathLength="100" />
+            <path class="crg-linha" [attr.stroke]="'url(#' + gradId + ')'" d="M6 26 C 38 4, 66 40, 104 20 S 170 2, 206 18" pathLength="100" />
           </svg>
           <span class="crg-texto">{{ texto() }}</span>
         </div>
@@ -61,12 +62,12 @@ export function definirModeloCarregamento(modelo: ModeloCarregamento): void {
   styles: `
     :host { display: block; }
     .crg { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 24px; }
-    .crg-tela { position: fixed; inset: 0; z-index: 900; justify-content: center; background: color-mix(in srgb, var(--fundo) 72%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); animation: crg-aparecer var(--dur-transicao) var(--curva) var(--atraso) backwards; }
+    .crg-tela { position: fixed; inset: 0; z-index: 900; justify-content: center; background: color-mix(in srgb, var(--fundo) 92%, transparent); animation: crg-aparecer var(--dur-transicao) var(--curva) var(--atraso) backwards; }
     .crg-felino { width: 84px; height: auto; animation: crg-aparecer .6s var(--curva) backwards; }
     .crg-traco { width: 160px; height: 32px; overflow: visible; }
     .crg-trilho, .crg-linha { fill: none; stroke-width: 3; stroke-linecap: round; }
     .crg-trilho { stroke: var(--borda); }
-    .crg-linha { stroke: url(#crg-gradiente); stroke-dasharray: 100; animation: crg-desenhar 1.8s cubic-bezier(.65, 0, .35, 1) infinite; }
+    .crg-linha { stroke-dasharray: 100; animation: crg-desenhar 1.8s cubic-bezier(.65, 0, .35, 1) infinite; }
     .crg-texto { font-size: 14px; color: var(--tinta-2); letter-spacing: .02em; }
     @keyframes crg-desenhar { 0% { stroke-dashoffset: 100; opacity: 1; } 55% { stroke-dashoffset: 0; opacity: 1; } 80%, 100% { stroke-dashoffset: 0; opacity: 0; } }
     @keyframes crg-aparecer { from { opacity: 0; } }
@@ -94,6 +95,7 @@ export class Carregando {
   readonly telaCheia = input(false);
   readonly lista = input(false);
   readonly modelo = input<ModeloCarregamento | null>(null);
+  protected readonly gradId = `crg-grad-${++proximoGradiente}`;
   protected readonly linhas = [0, 1, 2, 3, 4, 5, 6];
   protected readonly modo = computed(() => (this.telaCheia() ? 'traco' : this.modelo() ?? (this.lista() ? modeloCarregamento() : 'traco')));
 }

@@ -68,13 +68,15 @@ export function linhaEndereco(e: Partial<Endereco> | null): string {
     .end-bairro { grid-column: span 3; }
     .end-cidade { grid-column: span 4; }
     .end-uf { grid-column: span 2; }
-    .end-cep-campo { position: relative; display: block; }
-    .end-situacao { position: absolute; right: 10px; top: 50%; translate: 0 -50%; font-size: 13px; color: var(--tinta-2); pointer-events: none; }
+    .end-cep-campo { display: flex; flex-direction: column; gap: 4px; }
+    .end-cep-campo input { width: 100%; }
+    .end-situacao { font-size: 12.5px; color: var(--tinta-2); }
     .end-erro { color: var(--erro); }
     @media (max-width: 600px) {
-      .end { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .end-cep, .end-numero, .end-uf { grid-column: span 1; }
-      .end-logradouro, .end-complemento, .end-bairro, .end-cidade { grid-column: span 2; }
+      .end { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .end-cep, .end-logradouro, .end-bairro { grid-column: 1 / -1; }
+      .end-numero, .end-uf { grid-column: span 1; }
+      .end-complemento, .end-cidade { grid-column: span 2; }
     }
   `,
 })

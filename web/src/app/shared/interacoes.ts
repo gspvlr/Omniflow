@@ -33,7 +33,7 @@ interface Dica {
     .prg-on { opacity: 1; transition-delay: 0s; }
     .prg::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 38%; border-radius: 0 2px 2px 0; background: linear-gradient(90deg, transparent, var(--acao) 30%, var(--primario) 70%, transparent); animation: prg-correr 1.1s cubic-bezier(.45, .05, .35, 1) infinite; }
     @keyframes prg-correr { from { transform: translateX(-100%); } to { transform: translateX(270%); } }
-    .dic { position: fixed; z-index: 3000; top: 0; left: 0; max-width: 300px; display: flex; align-items: flex-start; gap: 10px; padding: 7px 11px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); font: 500 12.5px/1.5 var(--fonte); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(6px) scale(.97); transform-origin: var(--ax, 50%) 0; transition: opacity var(--dur-pop) var(--curva), transform var(--dur-pop) var(--curva); }
+    .dic { position: fixed; z-index: 3000; top: 0; left: 0; max-width: min(300px, calc(100vw / var(--zoom, 1) - 16px)); display: flex; align-items: flex-start; gap: 10px; padding: 7px 11px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); font: 500 12.5px/1.5 var(--fonte); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(6px) scale(.97); transform-origin: var(--ax, 50%) 0; transition: opacity var(--dur-pop) var(--curva), transform var(--dur-pop) var(--curva); }
     .dic-acima { transform: translateY(-6px) scale(.97); transform-origin: var(--ax, 50%) 100%; }
     .dic-visivel { opacity: 1; transform: none; }
     .dic-rica { padding: 11px 13px; border-radius: 13px; }
@@ -78,7 +78,21 @@ export class Interacoes {
         if (e.key === 'Enter' || e.key === ' ') this.progresso.interagiu(e.target as Element | null);
       };
       const sobre = (e: PointerEvent) => this.sobre(e);
-      const esconder = () => this.esconder();
+      const esconder = (e: PointerEvent) => {
+        if (e.pointerType === 'touch') {
+          const ajuda = (e.target as Element | null)?.closest<HTMLElement>('.cfg-ajuda[data-dica]');
+          if (ajuda) {
+            if (this.alvo === ajuda && this.visivel()) this.esconder();
+            else {
+              this.esconder();
+              this.alvo = ajuda;
+              this.mostrar(ajuda);
+            }
+            return;
+          }
+        }
+        this.esconder();
+      };
       const aoRolar = () => {
         this.rolandoAte = performance.now() + 160;
         if (this.alvo || this.visivel() || this.espera) this.esconder();
@@ -155,8 +169,8 @@ export class Interacoes {
       const largura = balao.offsetWidth;
       const altura = balao.offsetHeight;
       const acima = caixa.bottom + 10 + altura > tela.altura - 8;
-      const esquerda = Math.min(Math.max(8, caixa.left + caixa.width / 2 - largura / 2), tela.largura - largura - 8);
-      const topo = acima ? caixa.top - altura - 10 : caixa.bottom + 10;
+      const esquerda = Math.max(8, Math.min(caixa.left + caixa.width / 2 - largura / 2, tela.largura - largura - 8));
+      const topo = Math.max(8, Math.min(acima ? caixa.top - altura - 10 : caixa.bottom + 10, tela.altura - altura - 8));
       const seta = Math.min(Math.max(14, caixa.left + caixa.width / 2 - esquerda), largura - 14);
       balao.style.left = `${esquerda}px`;
       balao.style.top = `${topo}px`;

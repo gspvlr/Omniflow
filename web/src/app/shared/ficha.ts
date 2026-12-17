@@ -88,8 +88,8 @@ function montar(tipo: TipoFicha, d: Record<string, any>): DadosFicha {
   imports: [Icone, Medalha, PreviaMedalha],
   template: `
     <button type="button" class="fch-gatilho" aria-haspopup="dialog" [style.anchor-name]="ancora"
-      (click)="alternar()" (mouseenter)="agendar()" (mouseleave)="soltar()"><ng-content /></button>
-    <div #cartao popover="auto" class="fch" [style.position-anchor]="ancora" (mouseenter)="segurar()" (mouseleave)="soltar()" (toggle)="aoAlternar($event)">
+      (click)="alternar()" (pointerenter)="agendar($event)" (pointerleave)="soltar($event)"><ng-content /></button>
+    <div #cartao popover="auto" class="fch" [style.position-anchor]="ancora" (pointerenter)="segurar($event)" (pointerleave)="soltar($event)" (toggle)="aoAlternar($event)">
       @if (dados(); as f) {
         @if (f.capa && !equipeAberta()) { <div class="fch-capa" [style.background-image]="'url(' + f.capa + ')'"></div> }
         <header class="fch-topo" [class.fch-topo-capa]="f.capa && !equipeAberta()">
@@ -100,6 +100,7 @@ function montar(tipo: TipoFicha, d: Record<string, any>): DadosFicha {
           @else if (f.icone) { <span class="fch-avatar"><of-icone [nome]="f.icone" /></span> }
           @else { <span class="fch-avatar fch-iniciais">{{ iniciais(f.titulo) }}</span> }
           <span class="fch-nome"><strong>{{ f.titulo }}</strong><small>{{ f.subtitulo }}</small></span>
+          <button type="button" class="fch-fechar" aria-label="Fechar" (click)="fechar()"><of-icone nome="x" /></button>
         </header>
         @if (!equipeAberta() && f.medalhas.length) {
           <div class="fch-medalhas" aria-label="Conquistas">
@@ -163,9 +164,12 @@ function montar(tipo: TipoFicha, d: Record<string, any>): DadosFicha {
     :host { display: inline-block; max-width: 100%; vertical-align: bottom; }
     .fch-gatilho { display: block; max-width: calc(100% + 10px); margin: -2px -5px -4px; padding: 2px 5px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted var(--borda-forte); text-underline-offset: 4px; transition: background var(--t-2) var(--curva), color var(--t-2) var(--curva); }
     .fch-gatilho:hover, .fch-gatilho:focus-visible { background: var(--ciano-fundo); color: var(--acao); }
-    .fch { inset: auto; width: 320px; max-height: min(520px, 80vh); margin: 8px 0; padding: 14px 16px; border: 1px solid var(--borda-forte); border-radius: 14px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); overflow-y: auto; scrollbar-width: thin; position-area: bottom span-right; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline; }
+    .fch { inset: auto; width: min(320px, calc(100vw / var(--zoom, 1) - 24px)); max-height: min(520px, calc(var(--vvh, 100dvh) - 24px)); margin: 8px 0; padding: 14px 16px; border: 1px solid var(--borda-forte); border-radius: 14px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); overflow-y: auto; scrollbar-width: thin; position-area: bottom span-right; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline; }
     .fch:popover-open { display: flex; flex-direction: column; gap: 12px; animation: fch-entrar var(--dur-pop) var(--curva) var(--atraso) backwards; }
     @supports not (position-area: bottom) { .fch { inset: 0; margin: auto; height: fit-content; } }
+    .fch-fechar { display: none; width: 32px; height: 32px; flex: none; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--tinta-2); font-size: 16px; cursor: pointer; }
+    .fch-fechar:hover { background: var(--hover); color: var(--tinta); }
+    @media (max-width: 600px) { .fch { position-area: none; inset: 0; margin: auto; height: fit-content; } .fch-fechar { display: grid; } }
     .fch-topo { display: flex; align-items: center; gap: 12px; }
     .fch-capa { flex: none; aspect-ratio: 7 / 2; margin: -14px -16px -12px; background: var(--neutro-fundo) center / cover no-repeat; }
     .fch-topo-capa { align-items: flex-end; }
@@ -229,17 +233,20 @@ export class Ficha {
   private fixada = false;
   private espera = 0;
 
-  protected agendar(): void {
+  protected agendar(e?: PointerEvent): void {
+    if (e?.pointerType === 'touch') return;
     clearTimeout(this.espera);
     if (!this.aberta()) this.espera = window.setTimeout(() => this.abrir(), 350);
   }
 
-  protected soltar(): void {
+  protected soltar(e?: PointerEvent): void {
+    if (e?.pointerType === 'touch') return;
     clearTimeout(this.espera);
     if (this.aberta() && !this.fixada) this.espera = window.setTimeout(() => this.fechar(), 250);
   }
 
-  protected segurar(): void {
+  protected segurar(e?: PointerEvent): void {
+    if (e?.pointerType === 'touch') return;
     clearTimeout(this.espera);
   }
 
@@ -309,7 +316,7 @@ export class Ficha {
     });
   }
 
-  private fechar(): void {
+  protected fechar(): void {
     if (this.aberta()) this.cartao().nativeElement.hidePopover();
   }
 }

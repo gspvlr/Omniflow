@@ -1,4 +1,5 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, inject, input, signal, viewChild } from '@angular/core';
+import { caixaSemZoom, telaSemZoom } from '../core/aparencia';
 import { AuthService } from '../core/auth';
 import { AvisosService } from '../core/avisos';
 import { Icone, NomeIcone } from './icone';
@@ -143,29 +144,26 @@ async function baixarPdf(dados: Exportacao, usuario: string): Promise<void> {
   imports: [Icone],
   template: `
     <span class="exp">
-      <button type="button" class="btn" [disabled]="desabilitado() || gerando()" [attr.aria-expanded]="aberto()" aria-haspopup="menu"
-        title="Baixa exatamente as linhas da aba e dos filtros atuais" (click)="aberto.set(!aberto())">
+      <button #bt type="button" class="btn" [disabled]="desabilitado() || gerando()" [attr.aria-expanded]="aberto()" aria-haspopup="menu"
+        title="Baixa exatamente as linhas da aba e dos filtros atuais" (click)="alternar()">
         <of-icone nome="baixar" /> {{ gerando() ? 'Gerando…' : 'Exportar' }} <of-icone class="exp-seta" nome="direita" />
       </button>
-      @if (aberto()) {
-        <span class="exp-fora" (click)="aberto.set(false)" aria-hidden="true"></span>
-        <span class="exp-menu pop-entrar" role="menu" (keydown.escape)="aberto.set(false)">
-          <span class="exp-rotulo">Exportar a visão atual</span>
-          @for (f of formatos; track f.id) {
-            <button type="button" role="menuitem" (click)="exportar(f.id)">
-              <of-icone class="exp-icone" [nome]="f.icone" />
-              <span class="exp-txt"><strong>{{ f.nome }}</strong><small>{{ f.dica }}</small></span>
-            </button>
-          }
-        </span>
-      }
+      <div #pop popover class="exp-menu" role="menu" (toggle)="aberto.set($any($event).newState === 'open')">
+        <span class="exp-rotulo">Exportar a visão atual</span>
+        @for (f of formatos; track f.id) {
+          <button type="button" role="menuitem" (click)="exportar(f.id)">
+            <of-icone class="exp-icone" [nome]="f.icone" />
+            <span class="exp-txt"><strong>{{ f.nome }}</strong><small>{{ f.dica }}</small></span>
+          </button>
+        }
+      </div>
     </span>
   `,
   styles: `
     .exp { position: relative; display: inline-flex; }
     .exp-seta { font-size: 12.5px; transform: rotate(90deg); }
-    .exp-fora { position: fixed; inset: 0; z-index: 40; }
-    .exp-menu { position: absolute; z-index: 41; top: calc(100% + 6px); right: 0; width: 280px; display: flex; flex-direction: column; gap: 2px; padding: 6px; border: 1px solid var(--borda-forte); border-radius: 12px; background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); }
+    .exp-menu { position: fixed; inset: auto; margin: 0; width: min(280px, calc(100vw / var(--zoom, 1) - 20px)); max-height: calc(var(--vvh, 100dvh) - 20px); overflow-y: auto; flex-direction: column; gap: 2px; padding: 6px; border: 1px solid var(--borda-forte); border-radius: 12px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); }
+    .exp-menu:popover-open { display: flex; animation: pop-entrar var(--dur-pop) var(--curva) backwards; }
     .exp-rotulo { padding: 6px 8px 4px; font-size: 12.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); }
     .exp-menu button { display: flex; align-items: flex-start; gap: 12px; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta); font: inherit; text-align: left; cursor: pointer; transition: background var(--t-2) var(--curva); }
     .exp-menu button:hover, .exp-menu button:focus-visible { background: var(--hover); outline: none; }
@@ -174,7 +172,7 @@ async function baixarPdf(dados: Exportacao, usuario: string): Promise<void> {
     .exp-txt { display: flex; flex-direction: column; }
     .exp-txt strong { font-size: 14.5px; font-weight: 600; }
     .exp-txt small { font-size: 13px; color: var(--tinta-2); }
-    @media (max-width: 600px) { .exp-menu { position: fixed; left: 16px; right: 16px; top: auto; bottom: 16px; width: auto; } }
+    @media (max-width: 600px) { .exp-menu { left: 10px !important; right: 10px; top: auto !important; bottom: max(10px, env(safe-area-inset-bottom)); width: auto; max-width: none; } }
   `,
 })
 export class Exportar {
@@ -182,6 +180,8 @@ export class Exportar {
   private readonly auth = inject(AuthService);
   readonly dados = input.required<() => Exportacao>();
   readonly desabilitado = input(false);
+  private readonly bt = viewChild.required<ElementRef<HTMLElement>>('bt');
+  private readonly pop = viewChild.required<ElementRef<HTMLElement>>('pop');
   protected readonly aberto = signal(false);
   protected readonly gerando = signal(false);
   protected readonly formatos: { id: Formato; icone: NomeIcone; nome: string; dica: string }[] = [
@@ -190,8 +190,21 @@ export class Exportar {
     { id: 'csv', icone: 'csv', nome: 'CSV', dica: 'Só os dados, para importar em outro sistema' },
   ];
 
+  protected alternar(): void {
+    const pop = this.pop().nativeElement;
+    if (pop.matches(':popover-open')) {
+      pop.hidePopover();
+      return;
+    }
+    pop.showPopover();
+    const caixa = caixaSemZoom(this.bt().nativeElement);
+    const tela = telaSemZoom();
+    pop.style.top = `${Math.max(8, Math.min(caixa.bottom + 6, tela.altura - pop.offsetHeight - 8))}px`;
+    pop.style.left = `${Math.max(8, Math.min(caixa.right - pop.offsetWidth, tela.largura - pop.offsetWidth - 8))}px`;
+  }
+
   protected async exportar(formato: Formato): Promise<void> {
-    this.aberto.set(false);
+    this.pop().nativeElement.hidePopover();
     this.gerando.set(true);
     try {
       const dados = this.dados()();

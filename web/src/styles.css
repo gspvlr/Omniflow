@@ -41,6 +41,7 @@
   --t-1: .16s;
   --t-2: .2s;
   --t-3: .28s;
+  --vvh: calc(100dvh / var(--zoom, 1));
   color-scheme: light;
 }
 
@@ -78,15 +79,17 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-* { scrollbar-width: none !important; }
-::-webkit-scrollbar { display: none; width: 0; height: 0; }
+* { scrollbar-width: thin; scrollbar-color: var(--borda-forte) transparent; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { border-radius: 999px; background: var(--borda-forte); }
+::-webkit-scrollbar-track { background: transparent; }
 
 html, body { height: 100%; margin: 0; }
 dialog:modal { margin: auto; }
 
 .escopo { display: inline-flex; padding: 3px; border: 1px solid var(--borda); border-radius: 10px; background: var(--neutro-fundo); }
 .escopo button { height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta-2); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; transition: background var(--dur-micro) var(--curva), color var(--dur-micro) var(--curva); }
-.escopo button[aria-checked="true"] { background: var(--superficie-solida); color: var(--tinta); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
+.escopo button[aria-checked="true"], .escopo button[aria-selected="true"] { background: var(--superficie-solida); color: var(--tinta); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
 
 body {
   font-family: var(--fonte);
@@ -126,8 +129,8 @@ td, th { font-variant-numeric: tabular-nums; }
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 36px;
-  padding: 0 14px;
+  min-height: 36px;
+  padding: 6px 14px;
   border-radius: 8px;
   border: 1px solid var(--borda-forte);
   background: transparent;
@@ -152,7 +155,7 @@ td, th { font-variant-numeric: tabular-nums; }
   50% { box-shadow: -10px 0 0 color-mix(in srgb, currentColor 35%, transparent), 10px 0 0 color-mix(in srgb, currentColor 100%, transparent); opacity: 1; }
 }
 .btn-fantasma { border-color: transparent; color: var(--acao); }
-.btn-icone { width: 36px; padding: 0; }
+.btn-icone { width: 36px; height: 36px; padding: 0; }
 
 .campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .campo > span:first-child { font-size: 12.5px; font-weight: 500; color: var(--tinta-2); }
@@ -179,7 +182,7 @@ td, th { font-variant-numeric: tabular-nums; }
 .campo.obrigatorio > span:first-child::after { content: ' *'; color: var(--erro); }
 .form-secao { display: flex; flex-direction: column; gap: 12px; }
 .form-secao + .form-secao { margin-top: 20px; padding-top: 18px; border-top: 1px dashed var(--borda); }
-.form-titulo { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 650; }
+.form-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 15px; font-weight: 650; }
 .form-indice { padding: 2px 7px; border-radius: 6px; background: var(--ciano-fundo); color: var(--acao); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .form-titulo small { margin-left: auto; font-size: 13.5px; font-weight: 400; color: var(--tinta-2); }
 .form-grade { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
@@ -196,6 +199,10 @@ td, th { font-variant-numeric: tabular-nums; }
   .form-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fg-3, .fg-4 { grid-column: 1 / -1; }
   .fg-1, .fg-2 { grid-column: span 1; }
+}
+@media (max-width: 480px) {
+  .form-grade { grid-template-columns: 1fr; }
+  .fg-1, .fg-2, .fg-3, .fg-4 { grid-column: 1 / -1; }
 }
 .campo.invalido input, .campo.invalido select, .campo.invalido textarea { border-color: var(--erro); }
 .campo.invalido input:focus, .campo.invalido textarea:focus { box-shadow: 0 0 0 3px var(--erro-fundo); }
@@ -258,3 +265,9 @@ td, th { font-variant-numeric: tabular-nums; }
 
 .tpo-bt { position: relative; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--tinta-2); font-size: 17px; cursor: pointer; transition: background var(--t-2) var(--curva), color var(--t-2) var(--curva); }
 .tpo-bt:hover, .tpo-bt[aria-expanded="true"] { background: var(--hover); color: var(--tinta); }
+@media (pointer: coarse), (max-width: 760px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]), select, textarea { font-size: max(16px, 1em); }
+  .btn { min-height: 40px; }
+  .btn-icone { width: 40px; height: 40px; }
+  .tpo-bt { width: 34px; height: 34px; }
+}

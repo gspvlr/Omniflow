@@ -24,7 +24,7 @@ import { MedalhaPerfil, medalhas } from '../core/insignias';
     .mdp svg { width: 42%; height: 42%; color: var(--ink); filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .25)); }
     .mdp-txt { font: 800 calc(var(--s) * .26) / 1 Inter, sans-serif; color: var(--ink); letter-spacing: -1px; text-shadow: 0 0 8px rgba(85, 216, 242, .9); }
     .mdp-txt-n { font-size: calc(var(--s) * .4); letter-spacing: 0; }
-    .mdp-nv { position: absolute; bottom: 4%; left: 50%; transform: translateX(-50%); padding: 0 5px; border-radius: 99px; background: rgba(0, 0, 0, .45); color: #fff; font: 700 calc(var(--s) * .12) Inter, sans-serif; }
+    .mdp-nv { position: absolute; bottom: 4%; left: 50%; transform: translateX(-50%); padding: 0 5px; border-radius: 99px; background: rgba(0, 0, 0, .55); color: #fff; font: 700 max(9px, calc(var(--s) * .12)) Inter, sans-serif; }
     .mdp-comum { --m1: #f0b68a; --m2: #b8693a; --m3: #6e3818; --f1: #f3c39c; --f2: #c27a48; --f3: #8a4a22; --ink: #3d1c08; }
     .mdp-rara { --m1: #ffffff; --m2: #b9bcc0; --m3: #6f7378; --f1: #fbfbfc; --f2: #c9ccd0; --f3: #8d9196; --ink: #2c2f33; }
     .mdp-epica { --m1: #fff0b8; --m2: #f2b234; --m3: #9a5d08; --f1: #ffe9a3; --f2: #f0b03a; --f3: #b0700f; --ink: #4a2a00; }

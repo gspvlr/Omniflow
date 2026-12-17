@@ -10,14 +10,14 @@ import { Icone } from './icone';
       (cancel)="$event.preventDefault(); fechar()" (click)="cliqueFora($event)">
       <div class="pnl-borda">
         @if (voltar()) {
-          <button type="button" class="pnl-acao" aria-label="Voltar" title="Voltar (Esc)" (click)="fechar()"><of-icone nome="voltar" /></button>
+          <button type="button" class="pnl-acao pnl-acao-fechar" aria-label="Voltar" title="Voltar (Esc)" (click)="fechar()"><of-icone nome="voltar" /></button>
         } @else {
-          <button type="button" class="pnl-acao" aria-label="Fechar" title="Fechar (Esc)" (click)="fechar()"><of-icone nome="x" /></button>
+          <button type="button" class="pnl-acao pnl-acao-fechar" aria-label="Fechar" title="Fechar (Esc)" (click)="fechar()"><of-icone nome="x" /></button>
         }
         @if (link()) {
           <button type="button" class="pnl-acao" aria-label="Copiar link" title="Copiar link" (click)="copiar()"><of-icone nome="link" /></button>
         }
-        <button type="button" class="pnl-acao" [attr.aria-label]="cheio() ? 'Voltar ao painel' : 'Abrir em tela cheia'" [title]="cheio() ? 'Voltar ao painel' : 'Abrir em tela cheia'"
+        <button type="button" class="pnl-acao pnl-acao-cheio" [attr.aria-label]="cheio() ? 'Voltar ao painel' : 'Abrir em tela cheia'" [title]="cheio() ? 'Voltar ao painel' : 'Abrir em tela cheia'"
           [attr.aria-pressed]="cheio()" (click)="cheio.set(!cheio())"><of-icone [nome]="cheio() ? 'recolher-tela' : 'expandir'" /></button>
       </div>
       <div class="pnl-corpo">
@@ -26,9 +26,9 @@ import { Icone } from './icone';
     </dialog>
   `,
   styles: `
-    .pnl { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(1240px, calc(94vw / var(--zoom, 1))); max-width: none; height: calc(100dvh / var(--zoom, 1)); max-height: none; padding: 0; border: 0; border-left: 1px solid var(--borda); background: var(--fundo); color: var(--tinta); box-shadow: -24px 0 60px -20px rgba(10, 14, 18, .35); overflow: visible; transition: width var(--dur-painel) var(--curva), transform var(--dur-painel) var(--curva); }
+    .pnl { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(1240px, calc(100vw / var(--zoom, 1) - 64px)); max-width: none; height: var(--vvh, calc(100dvh / var(--zoom, 1))); max-height: none; padding: 0; border: 0; border-left: 1px solid var(--borda); background: var(--fundo); color: var(--tinta); box-shadow: -24px 0 60px -20px rgba(10, 14, 18, .35); overflow: visible; transition: width var(--dur-painel) var(--curva), transform var(--dur-painel) var(--curva); }
     .pnl[open] { display: flex; animation: pnl-entrar var(--dur-painel) var(--curva) var(--atraso) backwards; }
-    .pnl-estreito { width: min(780px, 86vw); }
+    .pnl-estreito { width: min(780px, calc(100vw / var(--zoom, 1) - 64px)); }
     :host-context(.dark) .pnl { background: #1E262D; --superficie-solida: #252E36; --superficie-elevada: #29333B; --neutro-fundo: #2D3841; --campo-fundo: #222B32; }
     .pnl:has(.pnl[open]) { transform: translateX(-36px); }
     .pnl-cheio:has(.pnl[open]) { transform: none; }
@@ -37,7 +37,7 @@ import { Icone } from './icone';
     .pnl[open]::backdrop { animation: pnl-fundo var(--dur-transicao) var(--curva) backwards; }
     .pnl.pnl-saindo::backdrop { animation: pnl-fundo-sair var(--dur-pop) ease-in forwards; }
     .pnl-cheio { width: calc(100vw / var(--zoom, 1)); }
-    .pnl-corpo { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 18px 22px; }
+    .pnl-corpo { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 18px 22px; overflow-y: auto; }
     .pnl-borda { position: absolute; top: 18px; left: -52px; display: flex; flex-direction: column; gap: 8px; }
     .pnl-cheio .pnl-borda { left: 16px; z-index: 2; }
     .pnl-cheio .pnl-corpo { padding-left: 70px; }
@@ -48,12 +48,13 @@ import { Icone } from './icone';
     @keyframes pnl-fundo { from { opacity: 0; } to { opacity: 1; } }
     @keyframes pnl-fundo-sair { to { opacity: 0; } }
     @media (max-width: 700px) {
-      .pnl, .pnl-cheio, .pnl-estreito { width: calc(100vw / var(--zoom, 1)); border-left: 0; }
+      .pnl, .pnl-cheio, .pnl-estreito { width: calc(100vw / var(--zoom, 1)); border-left: 0; flex-direction: column; overflow: hidden; }
       .pnl:has(.pnl[open]) { transform: none; }
-      .pnl-corpo { padding: 14px 14px 12px; }
-      .pnl-borda, .pnl-cheio .pnl-borda { left: auto; right: 14px; top: 12px; flex-direction: row; z-index: 2; }
-      .pnl-cheio .pnl-corpo { padding-left: 14px; }
-      .pnl-acao { width: 34px; height: 34px; }
+      .pnl-borda, .pnl-cheio .pnl-borda { position: static; flex: none; flex-direction: row; align-items: center; justify-content: flex-end; gap: 8px; padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left)); border-bottom: 1px solid var(--borda); background: var(--superficie-solida); }
+      .pnl-acao-fechar { margin-right: auto; }
+      .pnl-acao-cheio { display: none; }
+      .pnl-acao { width: 38px; height: 38px; box-shadow: none; }
+      .pnl-corpo, .pnl-cheio .pnl-corpo { padding: 12px max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
     }
     @media (prefers-reduced-motion: reduce) {
       .pnl[open], .pnl.pnl-saindo, .pnl[open]::backdrop, .pnl.pnl-saindo::backdrop { animation-duration: .01s; }

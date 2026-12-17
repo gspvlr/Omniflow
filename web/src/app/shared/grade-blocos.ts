@@ -1,4 +1,5 @@
 import { ApplicationRef, signal } from '@angular/core';
+import { caixaSemZoom, zoomTela } from '../core/aparencia';
 
 export interface Bloco {
   chave: string;
@@ -106,8 +107,12 @@ export class GradeBlocos {
   private medir(el: HTMLElement, b: Bloco) {
     const grade = el.parentElement!;
     const vao = parseFloat(getComputedStyle(grade).columnGap) || 0;
-    const caixa = el.getBoundingClientRect();
+    const caixa = caixaSemZoom(el);
     return { grade, vao, caixa, linha: (caixa.height - (b.altura - 1) * vao) / b.altura, coluna: (caixa.width - (b.largura - 1) * vao) / b.largura };
+  }
+
+  private umaColuna(grade: HTMLElement): boolean {
+    return getComputedStyle(grade).gridTemplateColumns.trim().split(/\s+/).filter(Boolean).length < 2;
   }
 
   private acompanhar(mover: (e: PointerEvent) => void, fim: () => void): void {
@@ -126,15 +131,17 @@ export class GradeBlocos {
 
   iniciarRedim(evento: PointerEvent, b: Bloco, modo: 'x' | 'y' | 'xy'): void {
     if (evento.button !== 0 || this.ocupado) return;
-    evento.preventDefault();
     const el = (evento.currentTarget as HTMLElement).closest<HTMLElement>(this.classes.bloco)!;
+    if (this.umaColuna(el.parentElement!)) return;
+    evento.preventDefault();
+    const z = zoomTela();
     const { grade, vao, caixa, linha, coluna } = this.medir(el, b);
     const passoX = coluna + vao;
     const passoY = linha + vao;
     const maximo = 12 - b.x;
     const base = this.layout();
-    const x0 = evento.clientX;
-    const y0 = evento.clientY;
+    const x0 = evento.clientX / z;
+    const y0 = evento.clientY / z;
     grade.style.setProperty('--linha', `${linha}px`);
     this.historico.push(this.layout());
     this.podeDesfazer.set(true);
@@ -145,8 +152,8 @@ export class GradeBlocos {
     };
     previa(b.largura, b.altura);
     this.acompanhar(e => {
-      const w = modo === 'y' ? caixa.width : limite(caixa.width + e.clientX - x0, 2 * passoX - vao, maximo * passoX - vao);
-      const h = modo === 'x' ? caixa.height : limite(caixa.height + e.clientY - y0, linha, 6 * passoY - vao);
+      const w = modo === 'y' ? caixa.width : limite(caixa.width + e.clientX / z - x0, 2 * passoX - vao, maximo * passoX - vao);
+      const h = modo === 'x' ? caixa.height : limite(caixa.height + e.clientY / z - y0, linha, 6 * passoY - vao);
       el.style.width = `${w}px`;
       el.style.height = `${h}px`;
       const novo = limitar((w + vao) / passoX, (h + vao) / passoY);
@@ -180,8 +187,11 @@ export class GradeBlocos {
     if (evento.button !== 0 || this.ocupado || (evento.target as HTMLElement).closest(this.classes.ignorar)) return;
     const chave = b.chave;
     const el = (evento.currentTarget as HTMLElement).closest<HTMLElement>(this.classes.bloco)!;
-    const x0 = evento.clientX;
-    const y0 = evento.clientY;
+    const grade = el.parentElement!;
+    if (this.umaColuna(grade)) return;
+    const z = zoomTela();
+    const x0 = evento.clientX / z;
+    const y0 = evento.clientY / z;
     let ativo = false;
     let offX = 0;
     let offY = 0;
@@ -189,18 +199,17 @@ export class GradeBlocos {
     let dy = 0;
     let passoX = 0;
     let passoY = 0;
-    const grade = el.parentElement!;
     const base = this.layout();
     const seguir = (e: PointerEvent) => {
-      const c = el.getBoundingClientRect();
-      dx = e.clientX - offX - (c.left - dx);
-      dy = e.clientY - offY - (c.top - dy);
+      const c = caixaSemZoom(el);
+      dx = e.clientX / z - offX - (c.left - dx);
+      dy = e.clientY / z - offY - (c.top - dy);
       el.style.setProperty('--dx', `${dx}px`);
       el.style.setProperty('--dy', `${dy}px`);
     };
     this.acompanhar(e => {
       if (!ativo) {
-        if (Math.hypot(e.clientX - x0, e.clientY - y0) < 5) return;
+        if (Math.hypot(e.clientX / z - x0, e.clientY / z - y0) < 5) return;
         ativo = true;
         const { vao, caixa, linha, coluna } = this.medir(el, b);
         passoX = coluna + vao;
@@ -214,9 +223,9 @@ export class GradeBlocos {
         this.app.tick();
       }
       seguir(e);
-      const area = grade.getBoundingClientRect();
-      const x = limite(Math.round((e.clientX - offX - area.left) / passoX), 0, 12 - b.largura);
-      const y = Math.max(0, Math.round((e.clientY - offY - area.top + grade.scrollTop) / passoY));
+      const area = caixaSemZoom(grade);
+      const x = limite(Math.round((e.clientX / z - offX - area.left) / passoX), 0, 12 - b.largura);
+      const y = Math.max(0, Math.round((e.clientY / z - offY - area.top + grade.scrollTop) / passoY));
       const novo = resolver(base, { ...b, x, y });
       if (JSON.stringify(novo) === JSON.stringify(this.layout())) return;
       this.animar(() => this.layout.set(novo), chave);
@@ -244,7 +253,7 @@ export class GradeBlocos {
   animar(aplicar: () => void, fora?: string): void {
     const blocos = () => [...document.querySelectorAll<HTMLElement>(`${this.classes.grade} > [data-bloco]`)].filter(e => e.dataset['bloco'] !== fora);
     const parado = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('sem-animacao');
-    const antes = new Map(parado ? [] : blocos().map(e => [e.dataset['bloco']!, e.getBoundingClientRect()]));
+    const antes = new Map(parado ? [] : blocos().map(e => [e.dataset['bloco']!, caixaSemZoom(e)]));
     aplicar();
     this.app.tick();
     if (parado) return;
@@ -252,7 +261,7 @@ export class GradeBlocos {
       const a = antes.get(e.dataset['bloco']!);
       if (!a) continue;
       e.getAnimations().forEach(x => x.cancel());
-      const d = e.getBoundingClientRect();
+      const d = caixaSemZoom(e);
       if (Math.abs(a.left - d.left) < 1 && Math.abs(a.top - d.top) < 1 && Math.abs(a.width - d.width) < 1 && Math.abs(a.height - d.height) < 1) continue;
       e.animate([
         { translate: `${a.left - d.left}px ${a.top - d.top}px`, width: `${a.width}px`, height: `${a.height}px` },

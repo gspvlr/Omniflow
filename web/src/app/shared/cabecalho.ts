@@ -41,7 +41,7 @@ const ICONES_GRUPO: Record<string, NomeIcone> = { Compras: 'carrinho', Cadastros
     .cab-anel::after { content: ''; position: absolute; right: -62px; top: -86px; width: 210px; height: 210px; border: 38px solid var(--ciano-fundo); border-radius: 50%; pointer-events: none; }
     .cab-titulos, .cab-acoes { position: relative; z-index: 1; }
     .cab-titulos { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
-    .cab-eyebrow { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 500; color: var(--tinta-2); }
+    .cab-eyebrow { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; font-size: 12px; font-weight: 500; color: var(--tinta-2); }
     .cab-eyebrow of-icone { font-size: 15px; color: var(--acao); }
     .cab-eyebrow b { font-weight: 600; color: var(--acao); }
     .cab-linha { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
@@ -50,7 +50,12 @@ const ICONES_GRUPO: Record<string, NomeIcone> = { Compras: 'carrinho', Cadastros
     .cab-estrela:hover { background: var(--hover); color: var(--tinta); }
     .cab-fixado, .cab-fixado:hover { color: var(--atencao); }
     .cab-acoes { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-    @media (max-width: 600px) { .cab { padding: 14px 16px; } .cab-acoes { width: 100%; justify-content: flex-start; } }
+    @media (max-width: 600px), (max-height: 500px) {
+      .cab { min-height: 0; padding: 10px 12px; gap: 8px 12px; border-radius: 12px; }
+      .cab-titulos { gap: 2px; }
+      .cab-linha .titulo-pagina { font-size: 18px; }
+      .cab-acoes { width: 100%; justify-content: flex-start; gap: 6px; }
+    }
   `,
 })
 export class Cabecalho implements OnInit, OnDestroy {

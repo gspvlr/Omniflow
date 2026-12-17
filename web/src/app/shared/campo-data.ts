@@ -27,7 +27,7 @@ function lerDigitado(texto: string): string | null {
   template: `
     <span class="dat" [class.dat-aberto]="aberto()">
       <input type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="off"
-        [value]="texto()" [disabled]="desabilitado()" [attr.aria-label]="rotulo()" (input)="digitar($event)" (blur)="tocado()" (click)="abrir(false)" (keydown.alt.arrowdown)="abrir()" />
+        [value]="texto()" [disabled]="desabilitado()" [attr.aria-label]="rotulo()" (input)="digitar($event)" (blur)="tocado()" (click)="abrirSeMouse()" (keydown.alt.arrowdown)="abrir()" />
       <button type="button" class="dat-botao" aria-label="Abrir calendário" [disabled]="desabilitado()" (click)="abrir()"><of-icone nome="calendario" /></button>
     </span>
     <div #pop popover class="dat-pop" role="dialog" aria-label="Escolher data" (toggle)="aberto.set($any($event).newState === 'open')">
@@ -58,7 +58,7 @@ function lerDigitado(texto: string): string | null {
     .dat input::placeholder { color: var(--tinta-2); opacity: .7; }
     .dat-botao { width: 34px; height: 100%; display: grid; place-items: center; border: 0; background: transparent; color: var(--tinta-2); font-size: 15px; cursor: pointer; }
     .dat-botao:hover { color: var(--acao); }
-    .dat-pop { position: fixed; inset: auto; margin: 0; width: 292px; padding: 12px; border: 1px solid var(--borda-forte); border-radius: 14px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); }
+    .dat-pop { position: fixed; inset: auto; margin: 0; width: min(292px, calc(100vw / var(--zoom, 1) - 16px)); max-height: calc(var(--vvh, 100dvh) - 16px); overflow-y: auto; padding: 12px; border: 1px solid var(--borda-forte); border-radius: 14px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); }
     .dat-pop:popover-open { animation: dat-entrar var(--dur-pop) var(--curva) var(--atraso) backwards; transform-origin: top left; }
     .dat-topo { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
     .dat-topo strong { font-size: 15px; font-weight: 600; }
@@ -137,6 +137,11 @@ export class CampoData implements ControlValueAccessor {
     this.aoTocar();
   }
 
+  protected abrirSeMouse(): void {
+    if (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches) return;
+    this.abrir(false);
+  }
+
   protected abrir(focar = true): void {
     const pop = this.pop().nativeElement;
     if (pop.matches(':popover-open')) return;
@@ -146,9 +151,15 @@ export class CampoData implements ControlValueAccessor {
     const caixa = caixaSemZoom(this.elemento.nativeElement);
     const tela = telaSemZoom();
     const altura = pop.offsetHeight;
-    const cabeEmbaixo = caixa.bottom + 6 + altura <= tela.altura;
-    pop.style.top = `${cabeEmbaixo ? caixa.bottom + 6 : Math.max(8, caixa.top - altura - 6)}px`;
-    pop.style.left = `${Math.min(caixa.left, tela.largura - pop.offsetWidth - 8)}px`;
+    const largura = pop.offsetWidth;
+    if (tela.largura <= 600 || tela.altura <= 460) {
+      pop.style.top = `${Math.max(8, (tela.altura - altura) / 2)}px`;
+      pop.style.left = `${Math.max(8, (tela.largura - largura) / 2)}px`;
+    } else {
+      const cabeEmbaixo = caixa.bottom + 6 + altura <= tela.altura;
+      pop.style.top = `${Math.max(8, cabeEmbaixo ? caixa.bottom + 6 : caixa.top - altura - 6)}px`;
+      pop.style.left = `${Math.max(8, Math.min(caixa.left, tela.largura - largura - 8))}px`;
+    }
     if (focar) pop.querySelector<HTMLElement>('.dat-escolhido, .dat-hoje')?.focus();
   }
 

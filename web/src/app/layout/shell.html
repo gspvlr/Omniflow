@@ -2,13 +2,16 @@
   <div class="shl-vaga" [class.shl-vaga-ativa]="contaAberta()">
   <aside #lateral class="shl-lateral vidro" [class.shl-flutuando]="expandido() && !fixo() && !ehMovel()" aria-label="Menu principal"
     [attr.inert]="ehMovel() && !menuAberto() ? '' : null"
-    (pointerenter)="passar(true, $event)" (pointerleave)="passar(false, $event)" (focusin)="passar(true)" (focusout)="sairFoco($event)">
+    (pointerenter)="passar(true, $event)" (pointerleave)="passar(false, $event)" (focusin)="focar($event)" (focusout)="sairFoco($event)">
     <div class="shl-marca">
       <button type="button" class="shl-marca-btn" [attr.aria-pressed]="!ehMovel() ? fixo() : null"
         [attr.aria-label]="rotuloLogo()"
         [attr.data-dica]="dicaLogo()" (click)="alternarLogo()">
         <of-marca [altura]="compacto() ? 26 : 38" [soSimbolo]="compacto()" />
       </button>
+      @if (ehMovel()) {
+        <button type="button" class="shl-fechar-menu" aria-label="Fechar menu" (click)="fecharGaveta()"><of-icone nome="x" /></button>
+      }
     </div>
     <div class="shl-ferramentas">
       <button type="button" class="shl-busca" aria-label="Buscar tela (Ctrl + K)" data-dica="Buscar tela&#10;Ctrl + K" (click)="abrirBusca()">
@@ -21,23 +24,27 @@
     </div>
     @if (editando() && !compacto()) {
       <div class="shl-edicao">
-        <span>Arraste pela alça para reordenar. O olho oculta a tela só para você.</span>
+        <span>Arraste pela alça ou, com ela em foco, use ↑ ↓ e Enter para soltar. O olho oculta a tela só para você.</span>
         <button type="button" class="shl-restaurar" (click)="restaurarMenu()"><of-icone nome="restaurar" /> Restaurar padrão</button>
       </div>
     }
+    <span class="sr-only" aria-live="assertive">{{ anuncio() }}</span>
     <nav class="shl-nav">
       <a class="shl-item" routerLink="/" routerLinkActive="shl-ativo" [routerLinkActiveOptions]="{ exact: true }"
-        [attr.data-dica]="reduzido() ? 'Acompanhamento' : null" (click)="fecharMenu()">
+        [attr.data-dica]="reduzido() && compacto() ? 'Acompanhamento' : null" (click)="fecharMenu()">
         <span class="shl-icone"><of-icone nome="casa" /></span><span class="shl-rotulo">Acompanhamento</span>
       </a>
       @for (grupo of auth.menu(); track grupo.grupo) {
-        @let aberto = grupoAberto(grupo);
+        @let aberto = grupoAberto(grupo.grupo);
         @let temAtivo = contemAtivo(grupo.itens);
+        @let pend = pendentes(grupo.itens);
+        @if (!vazio(grupo)) {
         <div class="shl-cat" [class.shl-cat-aberta]="aberto && !compacto()">
-          <button type="button" class="shl-cat-linha" [class.shl-cat-ativa]="temAtivo" [attr.aria-expanded]="compacto() ? null : aberto"
-            [attr.data-dica]="reduzido() ? grupo.grupo : null" (click)="compacto() ? null : alternarGrupo(grupo.grupo)">
+          <button type="button" class="shl-cat-linha" [class.shl-cat-ativa]="temAtivo" [attr.aria-expanded]="!compacto() && aberto"
+            [attr.data-dica]="reduzido() && compacto() ? grupo.grupo : null" (click)="compacto() ? abrirCategoria(grupo.grupo) : alternarGrupo(grupo.grupo)">
             <span class="shl-cat-icone"><of-icone [nome]="iconeCategoria(grupo.grupo)" /></span>
             <span class="shl-rotulo">{{ grupo.grupo }}</span>
+            @if (pend && (compacto() || !aberto)) { <span class="shl-selo num" [attr.aria-label]="pend + ' pendentes'">+{{ pend > 99 ? 99 : pend }}</span> }
             <of-icone class="shl-chev" nome="direita" />
           </button>
           <div class="shl-sub" [class.shl-sub-fechado]="!aberto || compacto()" [attr.inert]="!aberto || compacto() ? '' : null">
@@ -46,7 +53,7 @@
                 <ng-container *ngTemplateOutlet="itemMenu; context: { $implicit: item, grupo: grupo.grupo }" />
               }
               @for (p of pastas(grupo); track p.nome) {
-                @let pAberta = pastaAberta(grupo.grupo, p);
+                @let pAberta = pastaAberta(grupo.grupo, p.nome);
                 <button type="button" class="shl-pasta-linha" [class.shl-pasta-ativa]="contemAtivo(p.itens)" [attr.aria-expanded]="pAberta" (click)="alternarPasta(grupo.grupo, p.nome)">
                   <span class="shl-icone"><of-icone nome="pasta" /></span>
                   <span class="shl-rotulo">{{ p.nome }}</span>
@@ -63,6 +70,7 @@
             </div>
           </div>
         </div>
+        }
       }
     </nav>
     <footer class="shl-rodape">
@@ -79,7 +87,7 @@
           @if (contaAberta()) {
             @let p = perfil.perfil();
             <span class="shl-fora" (click)="fecharConta()" aria-hidden="true"></span>
-            <div class="shl-menu-conta" role="menu" aria-label="Sua conta" (keydown.escape)="fecharConta(true)">
+            <div class="shl-menu-conta" role="menu" aria-label="Sua conta">
               <button type="button" class="shl-capa" aria-label="Personalizar perfil" data-dica="Trocar a capa" [style.background-image]="'url(' + urlCapa(perfil.capa()) + ')'" (click)="abrirPersonalizar()"></button>
               <div class="shl-cartao">
                 <button type="button" class="shl-cartao-foto" aria-label="Alterar foto" data-dica="Alterar foto" (click)="abrirFoto()">
@@ -120,23 +128,26 @@
     </footer>
   </aside>
   </div>
-  <div class="shl-veu" (click)="fecharMenu()" aria-hidden="true"></div>
+  <div class="shl-veu" (click)="fecharGaveta()" aria-hidden="true"></div>
 
-  <div class="shl-principal">
+  <div class="shl-principal" [attr.inert]="ehMovel() && menuAberto() ? '' : null">
     <header class="shl-topo">
       <button type="button" class="tpo-alternar" [attr.aria-label]="rotuloLogo()" [attr.data-dica]="dicaLogo()" (click)="alternarLogo()">
         <of-icone nome="alternar-menu" />
       </button>
-      <button type="button" class="tpo-alternar shl-abrir" aria-label="Abrir menu" (click)="menuAberto.set(true)">
+      <button #botaoAbrir type="button" class="tpo-alternar shl-abrir" aria-label="Abrir menu" [attr.aria-expanded]="menuAberto()" (click)="abrirGaveta()">
         <of-icone nome="menu" />
       </button>
       <of-trilha-topo />
-      <span class="tpo-espaco"></span>
       <div class="tpo-barra">
-        <button type="button" class="tpo-bt" aria-label="Buscar tela (Ctrl + K)" data-dica="Buscar tela&#10;Ctrl + K" (click)="abrirBusca()"><of-icone nome="lupa" /></button>
-        <i aria-hidden="true"></i>
+        <button type="button" class="tpo-bt tpo-busca-btn" aria-label="Buscar tela (Ctrl + K)" data-dica="Buscar tela&#10;Ctrl + K" (click)="abrirBusca()"><of-icone nome="lupa" /></button>
+        <i class="tpo-busca-sep" aria-hidden="true"></i>
         <of-checkin (previa)="previa.set($event)" />
-        <i aria-hidden="true"></i>
+        <i class="tpo-cki-sep" aria-hidden="true"></i>
+        <button type="button" class="tpo-bt shl-chat-topo" [attr.aria-label]="chat.totalNaoLidas() > 0 ? 'Chat (' + chat.totalNaoLidas() + ' não lidas)' : 'Abrir chat'" (click)="chat.abrir()">
+          <of-icone nome="conversa" />
+          @if (chat.totalNaoLidas() > 0) { <span class="shl-chat-ponto" aria-hidden="true"></span> }
+        </button>
         <button type="button" class="tpo-bt" [attr.aria-label]="tema.tema() === 'claro' ? 'Usar tema escuro' : 'Usar tema claro'"
           [attr.data-dica]="tema.tema() === 'claro' ? 'Ativar modo escuro' : 'Ativar modo claro'" (click)="alternarTema()">
           <of-icone [nome]="tema.tema() === 'claro' ? 'lua' : 'sol'" />
@@ -155,11 +166,13 @@
   @let oculto = ocultos().includes(item.idModulo);
   @if (editando() && !compacto()) {
     <div class="shl-item shl-item-edicao" [class.shl-item-sub]="sub" [class.shl-oculto]="oculto" [class.shl-arrastando]="arrastando() === item.idModulo"
-      [class.shl-antes]="soltarAntes() === item.idModulo && arrastando() !== item.idModulo" [style.view-transition-name]="'shl-' + item.idModulo"
-      draggable="true" (dragstart)="iniciarArrasto($event, item.idModulo)" (dragend)="terminarArrasto()"
-      (dragover)="sobreItem($event, grupo, item.idModulo)" (drop)="soltarItem($event, grupo)">
-      <span class="shl-alca" aria-hidden="true"><of-icone nome="arrastar" /></span>
-      @if (!sub) { <span class="shl-icone"><of-icone [nome]="icone(item.icone)" /></span> }<span class="shl-rotulo">{{ item.modulo }}</span>
+      [class.shl-antes]="marca(grupo, item.idModulo) === -1" [class.shl-depois]="marca(grupo, item.idModulo) === 1" [attr.data-item]="item.idModulo"
+      (pointerdown)="pegar($event, grupo, item.idModulo)">
+      <button type="button" class="shl-alca" [attr.data-alca]="item.idModulo" [attr.aria-label]="'Mover ' + item.modulo" [attr.aria-pressed]="emTeclado()?.id === item.idModulo"
+        (keydown)="teclaAlca($event, grupo, item)" (blur)="soltarTeclado()"><of-icone nome="arrastar" /></button>
+      <span class="shl-rotulo">{{ item.modulo }}</span>
+      <button type="button" class="shl-mover" [attr.aria-label]="'Subir ' + item.modulo" (click)="moverItem(grupo, item.idModulo, -1)"><of-icone nome="acima" /></button>
+      <button type="button" class="shl-mover" [attr.aria-label]="'Descer ' + item.modulo" (click)="moverItem(grupo, item.idModulo, 1)"><of-icone nome="abaixo" /></button>
       <button type="button" class="shl-olho" [attr.aria-label]="(oculto ? 'Mostrar ' : 'Ocultar ') + item.modulo" (click)="alternarOculto(item.idModulo)">
         <of-icone [nome]="oculto ? 'olho-fechado' : 'olho'" />
       </button>
@@ -178,7 +191,7 @@
 <of-personalizar-perfil [aberto]="personalizarAberto()" (fechado)="personalizarAberto.set(false)" (trocarFoto)="personalizarAberto.set(false); fotoAberta.set(true)" />
 <of-busca-tela [aberto]="buscaAberta()" (fechado)="buscaAberta.set(false)" />
 <of-configuracoes [aberto]="!!config()" [secao]="config() ?? 'geral'" (fechado)="config.set(null)" />
-<of-chat />
+<of-chat #chat />
 @if (novaAberta()) {
   <of-dialogo titulo="Nova solicitação" subtitulo="Preencha em três etapas e envie para cotação" [amplo]="true" [aberto]="true" (fechado)="novaAberta.set(false)">
     @defer (on immediate) {

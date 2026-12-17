@@ -1,4 +1,4 @@
-.cfg { width: min(880px, calc(100vw / var(--zoom, 1) - 32px)); max-width: none; height: min(600px, calc(100dvh / var(--zoom, 1) - 48px)); max-height: none; padding: 0; border: 1px solid var(--borda); border-radius: 16px; background: var(--superficie-solida); color: var(--tinta); box-shadow: 0 24px 60px rgba(14, 20, 24, .22); overflow: hidden; }
+.cfg { width: min(880px, calc(100vw / var(--zoom, 1) - 32px)); max-width: none; height: min(600px, calc(var(--vvh, 100dvh) - 48px)); max-height: none; padding: 0; border: 1px solid var(--borda); border-radius: 16px; background: var(--superficie-solida); color: var(--tinta); box-shadow: 0 24px 60px rgba(14, 20, 24, .22); overflow: hidden; }
 .cfg[open] { display: flex; animation: cfg-entrar var(--dur-transicao) var(--curva) var(--atraso) backwards; }
 .cfg::backdrop { background: rgba(14, 20, 24, .38); }
 .cfg[open]::backdrop { animation: cfg-fundo var(--dur-transicao) var(--curva) backwards; }
@@ -121,18 +121,21 @@
 @keyframes cfg-surgir { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .cfg[open], .cfg[open]::backdrop, .cfg-secao, .cfg-salvar, .cfg-duvida p { animation: none; } }
 
-@media (max-width: 640px) {
-  .cfg { width: calc(100vw / var(--zoom, 1)); height: calc(100dvh / var(--zoom, 1)); max-height: calc(100dvh / var(--zoom, 1)); border: 0; border-radius: 0; }
+@media (max-width: 760px) {
+  .cfg { width: calc(100vw / var(--zoom, 1)); height: var(--vvh, calc(100dvh / var(--zoom, 1))); max-height: var(--vvh, calc(100dvh / var(--zoom, 1))); border: 0; border-radius: 0; }
+  .cfg-topo { padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left)); }
   .cfg-corpo { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
-  .cfg-nav { flex-direction: row; gap: 4px; padding: 8px; border-right: 0; border-bottom: 1px solid var(--borda); overflow-x: auto; scrollbar-width: none; }
-  .cfg-nav button { width: auto; flex: none; }
+  .cfg-nav { flex-direction: row; gap: 4px; padding: 8px max(8px, env(safe-area-inset-left)); border-right: 0; border-bottom: 1px solid var(--borda); overflow-x: auto; scrollbar-width: thin; }
+  .cfg-nav button { width: auto; flex: none; white-space: nowrap; padding: 7px 10px; font-size: 13.5px; gap: 6px; }
   .cfg-grupo { display: none; }
   .cfg-nav .cfg-sobre { margin-top: 0; }
-  .cfg-conteudo { padding: 16px; }
+  .cfg-conteudo { padding: 14px max(14px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
   .cfg-perfil { flex-direction: column; text-align: center; }
   .cfg-perfil-id { align-items: center; }
   .cfg-linha { flex-wrap: wrap; gap: 8px; }
-  .cfg-campo { width: 100%; max-width: none; }
+  .cfg-campo, .cfg-entrada { width: 100%; max-width: none; text-align: left; }
+  .cfg-valor { text-align: left; }
+  .cfg-seg { max-width: 100%; flex-wrap: wrap; }
   .cfg-cartoes-3 { grid-template-columns: 1fr; }
   .cfg-senha { max-width: none; }
 }

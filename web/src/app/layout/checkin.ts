@@ -19,12 +19,12 @@ const somar = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.
     @if (servico.checkin(); as s) {
       <button type="button" class="cki-bt" [class.cki-aceso]="s.feitoHoje" [class.cki-pendente]="!s.feitoHoje && s.disponivel" aria-haspopup="dialog"
         [attr.aria-label]="'Check-in: ' + s.sequencia + (s.sequencia === 1 ? ' dia' : ' dias') + ' de sequência'"
-        (click)="abrir()" (pointerenter)="entrar()" (pointerleave)="sair()">
+        (click)="alternar()" (pointerenter)="entrar($event)" (pointerleave)="sair($event)">
         <of-icone nome="fogo" /><b class="num">{{ s.sequencia }}</b>
       </button>
       @if (aberto() || hover()) {
         @if (aberto()) { <span class="cki-fundo" (click)="fechar()" aria-hidden="true"></span> }
-        <div class="cki" role="dialog" aria-label="Check-in diário" (pointerenter)="entrar()" (pointerleave)="sair()">
+        <div class="cki" role="dialog" aria-label="Check-in diário" (pointerenter)="entrar($event)" (pointerleave)="sair($event)">
           <div class="cki-topo">
             <span class="cki-fogo" [class.cki-aceso]="s.feitoHoje"><of-icone nome="fogo" /></span>
             <span class="cki-n"><strong class="num">{{ s.sequencia }}</strong><small>{{ s.sequencia === 1 ? 'dia de sequência' : 'dias de sequência' }}</small></span>
@@ -57,15 +57,15 @@ const somar = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.
                     <button type="button" class="cki-dia" [class.cki-feito]="d.feito" [class.cki-bonus]="d.bonus" [class.cki-feriado]="d.feriado && !d.feito" [class.cki-ponte]="d.ponte"
                       [class.cki-liga-esq]="d.antes" [class.cki-liga-dir]="d.depois" [class.cki-escudo]="d.escudo" [class.cki-hoje]="d.hoje" [class.cki-futuro]="d.futuro"
                       [class.cki-fds]="d.fds" [class.cki-fixado]="fixado() === d.chave" [attr.aria-label]="detalhe(d.data)"
-                      (pointerenter)="foco.set(d.data)" (focus)="foco.set(d.data)" (click)="fixado.set(fixado() === d.chave ? null : d.chave)"><i>{{ d.data.getDate() }}</i></button>
+                      (pointerenter)="focarDia($event, d.data)" (focus)="foco.set(d.data)" (click)="clicarDia(d.chave)"><i>{{ d.data.getDate() }}</i></button>
                   }
                 </div>
-                <p class="cki-info" aria-live="polite">{{ detalhe(foco() ?? (fixado() ? dataDe(fixado()!) : hoje)) }}</p>
+                <p class="cki-info" aria-live="polite">{{ dicaLegenda() ?? detalhe(foco() ?? (fixado() ? dataDe(fixado()!) : hoje)) }}</p>
                 <div class="cki-legenda">
-                  <span><i class="cki-l cki-l-feito"></i>check-in</span>
-                  <span data-dica="Uma falta por semana não zera a sequência"><i class="cki-l cki-l-escudo"></i>escudo</span>
-                  <span data-dica="Check-in em fim de semana ou feriado: conta, mas não é obrigatório"><i class="cki-l cki-l-bonus"></i>bônus</span>
-                  <span data-dica="Feriado nacional: não precisa de check-in"><i class="cki-l cki-l-feriado"></i>feriado</span>
+                  <button type="button" (click)="dicaLegenda.set('Check-in registrado no dia.')"><i class="cki-l cki-l-feito"></i>check-in</button>
+                  <button type="button" data-dica="Uma falta por semana não zera a sequência" (click)="dicaLegenda.set('Escudo: uma falta por semana não zera a sequência.')"><i class="cki-l cki-l-escudo"></i>escudo</button>
+                  <button type="button" data-dica="Check-in em fim de semana ou feriado: conta, mas não é obrigatório" (click)="dicaLegenda.set('Bônus: check-in em fim de semana ou feriado conta sem ser obrigatório.')"><i class="cki-l cki-l-bonus"></i>bônus</button>
+                  <button type="button" data-dica="Feriado nacional: não precisa de check-in" (click)="dicaLegenda.set('Feriado nacional: não precisa de check-in.')"><i class="cki-l cki-l-feriado"></i>feriado</button>
                 </div>
               }
               @case ('meses') {
@@ -119,7 +119,7 @@ const somar = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.
     .cki-bt.cki-pendente::after { content: ''; position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--primario); box-shadow: 0 0 0 2px var(--superficie-solida); animation: cki-pulso 1.8s ease-in-out infinite; }
     @keyframes cki-pulso { 50% { transform: scale(1.35); opacity: .6; } }
     .cki-fundo { position: fixed; inset: 0; z-index: 1400; background: rgba(8, 8, 10, .12); }
-    .cki { position: absolute; top: calc(100% + 10px); right: -8px; z-index: 1401; width: 360px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 80px); overflow: auto; display: flex; flex-direction: column; gap: 14px; padding: 18px; border: 1px solid var(--borda-forte); border-radius: 18px; background: var(--superficie-solida); color: var(--tinta); box-shadow: var(--sombra-elevada); animation: cki-in .35s cubic-bezier(.16, 1, .3, 1) both; }
+    .cki { position: absolute; top: calc(100% + 10px); right: -8px; z-index: 1401; width: 360px; max-width: calc(100vw / var(--zoom, 1) - 24px); max-height: calc(var(--vvh, 100dvh) - 80px); overflow: auto; display: flex; flex-direction: column; gap: 14px; padding: 18px; border: 1px solid var(--borda-forte); border-radius: 18px; background: var(--superficie-solida); color: var(--tinta); box-shadow: var(--sombra-elevada); animation: cki-in .35s cubic-bezier(.16, 1, .3, 1) both; }
     @keyframes cki-in { from { opacity: 0; transform: translateY(-10px) scale(.98); } }
     .cki-topo { display: flex; align-items: center; gap: 12px; }
     .cki-fogo { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--neutro-fundo); color: var(--tinta-2); font-size: 34px; }
@@ -159,9 +159,10 @@ const somar = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.
     .cki-dia.cki-ponte.cki-liga-esq::before, .cki-dia.cki-ponte.cki-liga-dir::after { background: color-mix(in srgb, var(--primario) 16%, transparent); }
     .cki-dia.cki-feriado i { outline: 1.5px dashed var(--tinta-2); outline-offset: -3px; }
     .cki-dia.cki-bonus i { background: linear-gradient(135deg, #8DB8C2, var(--primario)); box-shadow: 0 0 0 2px color-mix(in srgb, #8DB8C2 35%, transparent); }
-    .cki-info { height: 32px; margin: 8px 0 0; padding: 7px 10px; overflow: hidden; border-radius: 10px; background: var(--neutro-fundo); color: var(--tinta-2); font-size: 12px; line-height: 1.4; white-space: nowrap; text-overflow: ellipsis; }
-    .cki-legenda { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; color: var(--tinta-2); font-size: 11px; }
-    .cki-legenda span { display: inline-flex; align-items: center; gap: 5px; }
+    .cki-info { min-height: 32px; margin: 8px 0 0; padding: 7px 10px; border-radius: 10px; background: var(--neutro-fundo); color: var(--tinta-2); font-size: 12px; line-height: 1.4; }
+    .cki-legenda { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 8px; color: var(--tinta-2); font-size: 11px; }
+    .cki-legenda button { display: inline-flex; align-items: center; gap: 5px; padding: 2px 4px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+    .cki-legenda button:hover { background: var(--hover); color: var(--tinta); }
     .cki-l { width: 10px; height: 10px; border-radius: 50%; }
     .cki-l-feito { background: var(--primario); }
     .cki-l-escudo { box-shadow: inset 0 0 0 2px var(--atencao); }
@@ -183,6 +184,17 @@ const somar = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.
     .cki-marco.cki-ganho small { color: var(--acao); font-weight: 700; }
     .cki-barra { display: block; width: 100%; height: 4px; overflow: hidden; border-radius: 2px; background: var(--neutro-fundo); }
     .cki-barra i { display: block; height: 100%; background: var(--primario); }
+    @media (max-width: 600px) {
+      .cki { position: fixed; top: calc(54px + env(safe-area-inset-top)); left: 8px; right: 8px; width: auto; max-width: none; max-height: calc(var(--vvh, 100dvh) - 66px - env(safe-area-inset-top)); padding: 14px; gap: 10px; }
+      .cki-x { width: 36px; height: 36px; }
+      .cki-mes-cab button { min-width: 34px; min-height: 34px; }
+      .cki-serie { gap: 4px; }
+      .cki-md { width: 42px; height: 42px; }
+      .cki-md of-medalha { --s: 42px !important; }
+    }
+    @media (max-width: 360px) {
+      .cki-serie { grid-template-columns: repeat(2, 1fr); }
+    }
     @media (prefers-reduced-motion: reduce) { .cki, .cki-fogo.cki-aceso, .cki-bt.cki-pendente::after { animation: none; } }
   `,
 })
@@ -202,6 +214,7 @@ export class CheckIn {
   protected readonly ano = signal(this.hoje.getFullYear());
   protected readonly foco = signal<Date | null>(null);
   protected readonly fixado = signal<string | null>(null);
+  protected readonly dicaLegenda = signal<string | null>(null);
   private readonly feitos = signal(new Set<string>());
   private readonly catalogo = signal<Conquista[]>([]);
   private espera = 0;
@@ -253,6 +266,11 @@ export class CheckIn {
     }
   }
 
+  protected alternar(): void {
+    if (this.aberto()) this.fechar();
+    else this.abrir();
+  }
+
   protected abrir(): void {
     this.aberto.set(true);
     this.carregarDetalhe();
@@ -261,17 +279,31 @@ export class CheckIn {
   protected fechar(): void {
     this.aberto.set(false);
     this.hover.set(false);
+    this.dicaLegenda.set(null);
   }
 
-  protected entrar(): void {
+  protected entrar(e?: PointerEvent): void {
+    if (e?.pointerType === 'touch') return;
     clearTimeout(this.espera);
     this.hover.set(true);
     this.carregarDetalhe();
   }
 
-  protected sair(): void {
+  protected sair(e?: PointerEvent): void {
+    if (e?.pointerType === 'touch') return;
     clearTimeout(this.espera);
     this.espera = window.setTimeout(() => this.hover.set(false), 280);
+  }
+
+  protected focarDia(e: PointerEvent, data: Date): void {
+    if (e.pointerType === 'touch') return;
+    this.dicaLegenda.set(null);
+    this.foco.set(data);
+  }
+
+  protected clicarDia(chave: string): void {
+    this.dicaLegenda.set(null);
+    this.fixado.set(this.fixado() === chave ? null : chave);
   }
 
   private async carregarDetalhe(): Promise<void> {

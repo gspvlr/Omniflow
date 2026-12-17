@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { zoomTela } from '../core/aparencia';
 import { AuthService } from '../core/auth';
 import { AvisosService } from '../core/avisos';
 import { PerfilService } from '../core/perfil';
@@ -16,7 +17,7 @@ const SAIDA = 256;
     <of-dialogo titulo="Foto de perfil" [aberto]="aberto()" (fechado)="fechar()">
       <div class="fto">
         @if (imagem(); as img) {
-          <div class="fto-area" (pointerdown)="iniciarArrasto($event)" (pointermove)="arrastar($event)" (pointerup)="soltar()" (pointercancel)="soltar()" (wheel)="rolar($event)">
+          <div class="fto-area" (pointerdown)="iniciarArrasto($event)" (pointermove)="arrastar($event)" (pointerup)="soltar($event)" (pointercancel)="soltar($event)" (wheel)="rolar($event)">
             <img [src]="img.url" alt="" draggable="false" [style.width.px]="img.largura * escala()" [style.height.px]="img.altura * escala()"
               [style.transform]="'translate(calc(-50% + ' + x() + 'px), calc(-50% + ' + y() + 'px))'" />
             <span class="fto-mascara" aria-hidden="true"></span>
@@ -26,7 +27,7 @@ const SAIDA = 256;
             <input type="range" min="1" max="3" step="0.01" aria-label="Aproximar" [value]="zoom()" (input)="definirZoom(+$any($event.target).value)" />
             <of-icone nome="mais" />
           </label>
-          <p class="fto-dica">Arraste para enquadrar. Use a roda do mouse ou a barra para aproximar.</p>
+          <p class="fto-dica">Arraste para enquadrar. Use a barra, a roda do mouse ou pinça para aproximar.</p>
         } @else {
           <div class="fto-atual">
             @if (fotoAtual(); as f) { <img [src]="f" alt="Sua foto atual" /> } @else { <span>{{ letras() }}</span> }
@@ -55,7 +56,7 @@ const SAIDA = 256;
     .fto-area:active { cursor: grabbing; }
     .fto-area img { position: absolute; left: 50%; top: 50%; max-width: none; pointer-events: none; }
     .fto-mascara { position: absolute; inset: 0; border-radius: 16px; box-shadow: inset 0 0 0 999px rgba(14, 20, 24, .45); -webkit-mask: radial-gradient(circle at center, transparent 119px, #000 120px); mask: radial-gradient(circle at center, transparent 119px, #000 120px); pointer-events: none; }
-    .fto-zoom { display: flex; align-items: center; gap: 10px; width: 240px; color: var(--tinta-2); }
+    .fto-zoom { display: flex; align-items: center; gap: 10px; width: min(240px, 100%); color: var(--tinta-2); }
     .fto-zoom input { flex: 1; accent-color: var(--acao); }
     .fto-dica { font-size: 14px; color: var(--tinta-2); text-align: center; }
     .fto-atual { width: 132px; height: 132px; display: grid; place-items: center; border-radius: 50%; overflow: hidden; background: var(--ciano-fundo); color: var(--acao); font-size: 40px; font-weight: 600; border: 1px solid var(--borda); }
@@ -83,6 +84,8 @@ export class FotoPerfil {
     return img ? (AREA / Math.min(img.largura, img.altura)) * this.zoom() : 1;
   });
   private inicio: { px: number; py: number; x: number; y: number } | null = null;
+  private readonly pontos = new Map<number, { x: number; y: number }>();
+  private pinca: { dist: number; zoom: number } | null = null;
 
   protected escolher(evento: Event): void {
     const arquivo = (evento.target as HTMLInputElement).files?.[0];
@@ -120,18 +123,41 @@ export class FotoPerfil {
 
   protected iniciarArrasto(evento: PointerEvent): void {
     (evento.currentTarget as HTMLElement).setPointerCapture(evento.pointerId);
+    this.pontos.set(evento.pointerId, { x: evento.clientX, y: evento.clientY });
+    if (this.pontos.size === 2) {
+      const [a, b] = [...this.pontos.values()];
+      this.pinca = { dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), zoom: this.zoom() };
+      this.inicio = null;
+      return;
+    }
     this.inicio = { px: evento.clientX, py: evento.clientY, x: this.x(), y: this.y() };
   }
 
   protected arrastar(evento: PointerEvent): void {
+    if (!this.pontos.has(evento.pointerId)) return;
+    this.pontos.set(evento.pointerId, { x: evento.clientX, y: evento.clientY });
+    if (this.pontos.size === 2 && this.pinca) {
+      const [a, b] = [...this.pontos.values()];
+      this.definirZoom(this.pinca.zoom * (Math.hypot(a.x - b.x, a.y - b.y) / this.pinca.dist));
+      return;
+    }
     if (!this.inicio) return;
-    this.x.set(this.inicio.x + evento.clientX - this.inicio.px);
-    this.y.set(this.inicio.y + evento.clientY - this.inicio.py);
+    const z = zoomTela();
+    this.x.set(this.inicio.x + (evento.clientX - this.inicio.px) / z);
+    this.y.set(this.inicio.y + (evento.clientY - this.inicio.py) / z);
     this.limitar();
   }
 
-  protected soltar(): void {
-    this.inicio = null;
+  protected soltar(evento?: PointerEvent): void {
+    if (evento) this.pontos.delete(evento.pointerId);
+    else this.pontos.clear();
+    this.pinca = null;
+    if (this.pontos.size === 1) {
+      const [p] = [...this.pontos.values()];
+      this.inicio = { px: p.x, py: p.y, x: this.x(), y: this.y() };
+    } else {
+      this.inicio = null;
+    }
   }
 
   protected async salvar(): Promise<void> {

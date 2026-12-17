@@ -11,23 +11,26 @@ type Situacao = 'pendentes' | 'lidas' | 'todas';
   imports: [Icone],
   host: { class: 'ntf-ancora', '(document:keydown.escape)': 'fechar()' },
   template: `
-    <button type="button" class="tpo-bt" aria-label="Notificações" data-dica="Notificações" [attr.aria-expanded]="aberto()"
-      (pointerenter)="entrar()" (pointerleave)="sair()" (click)="clicar()">
+    <button type="button" class="tpo-bt" aria-label="Notificações" [attr.data-dica]="aberto() ? null : 'Notificações'" [attr.aria-expanded]="aberto()"
+      (pointerenter)="entrar($event)" (pointerleave)="sair($event)" (click)="clicar()">
       <of-icone nome="sino" />
       @if (servico.pendentes() > 0) { <span class="ntf-ponto" aria-hidden="true"></span> }
     </button>
     @if (aberto()) {
       @if (fixo()) { <span class="ntf-fundo" (click)="fechar()" aria-hidden="true"></span> }
-      <div class="ntf-pop" (pointerenter)="entrar()" (pointerleave)="sair()">
+      <div class="ntf-pop" (pointerenter)="entrar($event)" (pointerleave)="sair($event)">
         <section class="ntf" aria-label="Notificações">
           <header class="ntf-cab">
             <div>
               <h2>Notificações</h2>
               @if (servico.pendentes() > 0) { <span>{{ servico.pendentes() === 1 ? '1 pendente' : servico.pendentes() + ' pendentes' }}</span> }
             </div>
-            @if (servico.pendentes() > 0) {
-              <button type="button" class="ntf-link" (click)="servico.marcarTodas()"><of-icone nome="check" /> Marcar todas como lidas</button>
-            }
+            <div class="ntf-cab-acoes">
+              @if (servico.pendentes() > 0) {
+                <button type="button" class="ntf-link" (click)="servico.marcarTodas()"><of-icone nome="check" /> Marcar lidas</button>
+              }
+              <button type="button" class="ntf-x" aria-label="Fechar" (click)="fechar()"><of-icone nome="x" /></button>
+            </div>
           </header>
           <div class="ntf-ferr">
             @if (servico.lista().length > 5) {
@@ -74,9 +77,12 @@ type Situacao = 'pendentes' | 'lidas' | 'todas';
     .ntf-fundo { position: fixed; inset: 0; z-index: 1490; }
     .ntf-pop { position: absolute; top: calc(100% + 10px); right: -8px; z-index: 1500; }
     .ntf-pop::before { content: ''; position: absolute; left: 0; right: 0; top: -12px; height: 12px; }
-    .ntf { width: min(420px, calc(100vw - 24px)); max-height: min(640px, calc(100dvh - 80px)); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--borda); border-radius: 18px; background: var(--superficie-solida); box-shadow: var(--sombra-elevada); animation: ntf-in var(--t-2) var(--curva); }
+    .ntf { width: min(420px, calc(100vw / var(--zoom, 1) - 24px)); max-height: min(640px, calc(var(--vvh, 100dvh) - 80px)); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--borda); border-radius: 18px; background: var(--superficie-solida); box-shadow: var(--sombra-elevada); animation: ntf-in var(--t-2) var(--curva); }
     @keyframes ntf-in { from { opacity: 0; transform: translateY(-4px); } }
-    .ntf-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; padding: 16px 16px 12px; }
+    .ntf-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-height: 30px; padding: 14px 14px 10px 16px; }
+    .ntf-cab-acoes { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+    .ntf-x { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta-2); font-size: 16px; cursor: pointer; }
+    .ntf-x:hover { background: var(--hover); color: var(--tinta); }
     .ntf-cab h2 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.2px; color: var(--tinta); }
     .ntf-cab span { font-size: 12px; color: var(--tinta-2); }
     .ntf-link { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 4px 6px; border: 0; border-radius: 8px; background: transparent; color: var(--acao); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
@@ -85,7 +91,7 @@ type Situacao = 'pendentes' | 'lidas' | 'todas';
     .ntf-busca { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border: 1px solid var(--borda); border-radius: 10px; background: var(--campo-fundo); color: var(--tinta-2); }
     .ntf-busca input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--tinta); font: inherit; font-size: 13px; outline: none; }
     .ntf-abas { display: flex; gap: 4px; padding: 3px; border-radius: 10px; background: var(--neutro-fundo); }
-    .ntf-abas button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta-2); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: background-color var(--t-2) var(--curva), color var(--t-2) var(--curva); }
+    .ntf-abas button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 4px 6px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta-2); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: background-color var(--t-2) var(--curva), color var(--t-2) var(--curva); }
     .ntf-abas button:hover { color: var(--tinta); }
     .ntf-abas button.ntf-on { background: var(--superficie-solida); color: var(--tinta); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
     .ntf-abas b { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--primario); color: var(--primario-texto); font-size: 10.5px; line-height: 18px; }
@@ -108,6 +114,13 @@ type Situacao = 'pendentes' | 'lidas' | 'todas';
     .ntf-vazio { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 26px 24px 28px; }
     .ntf-vazio > span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--neutro-fundo); color: var(--tinta-2); font-size: 16px; }
     .ntf-vazio strong { font-size: 13.5px; font-weight: 600; color: var(--tinta-2); }
+    @media (max-width: 600px) {
+      .ntf-pop { position: fixed; top: calc(54px + env(safe-area-inset-top)); left: 8px; right: 8px; }
+      .ntf-pop::before { display: none; }
+      .ntf { width: 100%; max-width: none; max-height: calc(var(--vvh, 100dvh) - 66px - env(safe-area-inset-top)); }
+      .ntf-cab { padding: 12px 12px 10px; }
+      .ntf-ferr { padding: 0 12px 10px; }
+    }
     @media (prefers-reduced-motion: reduce) { .ntf { animation: none; } }
   `,
 })
@@ -130,7 +143,7 @@ export class Notificacoes {
     const termo = this.busca().trim().toLowerCase();
     return this.servico.lista().filter(n =>
       (this.situacao() === 'todas' || n.lida === (this.situacao() === 'lidas')) &&
-      (!termo || n.titulo.toLowerCase().includes(termo) || n.mensagem.toLowerCase().includes(termo)));
+      (!termo || n.titulo.toLowerCase().includes(termo) || (n.mensagem ?? '').toLowerCase().includes(termo)));
   });
   protected readonly restantes = computed(() => Math.min(10, this.filtradas().length - this.exibidas()));
 
@@ -138,14 +151,16 @@ export class Notificacoes {
     this.servico.acompanhar();
   }
 
-  protected entrar(): void {
+  protected entrar(e?: PointerEvent): void {
+    if (e?.pointerType === 'touch') return;
     clearTimeout(this.espera);
     if (!this.aberto()) {
       this.espera = window.setTimeout(() => this.aberto.set(true), 180);
     }
   }
 
-  protected sair(): void {
+  protected sair(e?: PointerEvent): void {
+    if (e?.pointerType === 'touch') return;
     clearTimeout(this.espera);
     if (!this.fixo()) this.espera = window.setTimeout(() => this.aberto.set(false), 260);
   }

@@ -3,7 +3,7 @@ import { Component, computed, DestroyRef, effect, inject, signal, untracked } fr
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { API, AuthService } from '../core/auth';
-import { zoomTela, telaSemZoom } from '../core/aparencia';
+import { AparenciaService, zoomTela, telaSemZoom } from '../core/aparencia';
 import { AvisosService } from '../core/avisos';
 import { comoPessoa, PessoasService } from '../core/pessoas';
 import { PreferenciasService } from '../core/preferencias';
@@ -59,7 +59,7 @@ const FILTROS: { id: Filtro; rotulo: string }[] = [
         @if (totalNaoLidas() > 0) { <span class="cht-contador num" aria-label="mensagens não lidas">{{ totalNaoLidas() > 99 ? '99+' : totalNaoLidas() }}</span> }
       </button>
     } @else {
-      <section class="cht" role="dialog" aria-label="Chat" [class.cht-pequeno]="umaColuna()" [class.cht-cheio]="tamanho() === 'cheio'" [class.cht-saindo]="saindo()" [class.cht-movendo]="movendo()"
+      <section class="cht" role="dialog" aria-label="Chat" [class.cht-pequeno]="umaColuna()" [class.cht-cheio]="cheio()" [class.cht-saindo]="saindo()" [class.cht-movendo]="movendo()"
         [style.left.px]="caixa().x" [style.top.px]="caixa().y" [style.width.px]="caixa().largura" [style.height.px]="caixa().altura"
         (keydown.escape)="teclaEsc($event)">
         <header class="cht-topo" (pointerdown)="pegar($event)">
@@ -67,14 +67,19 @@ const FILTROS: { id: Filtro; rotulo: string }[] = [
             <button type="button" class="cht-icone" aria-label="Voltar às conversas" (click)="voltar()"><of-icone nome="esquerda" /></button>
           }
           <strong class="cht-titulo">{{ umaColuna() && ativa() ? ativa()!.titulo : 'Chat' }}</strong>
-          @if (tamanho() !== 'cheio') {
-            <button type="button" class="cht-icone" [attr.aria-label]="tamanho() === 'pequeno' ? 'Aumentar o chat' : 'Diminuir o chat'"
-              [attr.data-dica]="tamanho() === 'pequeno' ? 'Aumentar' : 'Diminuir'" (click)="trocarTamanho(tamanho() === 'pequeno' ? 'grande' : 'pequeno')"><of-icone nome="monitor" /></button>
+          @if (umaColuna() && ativa()?.tipo === 'S') {
+            <button type="button" class="cht-icone" aria-label="Abrir solicitação" data-dica="Abrir solicitação" (click)="abrirSolicitacao(ativa()!.id)"><of-icone nome="seta" /></button>
           }
-          <button type="button" class="cht-icone" [attr.aria-label]="tamanho() === 'cheio' ? 'Sair da tela cheia' : 'Tela cheia'"
-            [attr.data-dica]="tamanho() === 'cheio' ? 'Sair da tela cheia' : 'Tela cheia'" (click)="trocarTamanho(tamanho() === 'cheio' ? 'grande' : 'cheio')">
-            <of-icone [nome]="tamanho() === 'cheio' ? 'recolher-tela' : 'expandir'" />
-          </button>
+          @if (!telaCheiaAuto()) {
+            @if (tamanho() !== 'cheio') {
+              <button type="button" class="cht-icone" [attr.aria-label]="tamanho() === 'pequeno' ? 'Aumentar o chat' : 'Diminuir o chat'"
+                [attr.data-dica]="tamanho() === 'pequeno' ? 'Aumentar' : 'Diminuir'" (click)="trocarTamanho(tamanho() === 'pequeno' ? 'grande' : 'pequeno')"><of-icone nome="monitor" /></button>
+            }
+            <button type="button" class="cht-icone" [attr.aria-label]="tamanho() === 'cheio' ? 'Sair da tela cheia' : 'Tela cheia'"
+              [attr.data-dica]="tamanho() === 'cheio' ? 'Sair da tela cheia' : 'Tela cheia'" (click)="trocarTamanho(tamanho() === 'cheio' ? 'grande' : 'cheio')">
+              <of-icone [nome]="tamanho() === 'cheio' ? 'recolher-tela' : 'expandir'" />
+            </button>
+          }
           <button type="button" class="cht-icone" aria-label="Fechar o chat" data-dica="Fechar" (click)="fechar()"><of-icone nome="x" /></button>
         </header>
 
@@ -188,19 +193,20 @@ const FILTROS: { id: Filtro; rotulo: string }[] = [
     }
   `,
   styles: `
-    :host { position: fixed; z-index: 60; inset: auto 0 0 auto; }
-    .cht-botao { position: fixed; right: 22px; bottom: 84px; width: 54px; height: 54px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--primario); color: var(--primario-texto); font-size: 21px; box-shadow: var(--sombra-elevada); cursor: pointer; animation: cht-botao-entrar var(--t-3) var(--curva) backwards; transition: background var(--t-2) var(--curva), transform var(--t-2) var(--curva), box-shadow var(--t-2) var(--curva); }
+    :host { display: contents; }
+    .cht-botao { position: fixed; z-index: 55; right: 22px; bottom: 84px; width: 54px; height: 54px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--primario); color: var(--primario-texto); font-size: 21px; box-shadow: var(--sombra-elevada); cursor: pointer; animation: cht-botao-entrar var(--t-3) var(--curva) backwards; transition: background var(--t-2) var(--curva), transform var(--t-2) var(--curva), box-shadow var(--t-2) var(--curva); }
+    @media (max-width: 900px) { .cht-botao { display: none; } }
+    @media (min-width: 901px) { :host-context(.menu-direita) .cht-botao { right: auto; left: 22px; } }
     .cht-botao:hover { background: var(--primario-hover); transform: translateY(-2px) scale(1.04); box-shadow: 0 14px 30px -12px rgba(0, 0, 0, .45); }
     .cht-botao:active { transform: scale(.94); transition-duration: .15s; }
-    .cht-contador { animation: cht-contador .32s cubic-bezier(.34, 1.4, .64, 1) backwards; }
-    .cht-contador { position: absolute; top: -3px; right: -3px; min-width: 22px; height: 22px; padding: 0 6px; display: grid; place-items: center; border: 2px solid var(--fundo); border-radius: 999px; background: var(--erro); color: #fff; font-size: 12px; font-weight: 700; }
-    .cht { position: fixed; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--borda-forte); border-radius: 16px; background: var(--superficie-solida); color: var(--tinta); box-shadow: var(--sombra-elevada); animation: cht-entrar var(--t-3) var(--curva) backwards; transform-origin: bottom right; transition: left var(--t-3) var(--curva), top var(--t-3) var(--curva), width var(--t-3) var(--curva), height var(--t-3) var(--curva), border-radius var(--t-3) var(--curva); }
+    .cht-contador { position: absolute; top: -3px; right: -3px; min-width: 22px; height: 22px; padding: 0 6px; display: grid; place-items: center; border: 2px solid var(--fundo); border-radius: 999px; background: var(--erro); color: var(--primario-texto); font-size: 12px; font-weight: 700; animation: cht-contador .32s cubic-bezier(.34, 1.4, .64, 1) backwards; }
+    .cht { position: fixed; z-index: 70; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--borda-forte); border-radius: 16px; background: var(--superficie-solida); color: var(--tinta); box-shadow: var(--sombra-elevada); animation: cht-entrar var(--t-3) var(--curva) backwards; transform-origin: bottom right; transition: left var(--t-3) var(--curva), top var(--t-3) var(--curva), width var(--t-3) var(--curva), height var(--t-3) var(--curva), border-radius var(--t-3) var(--curva); }
     .cht > * { animation: cht-conteudo var(--t-3) var(--curva) .08s backwards; }
     .cht-movendo { transition: none; }
     .cht-saindo { animation: cht-sair .18s var(--curva) forwards; pointer-events: none; }
-    .cht-cheio { border-radius: 0; }
+    .cht-cheio { border: 0; border-radius: 0; }
     .cht-topo { flex: none; display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 8px 10px 8px 16px; border-bottom: 1px solid var(--borda); cursor: grab; user-select: none; touch-action: none; }
-    .cht-cheio .cht-topo { cursor: default; }
+    .cht-cheio .cht-topo { cursor: default; padding-top: max(8px, env(safe-area-inset-top)); padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
     .cht-titulo { flex: 1; min-width: 0; font-size: 16px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cht-icone { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border: 0; border-radius: 9px; background: transparent; color: var(--tinta-2); font-size: 15px; cursor: pointer; transition: background var(--t-2) var(--curva), color var(--t-2) var(--curva); }
     .cht-icone:hover { background: var(--hover); color: var(--tinta); }
@@ -240,6 +246,7 @@ const FILTROS: { id: Filtro; rotulo: string }[] = [
     .cht-conversa-topo { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--borda); }
     .cht-conversa-topo strong { font-size: 15.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cht-conversa { flex: 1; min-height: 0; display: flex; padding: 0 16px 12px; }
+    @media (max-width: 640px) { .cht-conversa { padding: 0 6px max(6px, env(safe-area-inset-bottom)); } .cht-lista-topo { padding: 10px 12px; } }
     .cht-conversa of-conversa { flex: 1; }
     .cht-boas-vindas { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; color: var(--tinta-2); }
     .cht-boas-icone { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 16px; background: var(--ciano-fundo); color: var(--acao); font-size: 24px; }
@@ -261,7 +268,8 @@ const FILTROS: { id: Filtro; rotulo: string }[] = [
     @keyframes cht-conteudo { from { opacity: 0; } }
     @keyframes cht-botao-entrar { from { opacity: 0; transform: scale(.6); } }
     @keyframes cht-contador { from { transform: scale(0); } }
-    @media (prefers-reduced-motion: reduce) { .cht, .cht > *, .cht-botao, .cht-contador { animation-name: cht-conteudo; } .cht { transition: none; } .cht-botao:hover { transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .cht, .cht > *, .cht-botao, .cht-contador { animation-name: cht-conteudo; } .cht { transition: none; } .cht-saindo { animation-name: cht-apagar; } .cht-botao:is(:hover, :active) { transform: none; } }
+    @keyframes cht-apagar { to { opacity: 0; } }
     :host-context(.sem-animacao) :is(.cht, .cht > *, .cht-botao, .cht-contador) { animation: none; transition: none; }
   `,
 })
@@ -271,6 +279,7 @@ export class Chat {
   private readonly avisos = inject(AvisosService);
   private readonly pessoas = inject(PessoasService);
   private readonly preferencias = inject(PreferenciasService);
+  private readonly aparencia = inject(AparenciaService);
   private readonly router = inject(Router);
 
   protected readonly iniciais = iniciais;
@@ -294,8 +303,10 @@ export class Chat {
   protected readonly nomeGrupo = signal('');
   protected readonly criando = signal(false);
 
+  protected readonly telaCheiaAuto = computed(() => this.tela().largura < 640);
+  protected readonly cheio = computed(() => this.tamanho() === 'cheio' || this.telaCheiaAuto());
   protected readonly umaColuna = computed(() => this.tamanho() === 'pequeno' || this.tela().largura < 760);
-  protected readonly totalNaoLidas = computed(() => this.lista().reduce((soma, c) => soma + c.naoLidas, 0));
+  readonly totalNaoLidas = computed(() => this.lista().reduce((soma, c) => soma + c.naoLidas, 0));
   protected readonly visiveis = computed(() => {
     const f = this.filtro();
     const busca = this.busca().trim();
@@ -310,7 +321,7 @@ export class Chat {
   });
   protected readonly caixa = computed(() => {
     const tela = this.tela();
-    if (this.tamanho() === 'cheio') return { x: 0, y: 0, largura: tela.largura, altura: tela.altura };
+    if (this.cheio()) return { x: 0, y: 0, largura: tela.largura, altura: tela.altura };
     const medida = MEDIDAS[this.tamanho() as Exclude<Tamanho, 'cheio'>];
     const largura = Math.min(medida.largura, tela.largura - 16);
     const altura = Math.min(medida.altura, tela.altura - 16);
@@ -329,9 +340,15 @@ export class Chat {
     }, INTERVALO);
     const aoRedimensionar = () => this.tela.set(telaSemZoom());
     addEventListener('resize', aoRedimensionar);
+    window.visualViewport?.addEventListener('resize', aoRedimensionar);
     inject(DestroyRef).onDestroy(() => {
       clearInterval(relogio);
       removeEventListener('resize', aoRedimensionar);
+      window.visualViewport?.removeEventListener('resize', aoRedimensionar);
+    });
+    effect(() => {
+      this.aparencia.atual().tamanho;
+      this.tela.set(telaSemZoom());
     });
     effect(() => {
       if (this.auth.usuario()?.id) untracked(() => {
@@ -357,10 +374,11 @@ export class Chat {
       .catch(() => {});
   }
 
-  protected abrir(): void {
+  abrir(): void {
     clearTimeout(this.esperaSaida);
     this.saindo.set(false);
     this.aberto.set(true);
+    this.tela.set(telaSemZoom());
     this.atualizarLista();
   }
 
@@ -392,7 +410,7 @@ export class Chat {
   }
 
   protected pegar(evento: PointerEvent): void {
-    if (this.tamanho() === 'cheio' || (evento.target as HTMLElement).closest('button')) return;
+    if (this.cheio() || (evento.target as HTMLElement).closest('button')) return;
     const z = zoomTela();
     const inicio = this.caixa();
     const ox = evento.clientX / z - inicio.x;
@@ -404,6 +422,7 @@ export class Chat {
     const soltar = () => {
       alvo.removeEventListener('pointermove', mover);
       alvo.removeEventListener('pointerup', soltar);
+      alvo.removeEventListener('pointercancel', soltar);
       this.movendo.set(false);
       const c = this.caixa();
       this.posicao.set({ x: c.x, y: c.y });
@@ -411,6 +430,7 @@ export class Chat {
     };
     alvo.addEventListener('pointermove', mover);
     alvo.addEventListener('pointerup', soltar);
+    alvo.addEventListener('pointercancel', soltar);
   }
 
   private salvar(): void {
@@ -472,7 +492,8 @@ export class Chat {
   }
 
   protected abrirSolicitacao(id: number): void {
-    if (this.tamanho() === 'cheio') this.trocarTamanho('grande');
+    if (this.telaCheiaAuto()) this.fechar();
+    else if (this.tamanho() === 'cheio') this.trocarTamanho('grande');
     this.router.navigate(['/solicitacoes'], { queryParams: { sc: id } });
   }
 

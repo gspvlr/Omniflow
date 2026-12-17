@@ -9,7 +9,7 @@ export function iconeModulo(nome: string | null | undefined): NomeIcone {
   return iconesModulo[nome ?? ''] ?? 'arquivo';
 }
 
-export type NomeIcone = 'usuario' | 'cadeado' | 'olho' | 'olho-fechado' | 'entrar' | 'email' | 'lua' | 'sol' | 'voltar' | 'check' | 'chave' | 'alerta' | 'info' | 'check-cheio' | 'alerta-cheio' | 'info-cheio' | 'planilha' | 'relatorio' | 'csv' | 'engrenagem' | 'telefone' | 'camera' | 'sair' | 'copiar' | 'lixo' | 'arrastar' | 'grafico' | 'moeda' | 'economia' | 'funil' | 'ajustes' | 'restaurar' | 'mapa' | 'etiqueta' | 'grade' | 'menos' | 'x' | 'estrela' | 'estrela-cheia' | 'mais' | 'seta' | 'baixar' | 'pino' | 'caixa' | 'esquerda' | 'direita' | 'casa' | 'balanca' | 'arquivo' | 'usuarios' | 'predio' | 'camadas' | 'caminhao' | 'escudo' | 'recolher' | 'calendario' | 'link' | 'expandir' | 'recolher-tela' | 'enviar' | 'conversa' | 'reticencias' | 'editar' | 'desfazer' | 'lista' | 'quadro' | 'relogio' | 'monitor' | 'ajuda' | 'codigo' | 'lupa' | 'impressora' | 'carrinho' | 'menu' | 'clipe' | 'imagem' | 'video' | 'pasta' | 'sino' | 'sino-off' | 'alternar-menu' | 'fogo' | 'trofeu' | 'abaixo';
+export type NomeIcone = 'usuario' | 'cadeado' | 'olho' | 'olho-fechado' | 'entrar' | 'email' | 'lua' | 'sol' | 'voltar' | 'check' | 'chave' | 'alerta' | 'info' | 'check-cheio' | 'alerta-cheio' | 'info-cheio' | 'planilha' | 'relatorio' | 'csv' | 'engrenagem' | 'telefone' | 'camera' | 'sair' | 'copiar' | 'lixo' | 'arrastar' | 'grafico' | 'moeda' | 'economia' | 'funil' | 'ajustes' | 'restaurar' | 'mapa' | 'etiqueta' | 'grade' | 'menos' | 'x' | 'estrela' | 'estrela-cheia' | 'mais' | 'seta' | 'baixar' | 'pino' | 'caixa' | 'esquerda' | 'direita' | 'casa' | 'balanca' | 'arquivo' | 'usuarios' | 'predio' | 'camadas' | 'caminhao' | 'escudo' | 'recolher' | 'calendario' | 'link' | 'expandir' | 'recolher-tela' | 'enviar' | 'conversa' | 'reticencias' | 'editar' | 'desfazer' | 'lista' | 'quadro' | 'relogio' | 'monitor' | 'ajuda' | 'codigo' | 'lupa' | 'impressora' | 'carrinho' | 'menu' | 'clipe' | 'imagem' | 'video' | 'pasta' | 'sino' | 'sino-off' | 'alternar-menu' | 'fogo' | 'trofeu' | 'abaixo' | 'acima';
 
 @Component({
   selector: 'of-icone',
@@ -100,6 +100,7 @@ export type NomeIcone = 'usuario' | 'cadeado' | 'olho' | 'olho-fechado' | 'entra
         @case ('fogo') { <path class="ico-cheio" d="M13.5 1.7s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 8.53 4 11.6 4 15c0 4.42 3.58 8 8 8s8-3.58 8-8C20 9.6 17.41 4.8 13.5 1.7M11.7 20c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8" /> }
         @case ('trofeu') { <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z" /> }
         @case ('abaixo') { <path d="m6 9 6 6 6-6" /> }
+        @case ('acima') { <path d="m18 15-6-6-6 6" /> }
       }
     </svg>
   `,

@@ -1,4 +1,4 @@
-import { Component, computed, ElementRef, inject, input, model, output, signal } from '@angular/core';
+import { Component, computed, DestroyRef, ElementRef, inject, input, model, output, signal } from '@angular/core';
 import { caixaSemZoom, telaSemZoom } from '../core/aparencia';
 import { contem } from './filtros/filtros';
 import { iniciais } from './formatos';
@@ -33,10 +33,10 @@ let proximoId = 0;
           (input)="digitar($any($event.target).value)" (focus)="abrirLista()" (click)="abrirLista()" (blur)="aberto.set(false)" (keydown)="teclar($event)" />
       </div>
       @if (aberto()) {
-        <ul class="bps-lista pop-entrar" role="listbox" [id]="id" [attr.aria-label]="rotulo()" [style.top.px]="posicao().top" [style.left.px]="posicao().left" [style.width.px]="posicao().largura" [style.max-height.px]="posicao().altura">
+        <ul #lista class="bps-lista pop-entrar" role="listbox" [id]="id" [attr.aria-label]="rotulo()" [style.top.px]="posicao().top" [style.left.px]="posicao().left" [style.width.px]="posicao().largura" [style.max-height.px]="posicao().altura">
           @for (p of encontradas(); track p.id; let i = $index) {
             <li role="option" [id]="id + '-' + i" [class.bps-ativa]="i === ativa()" [attr.aria-selected]="i === ativa()"
-              (mousedown)="$event.preventDefault(); escolher(p)" (mouseenter)="ativa.set(i)">
+              (pointerdown)="$event.preventDefault()" (click)="escolher(p)" (mouseenter)="ativa.set(i)">
               @if (avatar()) { <span class="bps-avatar">{{ iniciais(p.nome) }}</span> }
               <span class="bps-nome"><strong>{{ p.nome }}</strong>@if (p.detalhe) { <small>{{ p.detalhe }}</small> }</span>
             </li>
@@ -71,7 +71,7 @@ let proximoId = 0;
     .bps-nome { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
     .bps-nome strong { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .bps-nome small { font-size: 13px; color: var(--tinta-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .bps-trocar { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border: 0; border-radius: 7px; background: transparent; color: var(--tinta-2); cursor: pointer; transition: background var(--t-2) var(--curva), color var(--t-2) var(--curva); }
+    .bps-trocar { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border: 0; border-radius: 7px; background: transparent; color: var(--tinta-2); cursor: pointer; transition: background var(--t-2) var(--curva), color var(--t-2) var(--curva); }
     .bps-trocar:hover { background: var(--superficie-solida); color: var(--erro); }
   `,
 })
@@ -79,14 +79,42 @@ export class BuscaPessoa {
   protected readonly posicao = signal({ top: 0, left: 0, largura: 0, altura: 300 });
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
-  protected abrirLista(): void {
+  constructor() {
+    const atualizar = () => { if (this.aberto()) this.posicionar(); };
+    const aoRolar = (e: Event) => {
+      if (!this.aberto()) return;
+      const t = e.target as Node | null;
+      if (t instanceof Element && t.classList.contains('bps-lista')) return;
+      this.posicionar();
+    };
+    window.visualViewport?.addEventListener('resize', atualizar);
+    addEventListener('resize', atualizar);
+    document.addEventListener('scroll', aoRolar, true);
+    inject(DestroyRef).onDestroy(() => {
+      window.visualViewport?.removeEventListener('resize', atualizar);
+      removeEventListener('resize', atualizar);
+      document.removeEventListener('scroll', aoRolar, true);
+    });
+  }
+
+  private posicionar(): void {
     const caixa = caixaSemZoom(this.host);
     const tela = telaSemZoom();
-    const abaixo = tela.altura - caixa.bottom - 16;
-    const acima = caixa.top - 16;
-    const emCima = abaixo < 220 && acima > abaixo;
-    const altura = Math.min(300, Math.max(140, emCima ? acima : abaixo));
-    this.posicao.set({ top: emCima ? caixa.top - altura - 6 : caixa.bottom + 6, left: caixa.left, largura: caixa.width, altura });
+    const largura = Math.min(tela.largura - 16, Math.max(caixa.width, Math.min(260, tela.largura - 16)));
+    const abaixo = tela.altura - caixa.bottom - 12;
+    const acima = caixa.top - 12;
+    const emCima = abaixo < 180 && acima > abaixo;
+    const altura = Math.min(300, Math.max(120, emCima ? acima : abaixo));
+    this.posicao.set({
+      top: Math.max(8, emCima ? caixa.top - altura - 6 : caixa.bottom + 6),
+      left: Math.max(8, Math.min(caixa.left, tela.largura - largura - 8)),
+      largura,
+      altura,
+    });
+  }
+
+  protected abrirLista(): void {
+    this.posicionar();
     this.aberto.set(true);
   }
 

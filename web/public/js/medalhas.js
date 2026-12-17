@@ -308,6 +308,7 @@
     el.addEventListener('pointerdown', e => { arrasto = true; ux = e.clientX; uy = e.clientY; el.setPointerCapture(e.pointerId); entrando = false; });
     el.addEventListener('pointermove', e => { if (!arrasto) return; const dx = e.clientX - ux, dy = e.clientY - uy; ux = e.clientX; uy = e.clientY; vel = dx * .012; alvoY += vel; alvoX = Math.max(-.7, Math.min(.7, alvoX + dy * .008)); });
     el.addEventListener('pointerup', () => { arrasto = false; });
+    el.addEventListener('pointercancel', () => { arrasto = false; });
     const virar = () => { entrando = false; alvoY = Math.round(alvoY / Math.PI) * Math.PI + Math.PI; };
     el.addEventListener('dblclick', virar);
     el._virar = virar;

@@ -40,10 +40,10 @@ export interface EventoTempo {
     .lnt-tempo::before { content: ''; position: absolute; left: 7px; top: 4px; bottom: 4px; width: 2px; background: var(--borda); }
     .lnt-tempo li { position: relative; display: flex; gap: 12px; }
     .lnt-ponto { width: 16px; height: 16px; flex: none; margin-top: 2px; border-radius: 50%; border: 2px solid var(--acao); background: var(--superficie-elevada); }
-    .lnt-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .lnt-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
     .lnt-corpo span { font-size: 13.5px; color: var(--tinta-2); }
     .lnt-corpo .lnt-detalhe { margin-top: 4px; padding: 8px 10px; border-radius: 8px; background: var(--neutro-fundo); color: var(--tinta); font-size: 14.5px; overflow-wrap: anywhere; }
-    .lnt-tempo time { font-size: 13px; color: var(--tinta-2); }
+    .lnt-tempo time { flex: none; font-size: 13px; color: var(--tinta-2); }
     .lnt-vazio { margin: 0; padding: 24px 8px; text-align: center; color: var(--tinta-2); }
   `,
 })

@@ -1,4 +1,5 @@
 import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, Directive, ElementRef, inject, input, model, output, viewChild } from '@angular/core';
+import { zoomTela } from '../core/aparencia';
 import { Icone } from './icone';
 
 export interface Aba {
@@ -35,8 +36,9 @@ export class LinhasQueCabem {
         cabecalho = 0;
       }
       if (!linha) {
-        cabecalho = el.querySelector('thead')?.getBoundingClientRect().height ?? 0;
-        for (const l of [...el.querySelectorAll<HTMLElement>('tbody > tr')].slice(0, 12)) linha = Math.max(linha, l.getBoundingClientRect().height);
+        const z = zoomTela();
+        cabecalho = (el.querySelector('thead')?.getBoundingClientRect().height ?? 0) / z;
+        for (const l of [...el.querySelectorAll<HTMLElement>('tbody > tr')].slice(0, 12)) linha = Math.max(linha, l.getBoundingClientRect().height / z);
       }
       const cabem = Math.max(5, Math.floor((el.clientHeight - cabecalho - 2) / (linha || 60)));
       if (cabem !== ultimo) {
@@ -105,7 +107,8 @@ export function baixarCsv(nome: string, cabecalhos: string[], linhas: (string | 
     .abs-ativa .abs-n { background: var(--neutro-fundo); }
     .abs-destaque .abs-rotulo { color: var(--acao); font-weight: 600; }
     .abs-destaque .abs-n { background: var(--ciano-fundo); color: var(--acao); }
-    @media (max-width: 900px) { .abs { display: flex; overflow-x: auto; } .abs-aba { flex: none; min-width: 150px; } }
+    @media (max-width: 900px) { .abs { display: flex; overflow-x: auto; scrollbar-width: none; } .abs-aba { flex: none; min-width: 140px; } }
+    @media (max-width: 600px) { .abs { padding: 4px; gap: 4px; } .abs-aba { min-width: auto; min-height: 36px; padding: 4px 10px; gap: 6px; font-size: 13.5px; } }
   `,
 })
 export class Abas {
@@ -149,6 +152,12 @@ export class Abas {
     if (!trilho || !ativa || !indicador) return;
     indicador.style.width = `${ativa.offsetWidth}px`;
     indicador.style.transform = `translateX(${ativa.offsetLeft}px)`;
+    if (trilho.scrollWidth > trilho.clientWidth) {
+      const esq = ativa.offsetLeft - 8;
+      const dir = ativa.offsetLeft + ativa.offsetWidth + 8;
+      if (esq < trilho.scrollLeft) trilho.scrollLeft = Math.max(0, esq);
+      else if (dir > trilho.scrollLeft + trilho.clientWidth) trilho.scrollLeft = dir - trilho.clientWidth;
+    }
   }
 }
 
@@ -164,7 +173,7 @@ Auto mostra exatamente as linhas que cabem na tela, sem rolagem.">
         <span>Por página</span>
         <span class="pgn-sel">
           <select class="num lista-suspensa" [value]="porPagina()" (change)="porPagina.set(+$any($event.target).value); pagina.set(1)">
-            @for (n of opcoes; track n) { <option [value]="n" [selected]="n === porPagina()">{{ n === 0 ? 'Auto (' + auto() + ')' : n }}</option> }
+            @for (n of opcoes; track n) { <option [value]="n" [selected]="n === porPagina()">{{ n === 0 ? (auto() > 0 ? 'Auto (' + auto() + ')' : 'Auto') : n }}</option> }
           </select>
           <of-icone nome="direita" />
         </span>
@@ -172,9 +181,10 @@ Auto mostra exatamente as linhas que cabem na tela, sem rolagem.">
       @if (paginas() > 1) {
         <span class="pgn-paginas">
           <button type="button" class="pgn-btn" aria-label="Página anterior" [disabled]="atual() === 1" (click)="pagina.set(atual() - 1)"><of-icone nome="esquerda" /></button>
+          <span class="pgn-resumo num">{{ atual() }} / {{ paginas() }}</span>
           @for (p of botoes(); track $index) {
             @if (p === 0) { <span class="pgn-gap">…</span> }
-            @else { <button type="button" class="pgn-btn codigo" [class.pgn-atual]="p === atual()" [attr.aria-current]="p === atual() ? 'page' : null" (click)="pagina.set(p)">{{ p }}</button> }
+            @else { <button type="button" class="pgn-btn pgn-num codigo" [class.pgn-atual]="p === atual()" [attr.aria-current]="p === atual() ? 'page' : null" (click)="pagina.set(p)">{{ p }}</button> }
           }
           <button type="button" class="pgn-btn" aria-label="Próxima página" [disabled]="atual() === paginas()" (click)="pagina.set(atual() + 1)"><of-icone nome="direita" /></button>
         </span>
@@ -197,7 +207,9 @@ Auto mostra exatamente as linhas que cabem na tela, sem rolagem.">
     .pgn-btn:disabled { opacity: .4; cursor: default; }
     .pgn-atual, .pgn-atual:hover:not(:disabled) { border-color: var(--acao); background: var(--ciano-fundo); color: var(--acao); font-weight: 600; }
     .pgn-gap { padding: 0 4px; }
-    @media (max-width: 600px) { .pgn-por > span:first-child { display: none; } }
+    .pgn-resumo { display: none; padding: 0 6px; font-size: 13.5px; font-weight: 600; color: var(--tinta); }
+    @media (max-width: 600px) { .pgn { padding: 6px 10px; gap: 6px 10px; } .pgn-por > span:first-child { display: none; } }
+    @media (max-width: 520px) { .pgn-num, .pgn-gap { display: none; } .pgn-resumo { display: inline-block; } .pgn-btn { min-width: 36px; height: 36px; } }
   `,
 })
 export class Paginacao {

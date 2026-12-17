@@ -26,6 +26,9 @@ export class AparenciaService {
 
   constructor() {
     this.aplicar(this.atual());
+    const sincronizarAltura = () => this.atualizarAlturaVisual();
+    window.visualViewport?.addEventListener('resize', sincronizarAltura);
+    window.addEventListener('resize', sincronizarAltura);
   }
 
   definir(mudanca: Partial<Aparencia>): void {
@@ -51,6 +54,12 @@ export class AparenciaService {
     raiz.classList.toggle('menu-direita', a.lado === 'direita');
     raiz.classList.toggle('menu-compacto', a.compacto);
     raiz.classList.toggle('sem-animacao', a.reduzirAnimacoes);
+    this.atualizarAlturaVisual();
+  }
+
+  private atualizarAlturaVisual(): void {
+    const h = window.visualViewport?.height ?? innerHeight;
+    document.documentElement.style.setProperty('--vvh', `${Math.round(h / zoomTela())}px`);
   }
 }
 
@@ -68,5 +77,6 @@ export function caixaSemZoom(el: Element): { left: number; top: number; right: n
 
 export function telaSemZoom(): { largura: number; altura: number } {
   const z = zoomTela();
-  return { largura: innerWidth / z, altura: innerHeight / z };
+  const vv = window.visualViewport;
+  return { largura: (vv?.width ?? innerWidth) / z, altura: (vv?.height ?? innerHeight) / z };
 }

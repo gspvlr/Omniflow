@@ -36,7 +36,7 @@ export type Ordem = { coluna: string; direcao: 'asc' | 'desc' } | null;
     .fco-ativo { background: var(--ciano-fundo); color: var(--acao); }
     .fco-seta { font-size: 12px; rotate: -90deg; }
     .fco-seta.fco-desc, .fco-ordem .fco-desc { rotate: 90deg; }
-    .fco-pop { position: fixed; inset: auto; margin: 0; width: 280px; padding: 10px; border: 1px solid var(--borda-forte); border-radius: 12px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); text-transform: none; letter-spacing: normal; font-size: 14px; font-weight: 400; }
+    .fco-pop { position: fixed; inset: auto; margin: 0; width: min(280px, calc(100vw / var(--zoom, 1) - 16px)); max-height: calc(var(--vvh, 100dvh) - 16px); overflow-y: auto; padding: 10px; border: 1px solid var(--borda-forte); border-radius: 12px; background: var(--superficie-elevada); color: var(--tinta); box-shadow: var(--sombra-elevada); text-transform: none; letter-spacing: normal; font-size: 14px; font-weight: 400; }
     .fco-pop:popover-open { display: flex; flex-direction: column; gap: 8px; animation: fco-entrar var(--t-2) var(--curva); transform-origin: top left; }
     .fco-ordem { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .fco-ordem button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; border: 1px solid var(--borda-forte); border-radius: 8px; background: transparent; color: var(--tinta); font: inherit; font-size: 13px; cursor: pointer; transition: background var(--t-2) var(--curva), border-color var(--t-2) var(--curva); }
@@ -45,6 +45,7 @@ export type Ordem = { coluna: string; direcao: 'asc' | 'desc' } | null;
     .fco-ordem .fco-on { border-color: var(--acao); background: var(--ciano-fundo); color: var(--acao); font-weight: 600; }
     .fco-limpar { align-self: flex-start; padding: 2px 0; border: 0; background: transparent; color: var(--erro); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
     @keyframes fco-entrar { from { opacity: 0; transform: translateY(-4px) scale(.96); } }
+    @media (hover: none), (pointer: coarse) { .fco-funil { opacity: .55; } }
     @media (prefers-reduced-motion: reduce) { .fco-pop:popover-open { animation: none; } }
   `,
 })
@@ -69,7 +70,7 @@ export class FiltroColuna {
     pop.showPopover();
     const caixa = caixaSemZoom(this.host);
     const tela = telaSemZoom();
-    pop.style.top = `${Math.min(caixa.bottom + 8, tela.altura - pop.offsetHeight - 8)}px`;
+    pop.style.top = `${Math.max(8, Math.min(caixa.bottom + 8, tela.altura - pop.offsetHeight - 8))}px`;
     pop.style.left = `${Math.max(8, Math.min(caixa.left - 6, tela.largura - pop.offsetWidth - 8))}px`;
   }
 

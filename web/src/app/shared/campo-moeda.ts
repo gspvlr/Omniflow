@@ -21,7 +21,8 @@ export class CampoMoeda {
     const { inputType, data } = evento as InputEvent;
     let { value, selectionStart } = this.campo;
     const cursor = selectionStart ?? value.length;
-    if (data === '.' && inputType === 'insertText') value = value.slice(0, cursor - 1) + ',' + value.slice(cursor);
+    if (data === '.' && (inputType === 'insertText' || inputType === 'insertCompositionText')) value = value.slice(0, cursor - 1) + ',' + value.slice(cursor);
+    else if (inputType === 'insertCompositionText' && data?.endsWith('.') && !value.includes(',')) value = value.slice(0, cursor - 1) + ',' + value.slice(cursor);
     else if (inputType?.startsWith('insert') && (data ?? '..').length > 1 && !value.includes(',')) value = value.replace(/\.(\d{1,2})$/, ',$1');
     const aDireita = value.slice(cursor).replace(/\D/g, '').length;
     const novo = mascararMoeda(value);

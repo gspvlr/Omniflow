@@ -52,12 +52,13 @@ const icones: Record<Aviso['tipo'], NomeIcone> = { sucesso: 'check-cheio', erro:
     :host(.avs-ilha) .avs-tempo { left: 16px; right: 16px; }
 
     .avs-icone { flex: none; display: grid; place-items: center; }
-    .avs-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .avs-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
     .avs-titulo { font-weight: 600; }
     :host(.avs-cartao) .avs-texto { color: var(--tinta-2); }
-    .avs-acao { flex: none; border: 0; background: transparent; padding: 4px 6px; border-radius: 6px; color: var(--acao); font: inherit; font-weight: 600; cursor: pointer; }
+    .avs-acao { flex: none; border: 0; background: transparent; padding: 6px 8px; border-radius: 6px; color: var(--acao); font: inherit; font-weight: 600; cursor: pointer; }
     .avs-acao:hover { text-decoration: underline; }
-    .avs-fechar { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--tinta-2); font-size: 15px; cursor: pointer; opacity: .7; transition: opacity var(--t-3) var(--curva), background var(--t-3) var(--curva); }
+    .avs-fechar { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--tinta-2); font-size: 15px; cursor: pointer; opacity: .75; transition: opacity var(--t-3) var(--curva), background var(--t-3) var(--curva); }
+    @media (max-width: 600px) { :host(.avs-ilha) { border-radius: 16px; } }
     .avs-fechar:hover { opacity: 1; background: var(--hover); }
     .avs-tempo { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--avs-cor); opacity: .45; transform-origin: left; animation: avs-tempo linear forwards; }
     :host(.avs-pausado) .avs-tempo { animation-play-state: paused; }
@@ -85,14 +86,14 @@ export class AvisoItem {
     </div>
   `,
   styles: `
-    .avs-area { position: fixed; inset: 68px 16px auto auto; z-index: 1000; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; overflow: visible; width: min(380px, calc(100vw - 32px)); height: auto; pointer-events: none; }
+    .avs-area { position: fixed; inset: calc(56px + env(safe-area-inset-top)) 16px auto auto; z-index: 1000; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; overflow: visible; width: min(380px, calc(100vw / var(--zoom, 1) - 24px)); height: auto; pointer-events: none; }
     .avs-area:popover-open { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
     .avs-area of-aviso { width: 100%; }
-    .avs-embaixo { inset: auto 16px 20px auto; }
+    .avs-embaixo { inset: auto 16px max(16px, env(safe-area-inset-bottom)) auto; }
     .avs-embaixo:popover-open { flex-direction: column-reverse; }
     .avs-entrar { animation: avs-entrar var(--dur-painel) var(--curva) var(--atraso) backwards; }
     @keyframes avs-entrar { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
-    @media (max-width: 600px) { .avs-area { right: 12px; left: 12px; width: auto; } }
+    @media (max-width: 600px) { .avs-area { right: 10px; left: 10px; width: auto; } }
     @media (prefers-reduced-motion: reduce) { .avs-entrar { animation-name: avs-aparecer; } @keyframes avs-aparecer { from { opacity: 0; } to { opacity: 1; } } }
   `,
 })

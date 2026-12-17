@@ -71,7 +71,7 @@ export class FiltroBusca {
 @Component({
   selector: 'of-filtro-chip',
   imports: [Icone],
-  host: { '[class.fch-oculto]': '!visivel()', '[style.order]': 'barra?.ordem(this) ?? null', '(window:resize)': 'aberto() && fechar()' },
+  host: { '[class.fch-oculto]': '!visivel()', '[style.order]': 'barra?.ordem(this) ?? null' },
   template: `
     <span class="fch" [class.fch-ativo]="!!resumo()" [class.fch-aberto]="aberto()">
       <button type="button" class="fch-botao" [attr.aria-expanded]="aberto()" (click)="aberto() ? fechar() : abrir(false)">
@@ -91,6 +91,7 @@ export class FiltroBusca {
           <div class="fch-cab">
             <span class="fch-ico"><of-icone [nome]="icone() ?? 'funil'" /></span>
             <strong>{{ rotulo() }}</strong>
+            <button type="button" class="fch-fechar" aria-label="Fechar" (click)="fechar()"><of-icone nome="x" /></button>
           </div>
           <ng-content />
         </div>
@@ -108,7 +109,9 @@ export class FiltroBusca {
     .fch-icone { flex: none; font-size: 14px; color: var(--tinta-2); }
     .fch-ativo .fch-icone { color: var(--acao); }
     .fch-cab { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 2px 2px 8px; border-bottom: 1px solid var(--borda); }
-    .fch-cab strong { font-size: 13.5px; font-weight: 600; }
+    .fch-cab strong { flex: 1; font-size: 13.5px; font-weight: 600; }
+    .fch-fechar { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: var(--tinta-2); font-size: 15px; cursor: pointer; }
+    .fch-fechar:hover { background: var(--hover); color: var(--tinta); }
     .fch-ico { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--ciano-fundo); color: var(--acao); font-size: 14px; }
     .fch-valor { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .fch-seta { width: 14px; height: 14px; flex: none; fill: none; stroke: var(--tinta-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: rotate var(--t-3) var(--curva); }
@@ -116,9 +119,9 @@ export class FiltroBusca {
     .fch-limpar { display: grid; place-items: center; height: 100%; padding: 0 9px 0 2px; border: 0; background: transparent; color: var(--acao); cursor: pointer; }
     .fch-limpar svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
     .fch-limpar:hover { color: var(--erro); }
-    .fch-fora { position: fixed; inset: 0; z-index: 40; }
-    .fch-pop { position: fixed; z-index: 41; width: 300px; max-width: calc(100vw - 32px); padding: 8px; border: 1px solid var(--borda-forte); border-radius: 12px; background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); }
-    @media (max-width: 700px) { .fch-pop { right: 16px; width: auto; } }
+    .fch-fora { position: fixed; inset: 0; z-index: 67; background: rgba(14, 20, 24, .18); }
+    .fch-pop { position: fixed; z-index: 68; width: 300px; max-width: calc(100vw / var(--zoom, 1) - 24px); max-height: calc(var(--vvh, 100dvh) - 24px); overflow-y: auto; padding: 8px; border: 1px solid var(--borda-forte); border-radius: 12px; background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); }
+    @media (max-width: 700px) { .fch-pop { top: auto !important; left: 10px !important; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); width: auto; max-width: none; } }
   `,
 })
 export class FiltroChip {
@@ -135,21 +138,34 @@ export class FiltroChip {
   protected readonly posicao = signal({ top: 0, left: 0 });
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
-  protected readonly visivel = computed(() => !this.barra || !this.chave() || this.barra.naBarra(this) || !!this.resumo() || this.chamado());
+  protected readonly visivel = computed(() => !this.barra || !this.chave() || (!this.barra.movel() && this.barra.naBarra(this)) || !!this.resumo() || this.chamado());
 
   constructor() {
+    let largura = innerWidth;
+    const aoRedimensionar = () => {
+      if (Math.abs(innerWidth - largura) > 2) {
+        largura = innerWidth;
+        if (this.aberto()) this.fechar();
+      }
+    };
+    addEventListener('resize', aoRedimensionar);
+    const destruir = inject(DestroyRef);
+    destruir.onDestroy(() => removeEventListener('resize', aoRedimensionar));
     if (!this.barra) return;
     this.barra.registrar(this);
-    inject(DestroyRef).onDestroy(() => this.barra?.remover(this));
+    destruir.onDestroy(() => this.barra?.remover(this));
   }
 
   abrir(chamado = true): void {
     if (chamado) this.chamado.set(true);
     const posicionar = () => {
       const caixa = caixaSemZoom(this.host);
-      const tela = telaSemZoom().largura;
-      const largura = tela <= 700 ? tela - 32 : 300;
-      this.posicao.set({ top: caixa.bottom + 6, left: Math.max(16, Math.min(caixa.left, tela - largura - 16)) });
+      const tela = telaSemZoom();
+      const largura = tela.largura <= 700 ? tela.largura - 20 : 300;
+      this.posicao.set({
+        top: Math.max(8, Math.min(caixa.bottom + 6, tela.altura - 260)),
+        left: Math.max(10, Math.min(caixa.left, tela.largura - largura - 10)),
+      });
       this.aberto.set(true);
     };
     if (this.host.getClientRects().length) posicionar();
@@ -170,10 +186,10 @@ export class FiltroChip {
       <ng-content />
       @if (chips().length) {
         <span class="bfl-ancora">
-          <button type="button" class="bfl-botao" [class.bfl-botao-ativo]="ocultosAtivos() > 0" aria-haspopup="dialog" [attr.aria-expanded]="menuAberto()" (click)="alternarMenu()">
+          <button type="button" class="bfl-botao" [class.bfl-botao-ativo]="contagemBotao() > 0" aria-haspopup="dialog" [attr.aria-expanded]="menuAberto()" (click)="alternarMenu()">
             <of-icone nome="funil" />
-            <span>{{ grupos()[0].itens.length ? 'Mais filtros' : 'Filtrar' }}</span>
-            @if (ocultosAtivos() > 0) { <span class="bfl-n num">{{ ocultosAtivos() }}</span> }
+            <span>{{ movel() || !grupos()[0].itens.length ? 'Filtrar' : 'Mais filtros' }}</span>
+            @if (contagemBotao() > 0) { <span class="bfl-n num">{{ contagemBotao() }}</span> }
           </button>
           @if (menuAberto()) {
             <span class="bfl-fora" (click)="fecharMenu()" aria-hidden="true"></span>
@@ -197,6 +213,10 @@ export class FiltroChip {
                       @if (!personalizando()) { <of-icone class="bfl-seta" nome="direita" /> }
                     </button>
                     @if (personalizando()) {
+                      @if (grupo.naBarra) {
+                        <button type="button" class="bfl-mover" [attr.aria-label]="'Subir ' + f.rotulo()" (click)="deslocar(f, -1)"><of-icone nome="acima" /></button>
+                        <button type="button" class="bfl-mover" [attr.aria-label]="'Descer ' + f.rotulo()" (click)="deslocar(f, 1)"><of-icone nome="abaixo" /></button>
+                      }
                       <button type="button" class="bfl-fixar" [class.bfl-fixado]="grupo.naBarra" [attr.data-dica]="grupo.naBarra ? 'Tirar da barra' : 'Fixar na barra'"
                         [attr.aria-label]="(grupo.naBarra ? 'Tirar da barra: ' : 'Fixar na barra: ') + f.rotulo()" (click)="alternarFixo(f)">
                         <of-icone [nome]="grupo.naBarra ? 'x' : 'mais'" />
@@ -236,8 +256,8 @@ export class FiltroChip {
     .bfl-botao-ativo { border-color: color-mix(in srgb, var(--acao) 55%, var(--borda)); background: var(--ciano-fundo); color: var(--acao); }
     .bfl-botao-ativo of-icone { color: var(--acao); }
     .bfl-n { min-width: 20px; height: 20px; padding: 0 6px; display: grid; place-items: center; border-radius: 999px; background: var(--primario); color: var(--primario-texto); font-size: 11.5px; font-weight: 700; }
-    .bfl-fora { position: fixed; inset: 0; z-index: 40; }
-    .bfl-menu { position: absolute; z-index: 41; top: calc(100% + 6px); right: 0; width: 320px; max-width: calc(100vw - 32px); max-height: min(500px, 70vh); overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: 8px; border: 1px solid var(--borda-forte); border-radius: 12px; background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); scrollbar-width: thin; }
+    .bfl-fora { position: fixed; inset: 0; z-index: 67; background: rgba(14, 20, 24, .18); }
+    .bfl-menu { position: absolute; z-index: 68; top: calc(100% + 6px); right: 0; width: 320px; max-width: calc(100vw / var(--zoom, 1) - 24px); max-height: min(500px, calc(var(--vvh, 100dvh) - 32px)); overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: 8px; border: 1px solid var(--borda-forte); border-radius: 12px; background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); scrollbar-width: thin; }
     .bfl-secao { display: flex; align-items: center; gap: 10px; padding: 8px 6px 4px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--tinta-2); }
     .bfl-secao::after { content: ""; flex: 1; height: 1px; background: var(--borda); }
     .bfl-linha { display: flex; align-items: center; gap: 4px; border-radius: 8px; transition: background var(--t-2) var(--curva); }
@@ -259,6 +279,8 @@ export class FiltroChip {
     .bfl-texto small { font-size: 12px; color: var(--tinta-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .bfl-texto .bfl-valor { color: var(--acao); font-weight: 600; }
     .bfl-seta { flex: none; font-size: 14px; color: var(--tinta-2); }
+    .bfl-mover { width: 26px; height: 28px; flex: none; display: grid; place-items: center; border: 1px solid var(--borda-forte); border-radius: 7px; background: var(--superficie-solida); color: var(--tinta-2); font-size: 12px; cursor: pointer; }
+    .bfl-mover:hover { border-color: var(--acao); color: var(--acao); }
     .bfl-fixar { width: 28px; height: 28px; flex: none; display: grid; place-items: center; margin-right: 4px; border: 1px solid var(--borda-forte); border-radius: 7px; background: var(--superficie-solida); color: var(--tinta-2); font-size: 13px; cursor: pointer; transition: border-color var(--t-2) var(--curva), color var(--t-2) var(--curva), background var(--t-2) var(--curva); }
     .bfl-fixar:hover { border-color: var(--acao); color: var(--acao); }
     .bfl-fixado:hover { border-color: var(--erro); background: var(--erro-fundo); color: var(--erro); }
@@ -269,7 +291,7 @@ export class FiltroChip {
     .bfl-acao-on { color: var(--acao); font-weight: 600; }
     .bfl-limpar { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--tinta-2); font: inherit; font-size: 14.5px; cursor: pointer; transition: color var(--t-2) var(--curva), background var(--t-2) var(--curva); }
     .bfl-limpar:hover { color: var(--erro); background: var(--erro-fundo); }
-    @media (max-width: 700px) { .bfl-menu { position: fixed; left: 16px; right: 16px; top: auto; bottom: 16px; width: auto; } }
+    @media (max-width: 700px) { .bfl-menu { position: fixed; left: 10px; right: 10px; top: auto; bottom: max(10px, env(safe-area-inset-bottom)); width: auto; max-width: none; max-height: calc(var(--vvh, 100dvh) - 24px); } }
   `,
 })
 export class BarraFiltros {
@@ -292,9 +314,17 @@ export class BarraFiltros {
   protected readonly arrastando = signal<string | null>(null);
   protected readonly alvo = signal<boolean | null>(null);
   protected readonly antesDe = signal<string | null>(null);
+  readonly movel = signal(typeof matchMedia !== 'undefined' && matchMedia('(max-width: 700px)').matches);
   protected readonly ocultosAtivos = computed(() => this.chips().filter(c => !this.naBarra(c) && !!c.resumo()).length);
+  protected readonly contagemBotao = computed(() => (this.movel() ? this.chips().filter(c => !!c.resumo()).length : this.ocultosAtivos()));
 
   constructor() {
+    if (typeof matchMedia !== 'undefined') {
+      const mq = matchMedia('(max-width: 700px)');
+      const aoMudar = (e: MediaQueryListEvent) => this.movel.set(e.matches);
+      mq.addEventListener('change', aoMudar);
+      inject(DestroyRef).onDestroy(() => mq.removeEventListener('change', aoMudar));
+    }
     effect(() => {
       const chave = this.chave();
       untracked(() => this.preferencias.lerJson<string[]>(`${chave}.filtros`).then(lista => this.fixados.set(Array.isArray(lista) ? lista : null)));
@@ -340,6 +370,19 @@ export class BarraFiltros {
 
   protected alternarFixo(chip: FiltroChip): void {
     this.mover(chip.chave()!, !this.naBarra(chip), null);
+  }
+
+  protected deslocar(chip: FiltroChip, passo: -1 | 1): void {
+    const chave = chip.chave();
+    if (!chave) return;
+    const itens = this.grupos()[0].itens.map(c => c.chave()!);
+    const i = itens.indexOf(chave);
+    const destino = i + passo;
+    if (i < 0 || destino < 0 || destino >= itens.length) return;
+    const novos = [...itens];
+    [novos[i], novos[destino]] = [novos[destino], novos[i]];
+    this.fixados.set(novos);
+    this.preferencias.gravar(`${this.chave()}.filtros`, novos);
   }
 
   protected iniciar(evento: DragEvent, chip: FiltroChip): void {
@@ -489,6 +532,7 @@ export class FiltroOpcoes {
     .fpe-atalhos .fpe-ativo { background: var(--ciano-fundo); color: var(--acao); font-weight: 600; }
     .fpe-livre { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 10px; border-top: 1px solid var(--borda); }
     .fpe-livre .btn { grid-column: 1 / -1; }
+    @media (max-width: 420px) { .fpe-atalhos, .fpe-livre { grid-template-columns: 1fr; } }
   `,
 })
 export class FiltroPeriodo {

@@ -66,7 +66,7 @@ import { Icone } from '../shared/icone';
     .ppf-on { border-color: var(--acao); }
     .ppf-tile i { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--primario); color: var(--primario-texto); font-size: 12px; }
     .ppf-selo { position: absolute; top: 6px; left: 6px; padding: 1px 8px; border-radius: 99px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 11px; font-weight: 600; }
-    .ppf-nome { position: absolute; left: 8px; bottom: 6px; padding: 1px 8px; border-radius: 99px; background: rgba(0, 0, 0, .45); color: #fff; font-size: 11.5px; font-weight: 600; }
+    .ppf-nome { position: absolute; left: 8px; bottom: 6px; padding: 1px 8px; border-radius: 99px; background: rgba(0, 0, 0, .65); color: #fff; font-size: 11.5px; font-weight: 600; }
     .ppf-previa { display: flex; flex-direction: column; gap: 8px; }
     .ppf-rot { color: var(--tinta-2); font-size: 12.5px; font-weight: 600; }
     .ppf-card { overflow: hidden; border: 1px solid var(--borda); border-radius: 16px; background: var(--superficie-solida); box-shadow: var(--sombra); }
@@ -75,7 +75,8 @@ import { Icone } from '../shared/icone';
     .ppf-foto-grande { width: 88px; height: 88px; margin-top: -44px; margin-bottom: 8px; border: 4px solid var(--superficie-solida); font-size: 26px; }
     .ppf-card-corpo strong { font-size: 16px; }
     .ppf-card-corpo span:last-child { color: var(--tinta-2); font-size: 13.5px; }
-    @media (max-width: 760px) { .ppf { grid-template-columns: 1fr; } }
+    @media (max-width: 760px) { .ppf { grid-template-columns: 1fr; } .ppf-previa { order: -1; } }
+    @media (max-width: 480px) { .ppf-grade { grid-template-columns: 1fr; } .ppf-linha { flex-wrap: wrap; } }
   `,
 })
 export class PersonalizarPerfil {

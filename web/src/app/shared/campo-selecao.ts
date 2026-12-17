@@ -1,4 +1,4 @@
-import { Component, computed, ElementRef, inject, input, model, signal } from '@angular/core';
+import { Component, computed, DestroyRef, ElementRef, inject, input, model, signal } from '@angular/core';
 import { caixaSemZoom, telaSemZoom } from '../core/aparencia';
 import { contem, OpcaoFiltro } from './filtros/filtros';
 import { Icone } from './icone';
@@ -19,14 +19,14 @@ import { Icone } from './icone';
             [placeholder]="placeholder()" [value]="busca()" (input)="digitar($any($event.target).value)" (focus)="abrirLista()" (blur)="aberto.set(false)"
             (keydown)="tecla($event)" />
           @if (busca()) {
-            <button type="button" class="csl-limpar" aria-label="Limpar busca" (mousedown)="$event.preventDefault(); busca.set('')"><of-icone nome="x" /></button>
+            <button type="button" class="csl-limpar" aria-label="Limpar busca" (pointerdown)="$event.preventDefault()" (click)="busca.set('')"><of-icone nome="x" /></button>
           }
         </label>
         @if (aberto()) {
           <div class="csl-lista pop-entrar" role="listbox" aria-multiselectable="true" [attr.aria-label]="rotulo()" [style.top.px]="posicao().top" [style.left.px]="posicao().left" [style.width.px]="posicao().largura" [style.max-height.px]="posicao().altura">
             @if (encontrados().length) {
               @if (encontrados().length > 1) {
-                <button type="button" class="csl-opcao csl-todos" [class.csl-on]="todosEncontrados()" (mousedown)="$event.preventDefault(); marcarEncontrados()">
+                <button type="button" class="csl-opcao csl-todos" [class.csl-on]="todosEncontrados()" (pointerdown)="$event.preventDefault()" (click)="marcarEncontrados()">
                   <span class="csl-caixa">@if (todosEncontrados()) { <of-icone nome="check" /> }</span>
                   <b>{{ rotuloTodos() }}</b>
                 </button>
@@ -34,7 +34,7 @@ import { Icone } from './icone';
               @for (o of encontrados(); track o.id; let i = $index) {
                 @let on = marcados().includes(o.id);
                 <button type="button" role="option" class="csl-opcao" [class.csl-on]="on" [class.csl-ativa]="i === ativa()" [attr.aria-selected]="on"
-                  (mousedown)="$event.preventDefault(); alternar(o.id)">
+                  (pointerdown)="$event.preventDefault()" (click)="alternar(o.id)">
                   <span class="csl-caixa">@if (on) { <of-icone nome="check" /> }</span>
                   <span class="csl-texto">{{ o.texto }}</span>
                 </button>
@@ -82,7 +82,7 @@ import { Icone } from './icone';
     .csl-busca of-icone { flex: none; font-size: 14px; }
     .csl-busca input { flex: 1; min-width: 0; border: 0; background: none; color: var(--tinta); font: inherit; outline: none; }
     .csl-busca input::-webkit-search-cancel-button { display: none; }
-    .csl-limpar { width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--tinta-2); font-size: 12px; cursor: pointer; }
+    .csl-limpar { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--tinta-2); font-size: 12px; cursor: pointer; }
     .csl-limpar:hover { background: var(--hover); color: var(--tinta); }
     .csl-lista { position: fixed; z-index: 90; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; padding: 6px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--superficie-elevada); box-shadow: var(--sombra-elevada); scrollbar-width: thin; }
     .csl-opcao { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
@@ -100,8 +100,9 @@ import { Icone } from './icone';
     .csl-resumo-texto small { font-size: 12px; color: var(--tinta-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .csl-revisar { height: 30px; padding: 0 10px; }
     .csl-escolhidos { display: flex; flex-wrap: wrap; gap: 6px; }
-    .csl-escolhido { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 4px 0 10px; border: 1px solid var(--borda-forte); border-radius: 999px; background: var(--superficie-solida); font-size: 12.5px; }
-    .csl-escolhido button { width: 20px; height: 20px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--tinta-2); font-size: 11px; cursor: pointer; }
+    .csl-escolhido { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 30px; padding: 0 4px 0 10px; border: 1px solid var(--borda-forte); border-radius: 999px; background: var(--superficie-solida); font-size: 12.5px; }
+    .csl-escolhido > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .csl-escolhido button { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--tinta-2); font-size: 12px; cursor: pointer; }
     .csl-escolhido button:hover { background: var(--erro-fundo); color: var(--erro); }
     .csl-limpar-tudo { height: 28px; padding: 0 8px; border: 0; background: transparent; color: var(--acao); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
   `,
@@ -110,14 +111,42 @@ export class CampoSelecao {
   protected readonly posicao = signal({ top: 0, left: 0, largura: 0, altura: 300 });
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
-  protected abrirLista(): void {
+  constructor() {
+    const atualizar = () => { if (this.aberto()) this.posicionar(); };
+    const aoRolar = (e: Event) => {
+      if (!this.aberto()) return;
+      const t = e.target as Node | null;
+      if (t instanceof Element && t.classList.contains('csl-lista')) return;
+      this.posicionar();
+    };
+    window.visualViewport?.addEventListener('resize', atualizar);
+    addEventListener('resize', atualizar);
+    document.addEventListener('scroll', aoRolar, true);
+    inject(DestroyRef).onDestroy(() => {
+      window.visualViewport?.removeEventListener('resize', atualizar);
+      removeEventListener('resize', atualizar);
+      document.removeEventListener('scroll', aoRolar, true);
+    });
+  }
+
+  private posicionar(): void {
     const caixa = caixaSemZoom(this.host.querySelector('.csl-busca') ?? this.host);
     const tela = telaSemZoom();
-    const abaixo = tela.altura - caixa.bottom - 16;
-    const acima = caixa.top - 16;
-    const emCima = abaixo < 220 && acima > abaixo;
-    const altura = Math.min(300, Math.max(140, emCima ? acima : abaixo));
-    this.posicao.set({ top: emCima ? caixa.top - altura - 6 : caixa.bottom + 6, left: caixa.left, largura: caixa.width, altura });
+    const largura = Math.min(tela.largura - 16, Math.max(caixa.width, Math.min(260, tela.largura - 16)));
+    const abaixo = tela.altura - caixa.bottom - 12;
+    const acima = caixa.top - 12;
+    const emCima = abaixo < 180 && acima > abaixo;
+    const altura = Math.min(300, Math.max(120, emCima ? acima : abaixo));
+    this.posicao.set({
+      top: Math.max(8, emCima ? caixa.top - altura - 6 : caixa.bottom + 6),
+      left: Math.max(8, Math.min(caixa.left, tela.largura - largura - 8)),
+      largura,
+      altura,
+    });
+  }
+
+  protected abrirLista(): void {
+    this.posicionar();
     this.aberto.set(true);
   }
 
