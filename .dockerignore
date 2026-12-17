@@ -6,4 +6,7 @@ web/dist
 web/.angular
 tests
 docs
+deploy
+**/.env
+**/.env.*
 **/appsettings.Development.json

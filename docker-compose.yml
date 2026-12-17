@@ -31,17 +31,14 @@ services:
     container_name: omniflow-api
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      Proxy__Confiavel: "true"
+      Proxy__RedesConfiaveis: "172.32.0.0/24"
       Jwt__Key: ${JWT_KEY:-}
       ConnectionStrings__Omniflow: "Host=db;Port=5432;Database=omniflow;Username=omniflow;Password=${POSTGRES_PASSWORD:-omniflow_dev};Search Path=omniflow"
       Email__Host: mail
       App__UrlFront: "http://localhost:8080"
       Fornecedor__UrlPortal: "http://localhost:8080/fornecedor"
-      Anexos__Pasta: /dados/anexos
     ports:
       - "127.0.0.1:5095:8080"
-    volumes:
-      - omniflow-anexos:/dados/anexos
     depends_on:
       db:
         condition: service_healthy
@@ -57,4 +54,9 @@ services:
 
 volumes:
   omniflow-data:
-  omniflow-anexos:
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.32.0.0/24

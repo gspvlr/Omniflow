@@ -1,0 +1,131 @@
+name: omniflow
+
+x-logging: &padrao-log
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: omniflow-db
+    restart: unless-stopped
+    mem_limit: 2g
+    cpus: 1.0
+    environment:
+      POSTGRES_DB: omniflow
+      POSTGRES_USER: omniflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configure POSTGRES_PASSWORD no .env}
+    volumes:
+      - omniflow-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U omniflow -d omniflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - interna
+    logging: *padrao-log
+
+  migrar:
+    profiles: ["migrar"]
+    build:
+      context: ..
+      dockerfile: src/Omniflow.API/Dockerfile
+    image: ${API_IMAGE:-omniflow-api}:${TAG:-local}
+    restart: "no"
+    mem_limit: 512m
+    cpus: 1.0
+    command: ["--migrar"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Omniflow: "Host=db;Port=5432;Database=omniflow;Username=omniflow;Password=${POSTGRES_PASSWORD:?Configure POSTGRES_PASSWORD no .env};Search Path=omniflow"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - interna
+    logging: *padrao-log
+
+  api:
+    build:
+      context: ..
+      dockerfile: src/Omniflow.API/Dockerfile
+    image: ${API_IMAGE:-omniflow-api}:${TAG:-local}
+    container_name: omniflow-api
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 1.0
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      AllowedHosts: "${DOMINIO:-omniflow.com.de};localhost;api;172.30.0.10"
+      Logging__Console__FormatterName: json
+      Proxy__RedesConfiaveis: "172.31.0.0/24"
+      Jwt__Key: ${JWT_KEY:?Configure JWT_KEY no .env}
+      ConnectionStrings__Omniflow: "Host=db;Port=5432;Database=omniflow;Username=omniflow;Password=${POSTGRES_PASSWORD:?Configure POSTGRES_PASSWORD no .env};Search Path=omniflow"
+      App__UrlFront: "https://${DOMINIO:-omniflow.com.de}"
+      Fornecedor__UrlPortal: "https://${DOMINIO:-omniflow.com.de}/fornecedor"
+      Email__Host: ${EMAIL_HOST:-}
+      Email__Porta: ${EMAIL_PORTA:-587}
+      Email__Ssl: ${EMAIL_SSL:-true}
+      Email__Usuario: ${EMAIL_USUARIO:-}
+      Email__Senha: ${EMAIL_SENHA:-}
+      Email__Remetente: ${EMAIL_REMETENTE:-compras@omniflow.com.de}
+      Email__NomeRemetente: ${EMAIL_NOME_REMETENTE:-Omniflow Compras}
+      BackgroundServices__ApuracaoInsignias: ${JOB_INSIGNIAS:-true}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - interna
+    logging: *padrao-log
+
+  web:
+    build:
+      context: ../web
+      dockerfile: Dockerfile
+    image: ${WEB_IMAGE:-omniflow-web}:${TAG:-local}
+    container_name: omniflow-web
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    environment:
+      API_URL: http://api:8080
+    depends_on:
+      - api
+    networks:
+      borda:
+        ipv4_address: 172.30.0.10
+      interna: {}
+    logging: *padrao-log
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: omniflow-tunnel
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.25
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Configure CLOUDFLARE_TUNNEL_TOKEN no .env}
+    depends_on:
+      - web
+    networks:
+      - borda
+    logging: *padrao-log
+
+volumes:
+  omniflow-pgdata:
+
+networks:
+  borda:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+  interna:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.31.0.0/24
